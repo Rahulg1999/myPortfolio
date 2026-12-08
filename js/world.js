@@ -818,7 +818,7 @@ export async function createWorld(renderer, RG){
   const ribbon = new THREE.Mesh(ribG, new THREE.ShaderMaterial({
     uniforms: ribU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     vertexShader: 'attribute float aA; varying float vA; void main(){ vA = aA; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'uniform vec3 uC; varying float vA; void main(){ gl_FragColor = vec4(uC * vA, vA); }'
+    fragmentShader: 'uniform vec3 uC; varying float vA; void main(){ vec3 c = mix(uC, vec3(1.0), smoothstep(0.75, 1.0, vA) * 0.6); gl_FragColor = vec4(c * vA * 1.5, vA); }'
   }));
   ribbon.frustumCulled = false; ribbon.visible = false; scene.add(ribbon);
   scene.add(carRoot);
@@ -832,11 +832,55 @@ export async function createWorld(renderer, RG){
     scene.add(pts);
     return {pos, col, g, items: Array.from({length: n}, () => ({life: 0}))};
   }
-  const dust = pool(lite ? 60 : 110, 0.9), sparks = pool(36, 1.6), trail = pool(lite ? 90 : 160, 1.15);
+  const dust = pool(lite ? 60 : 110, 0.9), sparks = pool(36, 1.6);
+  /* trail particles: each one is a glyph from a small atlas (cell 63 is a soft round spark) */
+  const TN = lite ? 160 : 280;
+  const [ga, gx2] = canvas(512, 512);
+  {
+    gx2.fillStyle = '#fff'; gx2.textAlign = 'center'; gx2.textBaseline = 'middle';
+    gx2.font = '700 46px "JetBrains Mono", "Hiragino Sans", "Noto Sans JP", monospace';
+    const set = 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜ0123456789{}<>';
+    for (let i = 0; i < 63; i++) gx2.fillText(set[i % set.length], (i % 8) * 64 + 32, Math.floor(i / 8) * 64 + 34);
+    const g = gx2.createRadialGradient(480, 480, 0, 480, 480, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,.7)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    gx2.fillStyle = g; gx2.fillRect(448, 448, 64, 64);
+  }
+  const gTex = new THREE.CanvasTexture(ga); gTex.flipY = false;
+  const tPos = new Float32Array(TN * 3), tCol = new Float32Array(TN * 3), tG = new Float32Array(TN), tS = new Float32Array(TN);
+  const tGeo = new THREE.BufferGeometry();
+  tGeo.setAttribute('position', new THREE.BufferAttribute(tPos, 3)); tGeo.setAttribute('aC', new THREE.BufferAttribute(tCol, 3));
+  tGeo.setAttribute('aG', new THREE.BufferAttribute(tG, 1)); tGeo.setAttribute('aS', new THREE.BufferAttribute(tS, 1));
+  tGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 600);
+  const tU = {uAtlas: {value: gTex}, uScale: {value: 800}};
+  const tPts = new THREE.Points(tGeo, new THREE.ShaderMaterial({
+    uniforms: tU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `uniform float uScale; attribute vec3 aC; attribute float aG; attribute float aS; varying vec3 vC; varying float vG;
+      void main(){ vC = aC; vG = aG; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = aS * uScale / -mv.z; }`,
+    fragmentShader: `uniform sampler2D uAtlas; varying vec3 vC; varying float vG;
+      void main(){ vec2 uv = (vec2(mod(vG, 8.0), floor(vG / 8.0)) + gl_PointCoord) / 8.0; float m = texture2D(uAtlas, uv).r;
+        gl_FragColor = vec4(vC * m * 1.4, m * max(vC.r, max(vC.g, vC.b))); }`
+  }));
+  tPts.frustumCulled = false; scene.add(tPts);
+  const tItems = Array.from({length: TN}, () => ({life: 0}));
   let trailI = 0;
-  function emitTrail(x, y, z, vx, vy, vz, c){
-    const p = trail.items[trailI = (trailI + 1) % trail.items.length];
-    Object.assign(p, {life: 1, x, y, z, vx, vy, vz, c});
+  function emitTrail(o){ const p = tItems[trailI = (trailI + 1) % TN]; Object.assign(p, {life: 1, grav: 0, fade: 0.8, flick: 0}, o); }
+  function stepTrailPts(dt){
+    for (let i = 0; i < TN; i++){
+      const p = tItems[i];
+      if (p.life > 0){
+        p.life -= dt * p.fade;
+        p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+        if (p.grav){ p.vy -= p.grav * dt; if (p.y < 0.1){ p.y = 0.1; p.vy *= -0.45; p.vx *= 0.7; p.vz *= 0.7; } }
+        else { p.vx *= Math.exp(-dt * 2); p.vz *= Math.exp(-dt * 2); }
+        if (p.flick && Math.random() < dt * p.flick) p.g = Math.floor(Math.random() * 63);
+      }
+      const a = Math.max(p.life, 0), e = a > 0 ? Math.min(1, a * 2.2) : 0;
+      tPos[i * 3] = p.x || 0; tPos[i * 3 + 1] = a > 0 ? p.y : -80; tPos[i * 3 + 2] = p.z || 0;
+      const c = p.c || [1, 1, 1];
+      tCol[i * 3] = c[0] * e; tCol[i * 3 + 1] = c[1] * e; tCol[i * 3 + 2] = c[2] * e;
+      tG[i] = p.g || 0; tS[i] = (p.s || 1) * (p.grow ? 0.6 + 0.4 * a : 1);
+    }
+    tGeo.attributes.position.needsUpdate = true; tGeo.attributes.aC.needsUpdate = true; tGeo.attributes.aG.needsUpdate = true; tGeo.attributes.aS.needsUpdate = true;
+    tU.uScale.value = renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360));
   }
   let dustI = 0;
   function emitDust(x, z, hot){
@@ -1265,23 +1309,46 @@ export async function createWorld(renderer, RG){
   /* ---------- trails ---------- */
   const hexRGB = h => [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255];
   let tc = hexRGB((TCOLS[style.tcol] || TCOLS[0])[1]);
+  let emitAcc = 0;
   function stepTrail(dt){
-    const sp = Math.hypot(car.vx, car.vz), fx = -Math.sin(car.a), fz = -Math.cos(car.a);
-    const back = style.ride === 'truck' ? 2.6 : 2.3, rx = car.x - fx * back, rz = car.z - fz * back, ry = car.y + (style.ride === 'hover' ? 1.3 : 0.6);
-    if (style.trail === 'code' && sp > 3) for (let i = 0; i < 2; i++) emitTrail(rx + (Math.random() - 0.5) * 1.8, ry, rz + (Math.random() - 0.5) * 1.8, (Math.random() - 0.5) * 0.6, 0.6 + Math.random(), (Math.random() - 0.5) * 0.6, tc);
-    if (style.trail === 'sparks' && sp > 3) for (let i = 0; i < 3; i++) emitTrail(rx, ry, rz, -fx * sp * 0.15 + (Math.random() - 0.5) * 4, 2 + Math.random() * 5, -fz * sp * 0.15 + (Math.random() - 0.5) * 4, Math.random() < 0.3 ? [1, 1, 1] : tc);
-    stepPool(trail, dt, style.trail === 'sparks' ? 1.7 : 0.9);
+    const sp = Math.hypot(car.vx, car.vz), fx = -Math.sin(car.a), fz = -Math.cos(car.a), rx0 = Math.cos(car.a), rz0 = -Math.sin(car.a);
+    const back = style.ride === 'truck' ? 2.6 : 2.3, rx = car.x - fx * back, rz = car.z - fz * back, baseY = car.y + (style.ride === 'hover' ? 0.9 : 0);
+    /* in the garage the rover is parked, so the trail plays as if it were driving */
+    const show = garageOpen ? 0.55 : clamp((sp - 2) / 8, 0, 1);
+    const white = [1, 1, 1];
+    emitAcc += dt * 60 * show;
+    while (emitAcc >= 1){
+      emitAcc -= 1;
+      if (style.trail === 'code'){
+        const side = (Math.random() - 0.5) * 2.2;
+        emitTrail({x: rx + rx0 * side, y: baseY + 0.5 + Math.random() * 0.8, z: rz + rz0 * side, vx: -fx * 1.5 + (Math.random() - 0.5) * 0.6, vy: 1.4 + Math.random() * 1.6, vz: -fz * 1.5 + (Math.random() - 0.5) * 0.6,
+          c: Math.random() < 0.15 ? white : tc, g: Math.floor(Math.random() * 63), s: (garageOpen ? 1.0 : 1.5) + Math.random() * 0.9, fade: 0.65, flick: 6});
+      } else if (style.trail === 'sparks'){
+        for (const w of [-1, 1]){
+          emitTrail({x: rx + rx0 * w * 1.2, y: baseY + 0.4, z: rz + rz0 * w * 1.2, vx: -fx * (4 + sp * 0.2) + (Math.random() - 0.5) * 6, vy: 4 + Math.random() * 7, vz: -fz * (4 + sp * 0.2) + (Math.random() - 0.5) * 6,
+            c: Math.random() < 0.4 ? white : tc, g: 63, s: (garageOpen ? 0.28 : 0.4) + Math.random() * 0.4, fade: 1.3, grav: 24, grow: 1});
+        }
+      }
+    }
+    stepTrailPts(dt);
     if (style.trail !== 'ribbon') return;
-    const last = ribPts[0];
-    if (sp > 1.5){ if (!last || Math.hypot(last[0] - rx, last[2] - rz) > 0.6){ ribPts.unshift([rx, car.y, rz]); if (ribPts.length > RN) ribPts.pop(); } }
-    else if (ribPts.length) ribPts.pop();
+    const now = T, LIFE = 2.4;
+    if (garageOpen){
+      /* a ring of light circling the parked rover */
+      ribPts.length = 0;
+      for (let i = 0; i < RN; i++){ const an = T * 2.2 - i * 0.075; ribPts.push([car.x + Math.cos(an) * 4.6, car.y, car.z + Math.sin(an) * 4.6, now - i * (LIFE / RN)]); }
+    } else {
+      const last = ribPts[0];
+      if (sp > 1.5 && (!last || Math.hypot(last[0] - rx, last[2] - rz) > 0.55)){ ribPts.unshift([rx, car.y, rz, now]); if (ribPts.length > RN) ribPts.pop(); }
+      while (ribPts.length && now - ribPts[ribPts.length - 1][3] > LIFE) ribPts.pop();
+    }
     /* a wall of light left behind, like a light cycle */
     for (let i = 0; i < RN; i++){
-      const pt = ribPts[Math.min(i, ribPts.length - 1)] || [rx, car.y, rz], k = i * 2;
-      ribPos[k * 3] = pt[0]; ribPos[k * 3 + 1] = pt[1] + 0.15; ribPos[k * 3 + 2] = pt[2];
-      ribPos[k * 3 + 3] = pt[0]; ribPos[k * 3 + 4] = pt[1] + 1.5; ribPos[k * 3 + 5] = pt[2];
-      const a = i < ribPts.length ? Math.pow(1 - i / RN, 1.4) * 0.85 : 0;
-      ribA[k] = a; ribA[k + 1] = a * 0.25;
+      const pt = ribPts[Math.min(i, ribPts.length - 1)] || [rx, car.y, rz, now - LIFE], k = i * 2;
+      ribPos[k * 3] = pt[0]; ribPos[k * 3 + 1] = pt[1] + 0.1; ribPos[k * 3 + 2] = pt[2];
+      ribPos[k * 3 + 3] = pt[0]; ribPos[k * 3 + 4] = pt[1] + 2.1; ribPos[k * 3 + 5] = pt[2];
+      const age = clamp((now - pt[3]) / LIFE, 0, 1), a = i < ribPts.length ? Math.pow(1 - age, 1.3) : 0;
+      ribA[k] = a; ribA[k + 1] = a * 0.2;
     }
     ribG.attributes.position.needsUpdate = true; ribG.attributes.aA.needsUpdate = true;
   }
@@ -1295,6 +1362,7 @@ export async function createWorld(renderer, RG){
     buildRide();
     const h = (TCOLS[style.tcol] || TCOLS[0])[1]; tc = hexRGB(h); ribU.uC.value.setRGB(tc[0], tc[1], tc[2]);
     ribbon.visible = style.trail === 'ribbon'; ribPts.length = 0;
+    tItems.forEach(p => { p.life = 0; });
   }
   function garageBtn(){
     gBtn.classList.toggle('locked', !unlocked);
