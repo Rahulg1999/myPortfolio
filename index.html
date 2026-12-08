@@ -18,6 +18,8 @@
 <link rel="preconnect" href="https://api.fontshare.com" crossorigin>
 <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" crossorigin>
+<link rel="preload" href="assets/models/galaxy-s21-ultra.glb" as="fetch" type="model/gltf-binary" crossorigin>
 <!-- Fontshare serves one family per request -->
 <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=clash-grotesk@500,600,700&amp;display=swap">
 <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=switzer@300,400,500,600&amp;display=swap">
@@ -75,7 +77,13 @@ img{display:block;max-width:100%}
 .room-foot.out{opacity:0}
 /* a CSS phone stands in until the 3D one is up, and for anyone without WebGL */
 .stand{position:absolute;left:72%;top:50%;width:min(23vw,300px);aspect-ratio:9/19.3;transform:translate(-50%,-50%) rotate(-6deg);border-radius:46px;background:#0C0D10;box-shadow:inset 0 0 0 2px #2A2C31,0 60px 90px -40px rgba(0,0,0,.9);padding:11px;transition:opacity .8s ease;pointer-events:auto}
-.lit .stand{opacity:0;pointer-events:none}
+.lit .stand,.gl-wait .stand{opacity:0;pointer-events:none}
+.wake{position:absolute;left:72%;top:50%;width:min(26vw,340px);aspect-ratio:1;transform:translate(-50%,-50%);display:none;place-items:center;pointer-events:none}
+.gl-wait:not(.lit) .wake{display:grid}
+.wake i{position:absolute;inset:0;border-radius:50%;background:radial-gradient(closest-side,rgba(240,149,77,.28),rgba(240,149,77,0));animation:wake 1.6s ease-in-out infinite}
+.wake span{position:relative;font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--soft)}
+.wake span::after{content:'▌';margin-left:4px;animation:blink 1s steps(1) infinite}
+@keyframes wake{0%,100%{transform:scale(.8);opacity:.6}50%{transform:scale(1.05);opacity:1}}
 
 /* ==================== THE LOCK SCREEN (phones, and the no-WebGL path) ==================== */
 #lock{position:fixed;inset:0;z-index:3;display:none;background:var(--os);background-image:radial-gradient(rgba(243,241,235,.07) 1px,transparent 1px);background-size:18px 18px;transition:opacity .35s ease}
@@ -410,6 +418,7 @@ button.w:hover{transform:translateY(-4px);border-color:rgba(255,255,255,.22)}
       <span class="lock-copy"></span>
     </span></span>
   </button>
+  <div class="wake" aria-hidden="true"><i></i><span>Waking the phone</span></div>
   <div class="room-foot" id="roomFoot"><span>Drag nothing. Just tap.</span><span>Jaipur, India</span></div>
 </section>
 
@@ -797,7 +806,7 @@ granted ▌</span><span><b>fieldops</b><small>A terminal you type into.</small><
   }
 
   /* ---------- the way in ---------- */
-  var api = null, going = false;
+  var api = null, going = false, pending = false;
   var RG = window.RG = {
     desktop: desktop, reduce: reduce, glOK: glOK,
     wantWorld: glOK && !reduce,
@@ -807,7 +816,7 @@ granted ▌</span><span><b>fieldops</b><small>A terminal you type into.</small><
     openSheet: function(id){ openSheet(id); },
     sheetOpen: function(){ return !$('folder').hidden || !$('store').hidden || !$('appWin').hidden; },
     setSignal: function(on){ if(on !== online) setSignal(on); },
-    ready: function(a){ api = a; },
+    ready: function(a){ api = a; if(pending){ pending = false; setTimeout(go, 400); } },
     lit: function(){ html.classList.add('lit'); },
     flash: function(){ var f = $('flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
   };
@@ -832,6 +841,7 @@ granted ▌</span><span><b>fieldops</b><small>A terminal you type into.</small><
   };
   RG.worldFailed = function(){
     RG.wantWorld = false; clearTimeout(worldWait);
+    html.classList.remove('gl-wait'); if(pending){ pending = false; go(); }
     $('exploreBtn').hidden = true;
     if(html.classList.contains('world')){ html.classList.remove('world'); $('wd').hidden = true; showHome(); }
   };
@@ -858,7 +868,9 @@ granted ▌</span><span><b>fieldops</b><small>A terminal you type into.</small><
   function finish(){ if(RG.wantWorld && RG.buildWorld) RG.buildWorld(); return face().then(arrive); }
 
   function go(){
-    if(going) return; going = true;
+    if(going) return;
+    if(!api && html.classList.contains('gl-wait')){ pending = true; $('openBtn').textContent = 'Waking it up…'; return; }
+    going = true; $('openBtn').textContent = 'Open my phone';
     toggleCC(false); closeSheets();
     $('roomCopy').classList.add('out'); $('roomFoot').classList.add('out');
     $('skip').hidden = false;
@@ -897,7 +909,13 @@ granted ▌</span><span><b>fieldops</b><small>A terminal you type into.</small><
   $('leave').addEventListener('click', leave);
   $('replay').addEventListener('click', function(){ leave(); setTimeout(go, desktop ? 700 : 300); });
 
-  if(RG.wantsIntro){ html.classList.add(desktop ? 'room-on' : 'lock-on'); }
+  if(RG.wantsIntro){
+    html.classList.add(desktop ? 'room-on' : 'lock-on');
+    if(desktop && RG.wantWorld){
+      html.classList.add('gl-wait');
+      setTimeout(function(){ if(!html.classList.contains('lit')){ html.classList.remove('gl-wait'); if(pending){ pending = false; go(); } } }, 9000);
+    }
+  }
   else { arrive(); }
 
   /* the easter egg survives the redesign: type neon */
@@ -937,9 +955,9 @@ async function boot(){
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   /* the world inside the phone: fetched now, built once it is needed (during Face ID) */
-  const worldMod = import('./js/world.js');
-  let worldP = null;
-  RG.buildWorld = () => worldP || (worldP = worldMod
+  let worldMod = null, worldP = null;
+  const getWorldMod = () => worldMod || (worldMod = import('./js/world.js'));
+  RG.buildWorld = () => worldP || (worldP = getWorldMod()
     .then(m => m.createWorld(renderer, RG))
     .then(w => { RG.worldReady(w); return w; })
     .catch(e => { console.warn('world', e); RG.worldFailed(); }));
@@ -1025,10 +1043,13 @@ async function boot(){
 
   if (room && document.documentElement.classList.contains('room-on')){
     cv.addEventListener('click', () => { if (mode === 'room' && room.hovering()) RG.go(); });
+    renderer.compile(room.scene, room.camera);
     mode = 'room';
     document.documentElement.classList.add('lit');
     start();
   }
+  /* fetch the world's code once the first screen is settled */
+  setTimeout(getWorldMod, room ? 1500 : 300);
 }
 
 /* ======================================================================
@@ -1288,7 +1309,7 @@ async function makeRoom(THREE, renderer, tunnel){
 
   /* the lock screen, drawn on a canvas and refreshed a few times a second for the glow */
   const icons = await Promise.all(['assets/icons/app-firearrest.png', 'assets/icons/app-clockedin.png', 'assets/icons/app-hrm.png'].map(src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; })));
-  if (document.fonts) await document.fonts.ready;
+  if (document.fonts) await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1200))]);
   const lc = document.createElement('canvas'); lc.width = 512; lc.height = 1024;
   const lx = lc.getContext('2d');
   const tiles = [['#C8361F', 0], ['#2F6BFF', 1], ['#14A38B', 2], ['#1C1E24', 'fold'], ['#1F8F4E', 'M3 12h4l2-5 4 10 2-5h6'], ['#C2367A', 'M4 5h16l-6 7v6l-4 2v-8z'], ['#5B4BDB', 'M3 9l9-5 9 5-9 5zM7 11v5c3 2 7 2 10 0v-5'], ['#22093A', 'M12 3v5M12 16v5M3 12h5M16 12h5']];
@@ -1439,8 +1460,9 @@ async function makeRoom(THREE, renderer, tunnel){
     cx += (tx - cx) * k; cy += (ty - cy) * k;
     starU.uTime.value = T; floorU.uTime.value = T; orbU.uTime.value = T;
     if (!diving){
-      pivot.position.set(restX, Math.sin(T * 0.8) * PH * 0.02, 0);
-      pivot.rotation.set(REST.rx + cy * 0.12, REST.ry + cx * 0.3 + Math.sin(T * 0.4) * 0.06, REST.rz);
+      const ink = Math.min(1, T / 1.4), up = 1 - Math.pow(1 - ink, 4);
+      pivot.position.set(restX, Math.sin(T * 0.8) * PH * 0.02 - (1 - up) * PH * 0.45, 0);
+      pivot.rotation.set(REST.rx + cy * 0.12, REST.ry + cx * 0.3 + Math.sin(T * 0.4) * 0.06 - (1 - up) * 1.6, REST.rz);
       world.position.x = restX;
       /* is the cursor on the handset? */
       ndc.set(mx, my); ray.setFromCamera(ndc, camera);
