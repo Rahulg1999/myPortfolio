@@ -443,17 +443,45 @@ a.ax-row:active,button.ax-row:active{background:rgba(255,255,255,.06)}
 .wd.ready .wd-load{opacity:0}
 .wd-load span::after{content:'▌';animation:blink 1s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
+.wd-b.locked{color:var(--faint)}
+.wd-b.new{border-color:var(--wait);color:var(--wait);animation:pulse 1.6s infinite}
+.wd-garage{position:absolute;inset:0;z-index:2;display:flex;justify-content:flex-end;pointer-events:auto}
+.wd-gar-in{width:min(380px,100%);height:100%;overflow-y:auto;padding:calc(80px + env(safe-area-inset-top)) 22px 28px;background:linear-gradient(90deg,rgba(3,8,6,0),rgba(3,8,6,.86) 14%);display:flex;flex-direction:column;gap:6px;animation:gin .45s var(--ease) both}
+@keyframes gin{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+.wd-gar-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:8px}
+.wd-gar-h b{display:block;font-family:var(--display);font-weight:600;font-size:40px;letter-spacing:-.03em;line-height:1}
+.wd-gar-h small{display:block;margin-top:6px;font-size:13px;color:var(--soft)}
+.wd-gl{margin:14px 0 4px;font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint)}
+.wd-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.wd-opt{min-height:56px;padding:10px 12px;border-radius:16px;border:1px solid rgba(255,255,255,.12);background:rgba(16,18,22,.8);text-align:left;display:flex;flex-direction:column;justify-content:center;gap:2px;transition:border-color .2s,background .2s,transform .3s var(--spring)}
+.wd-opt b{font-size:15px;font-weight:600}.wd-opt small{font-size:11.5px;color:var(--faint)}
+.wd-opt:hover{transform:translateY(-2px)}
+.wd-opt[aria-pressed="true"]{border-color:var(--ok);background:rgba(61,220,151,.12)}
+.wd-sws{display:flex;flex-wrap:wrap;gap:10px}
+.wd-sw{width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.15);background:var(--c);box-shadow:inset 0 0 0 3px rgba(0,0,0,.35);transition:transform .3s var(--spring)}
+.wd-sw:hover{transform:scale(1.1)}
+.wd-sw[aria-pressed="true"]{border-color:#fff;box-shadow:inset 0 0 0 3px rgba(0,0,0,.35),0 0 0 3px rgba(255,255,255,.18)}
 .dk.explore{background:#0A2C1D;color:var(--ok);box-shadow:inset 0 0 0 1px rgba(61,220,151,.5)}
 @media (max-width:700px){
   .wd-isl{font-size:9.5px;padding:0 12px;gap:7px}.wd-prog{width:36px}
   .wd-r #wdFound{display:none}
   .wd-mini{display:none}
-  .wd-side{left:auto;right:14px;top:auto;bottom:max(30px,calc(env(safe-area-inset-bottom) + 20px));align-items:flex-end}
+  .wd-side{left:auto;right:16px;top:auto;bottom:max(116px,calc(env(safe-area-inset-bottom) + 106px));align-items:flex-end;gap:10px}
+  .wd-side .wd-b{width:48px;height:48px;min-height:48px;padding:0;justify-content:center;border-radius:50%}
+  .wd-side .wd-b span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .wd-side .wd-b svg{width:21px;height:21px}
+  .wd-jump{left:auto;right:16px;bottom:max(30px,calc(env(safe-area-inset-bottom) + 20px))}
+  .wd-garage{align-items:flex-end}
+  .wd-gar-in{width:100%;height:auto;max-height:52dvh;padding:20px 18px max(20px,env(safe-area-inset-bottom));border-radius:28px 28px 0 0;background:#0A0C0F;box-shadow:0 -20px 40px rgba(0,0,0,.5);border-top:1px solid rgba(255,255,255,.1);animation-name:gup}
+  .wd-gar-h b{font-size:30px}
+  .wd-opts{grid-template-columns:1fr 1fr 1fr 1fr}.wd-opt{min-height:48px;padding:8px}.wd-opt small{display:none}.wd-opt b{font-size:13px}
   .wd-card{bottom:auto;top:calc(64px + env(safe-area-inset-top));flex-wrap:wrap;border-radius:24px}
   .wd-card.pop{animation-name:wdin2}
   .wd-acts{max-width:none;width:100%;justify-content:stretch}.wd-act{flex:1 1 auto}
-  .wd-toast{top:auto;bottom:max(176px,calc(env(safe-area-inset-bottom) + 166px));font-size:11px;white-space:normal}
+  .wd-toast{top:auto;left:16px;right:84px;bottom:max(176px,calc(env(safe-area-inset-bottom) + 166px));transform:translateY(10px);max-width:none;font-size:11px;white-space:normal;text-align:left;border-radius:18px}
+  .wd-toast.on{transform:none}
 }
+@keyframes gup{from{transform:translateY(100%)}to{transform:none}}
 @keyframes wdin2{from{opacity:0;transform:translate(-50%,-20px) scale(.96)}to{opacity:1;transform:translateX(-50%)}}
 
 @media (prefers-reduced-motion:reduce){
@@ -640,11 +668,12 @@ granted ▌</span><span><b>fieldops</b><small>A terminal you type into.</small><
     <span class="wd-r"><span id="wdFound">0/12 found</span><span class="wd-bars" id="wdBars" data-n="2" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span>
   </div>
   <div class="wd-side">
-    <button class="wd-b" type="button" id="wdHome"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>Home screen</button>
-    <button class="wd-b" type="button" id="wdMapBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/></svg>Map</button>
+    <button class="wd-b" type="button" id="wdHome"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span>Home screen</span></button>
+    <button class="wd-b" type="button" id="wdMapBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/></svg><span>Map</span></button>
+    <button class="wd-b locked" type="button" id="wdGarageBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15l1.6-5h10.8l1.6 5M4 15h16v3H4zM7 18v2M17 18v2"/></svg><span id="wdGarageTx">Garage · 0/12</span></button>
   </div>
   <button class="wd-mini" type="button" id="wdMini" aria-label="Open the map"><canvas id="wdMiniCv" width="92" height="190"></canvas></button>
-  <div class="wd-keys" aria-hidden="true"><span><kbd>WASD</kbd>drive</span><span><kbd>Space</kbd>jump</span><span><kbd>E</kbd>drift</span><span><kbd>Shift</kbd>boost</span><span><kbd>M</kbd>map</span><span><kbd>R</kbd>reset</span><span>or click to go</span></div>
+  <div class="wd-keys" aria-hidden="true"><span><kbd>WASD</kbd>drive</span><span><kbd>Space</kbd>jump</span><span><kbd>E</kbd>drift</span><span><kbd>Shift</kbd>boost</span><span><kbd>M</kbd>map</span><span><kbd>G</kbd>garage</span><span><kbd>R</kbd>reset</span><span>or click to go</span></div>
   <div class="wd-card" id="wdCard" hidden role="status" aria-live="polite">
     <span class="wd-ic" id="wdCardIc"></span>
     <span class="wd-tx"><b id="wdCardT"></b><small id="wdCardS"></small></span>
@@ -657,6 +686,15 @@ granted ▌</span><span><b>fieldops</b><small>A terminal you type into.</small><
     <div class="wd-map-in">
       <div class="wd-board" id="wdBoard"><canvas id="wdMapCv"></canvas></div>
       <p>Tap a place to drive there · <button class="wd-b" type="button" data-wdclose>Close</button></p>
+    </div>
+  </div>
+  <div class="wd-garage" id="wdGarage" hidden role="dialog" aria-label="Garage">
+    <div class="wd-gar-in">
+      <div class="wd-gar-h"><div><b>Garage.</b><small>You found all 12. Make the ride yours.</small></div><button class="wd-b" type="button" data-gclose>Done</button></div>
+      <p class="wd-gl">Ride</p><div class="wd-opts" id="gRide"></div>
+      <p class="wd-gl">Paint</p><div class="wd-sws" id="gPaint"></div>
+      <p class="wd-gl">Trail</p><div class="wd-opts" id="gTrail"></div>
+      <p class="wd-gl">Trail colour</p><div class="wd-sws" id="gTcol"></div>
     </div>
   </div>
   <div class="wd-load"><span>Booting the board</span></div>
