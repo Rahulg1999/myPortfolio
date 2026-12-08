@@ -746,7 +746,7 @@ export async function createWorld(renderer, RG){
       carRoot.add(pivot); wheels.push({pivot, w, front});
     });
   }
-  carRoot.add(shadow(4.4, 6));
+  const carShadow = shadow(4.4, 6); carRoot.add(carShadow);
   {
     const [c, x] = canvas(128, 256);
     const g = x.createLinearGradient(0, 256, 0, 0); g.addColorStop(0, 'rgba(255,236,200,.55)'); g.addColorStop(1, 'rgba(255,236,200,0)');
@@ -897,7 +897,7 @@ export async function createWorld(renderer, RG){
   /* ---------- input ---------- */
   const keys = {};
   let target = null, joy = {on: false, x: 0, z: 0, m: 0};
-  const CODES = {KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'drift', ShiftLeft: 'boost', ShiftRight: 'boost'};
+  const CODES = {KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', KeyE: 'drift', ShiftLeft: 'boost', ShiftRight: 'boost'};
   const blocked = () => !running || mapOpen || (RG.sheetOpen && RG.sheetOpen());
   addEventListener('keydown', e => {
     if (!running) return;
@@ -905,7 +905,8 @@ export async function createWorld(renderer, RG){
     if (mapOpen){ if (e.key === 'Escape' || e.code === 'KeyM') closeMap(); return; }
     if (RG.sheetOpen && RG.sheetOpen()) return;
     const k = CODES[e.code];
-    if (k){ keys[k] = true; target = null; marker.visible = false; if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); return; }
+    if (e.code === 'Space'){ e.preventDefault(); if (!e.repeat) jump(); return; }
+    if (k){ keys[k] = true; target = null; marker.visible = false; if (e.code.startsWith('Arrow')) e.preventDefault(); return; }
     if (e.code === 'Enter'){ if (e.target && e.target.closest && e.target.closest('a,button')) return; const p = card.hidden ? null : cardA.querySelector('[data-primary]'); if (p){ e.preventDefault(); p.click(); } }
     else if (e.code === 'KeyM') openMap();
     else if (e.code === 'KeyH') RG.toHome();
@@ -953,10 +954,17 @@ export async function createWorld(renderer, RG){
   joyEl.addEventListener('pointermove', e => { if (e.pointerId === joyId) joyMove(e); });
   const joyEnd = e => { if (e.pointerId !== joyId) return; joyId = null; joy.on = false; joy.m = 0; joyEl.classList.remove('on'); knob.style.transform = ''; };
   joyEl.addEventListener('pointerup', joyEnd); joyEl.addEventListener('pointercancel', joyEnd);
+  const jumpBtn = $('wdJump');
+  if (jumpBtn) jumpBtn.addEventListener('pointerdown', e => { e.preventDefault(); jump(); });
 
   /* ---------- simulation ---------- */
   let shake = 0;
   function bump(v){ if (v > 7) shake = Math.min(1, shake + v / 40); }
+  function jump(){
+    if (blocked() || car.y > 0.05) return;
+    car.vy = 21; car.flip = 0;
+    for (let i = 0; i < 10; i++) emitDust(car.x + (Math.random() - 0.5) * 3, car.z + (Math.random() - 0.5) * 3, false);
+  }
   function respawn(){ Object.assign(car, {x: SPAWN.x, z: SPAWN.z, a: 0, vx: 0, vz: 0, vf: 0, y: 8, vy: 0}); target = null; marker.visible = false; }
 
   function stepCar(dt){
@@ -1003,13 +1011,23 @@ export async function createWorld(renderer, RG){
         const vn = car.vx * nx + car.vz * nz; if (vn < 0){ car.vx -= nx * vn * 1.35; car.vz -= nz * vn * 1.35; bump(-vn); }
       }
     }
-    if (car.y > 0 || car.vy){ car.vy -= 60 * dt; car.y += car.vy * dt; if (car.y <= 0){ car.y = 0; if (car.vy < -6){ bump(-car.vy * 0.6); car.vy *= -0.32; } else car.vy = 0; } }
+    if (car.y > 0 || car.vy){
+      car.vy -= 60 * dt; car.y += car.vy * dt;
+      if (car.y <= 0){
+        car.y = 0;
+        if (car.vy < -6){
+          bump(-car.vy * 0.6);
+          if (car.vy < -12) for (let i = 0; i < 16; i++) emitDust(car.x + (Math.random() - 0.5) * 4, car.z + (Math.random() - 0.5) * 4, car.vy < -24);
+          car.vy *= -0.3;
+        } else car.vy = 0;
+      }
+    }
   }
 
   function stepCrates(dt){
     for (const c of crates){
       /* the rover pushes them */
-      if (c.y < 2.4){
+      if (car.y < c.y + 1.9 && car.y + 2.2 > c.y){
         const dx = c.x - car.x, dz = c.z - car.z, d = Math.hypot(dx, dz), m = CAR_R + 1.05;
         if (d < m && d > 1e-4){
           const nx = dx / d, nz = dz / d, pen = m - d;
@@ -1136,9 +1154,11 @@ export async function createWorld(renderer, RG){
   function placeCar(dt){
     carRoot.position.set(car.x, car.y, car.z); carRoot.rotation.y = car.a;
     body.rotation.z += (-car.turn * clamp(car.vf / 30, -1, 1) * 0.09 - body.rotation.z) * Math.min(1, dt * 8);
-    body.rotation.x += (clamp(car.acc * 0.0022, -0.07, 0.07) - body.rotation.x) * Math.min(1, dt * 6);
+    const air = car.y > 0.05 ? clamp(car.vy * 0.012, -0.22, 0.22) : 0;
+    body.rotation.x += (clamp(car.acc * 0.0022, -0.07, 0.07) + air - body.rotation.x) * Math.min(1, dt * 6);
     car.spin += car.vf * dt / 0.55;
     wheels.forEach(w => { w.w.rotation.x = -car.spin; if (w.front) w.pivot.rotation.y = car.turn * 0.45; });
+    carShadow.position.y = 0.04 - car.y; const sk = Math.max(0.4, 1 - car.y / 12); carShadow.scale.set(4.4 * sk, 1, 6 * sk);
     groundU.uCar.value.set(car.x, car.z);
   }
 
@@ -1190,7 +1210,7 @@ export async function createWorld(renderer, RG){
       if (!started){
         started = true; car.y = 14; car.vy = 0;
         toast("You're inside my phone.", 2200, true);
-        toast(coarse ? 'Use the stick, or tap where to go.' : 'Drive with WASD or the arrows. Or click where to go.', 3200, true);
+        toast(coarse ? 'Use the stick to drive, the button to jump. Or tap where to go.' : 'Drive with WASD or the arrows. Space jumps. Or click where to go.', 3200, true);
         toast('12 things to find. Start with the stack.', 2600, true);
       }
     },

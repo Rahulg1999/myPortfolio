@@ -361,6 +361,10 @@ button.w:hover{transform:translateY(-4px);border-color:rgba(255,255,255,.22)}
 .wd-joy i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(243,241,235,.9);box-shadow:0 8px 20px rgba(0,0,0,.4);transition:transform .2s var(--spring)}
 .wd-joy.on i{transition:none}
 .coarse .wd-joy{display:block}
+.wd-jump{position:absolute;left:168px;bottom:max(36px,calc(env(safe-area-inset-bottom) + 26px));width:72px;height:72px;border-radius:50%;border:1px solid rgba(240,149,77,.6);background:rgba(240,149,77,.2);color:var(--wait);display:none;place-items:center;touch-action:none;pointer-events:auto;-webkit-user-select:none;user-select:none}
+.wd-jump svg{width:28px;height:28px}
+.wd-jump:active{transform:scale(.92);background:rgba(240,149,77,.4)}
+.coarse .wd-jump{display:grid}
 .coarse .wd-keys{display:none}
 .wd-map{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px 16px;background:rgba(2,6,4,.76);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);pointer-events:auto}
 .wd-map-in{height:100%;max-height:860px;display:flex;flex-direction:column;align-items:center;gap:14px}
@@ -576,7 +580,7 @@ granted ▌</span><span><b>fieldops</b><small>A terminal you type into.</small><
     <button class="wd-b" type="button" id="wdMapBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/></svg>Map</button>
   </div>
   <button class="wd-mini" type="button" id="wdMini" aria-label="Open the map"><canvas id="wdMiniCv" width="92" height="190"></canvas></button>
-  <div class="wd-keys" aria-hidden="true"><span><kbd>WASD</kbd>drive</span><span><kbd>Space</kbd>drift</span><span><kbd>Shift</kbd>boost</span><span><kbd>M</kbd>map</span><span><kbd>R</kbd>reset</span><span>or click to go</span></div>
+  <div class="wd-keys" aria-hidden="true"><span><kbd>WASD</kbd>drive</span><span><kbd>Space</kbd>jump</span><span><kbd>E</kbd>drift</span><span><kbd>Shift</kbd>boost</span><span><kbd>M</kbd>map</span><span><kbd>R</kbd>reset</span><span>or click to go</span></div>
   <div class="wd-card" id="wdCard" hidden role="status" aria-live="polite">
     <span class="wd-ic" id="wdCardIc"></span>
     <span class="wd-tx"><b id="wdCardT"></b><small id="wdCardS"></small></span>
@@ -584,6 +588,7 @@ granted ▌</span><span><b>fieldops</b><small>A terminal you type into.</small><
   </div>
   <div class="wd-toast" id="wdToast" role="status" aria-live="polite"></div>
   <div class="wd-joy" id="wdJoy" aria-hidden="true"><i></i></div>
+  <button class="wd-jump" type="button" id="wdJump" aria-label="Jump"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
   <div class="wd-map" id="wdMapUI" hidden role="dialog" aria-label="Map of the board">
     <div class="wd-map-in">
       <div class="wd-board" id="wdBoard"><canvas id="wdMapCv"></canvas></div>
