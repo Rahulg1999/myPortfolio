@@ -975,7 +975,8 @@ export async function createWorld(renderer, RG){
     el.className = 'wd-act' + (opt.primary ? ' pri' : '');
     if (opt.href){ el.href = opt.href; if (/^https?:/.test(opt.href)){ el.target = '_blank'; el.rel = 'noopener noreferrer'; } if (opt.download) el.setAttribute('download', ''); }
     else { el.type = 'button'; el.addEventListener('click', () => { el.blur(); opt.fn(); }); }
-    el.textContent = label;
+    if (opt.ic){ const i = document.createElement('span'); i.className = 'i'; i.innerHTML = opt.ic; el.appendChild(i); el.classList.add('has-i'); el.setAttribute('aria-label', label); }
+    const t = document.createElement('span'); t.className = 't'; t.textContent = label; el.appendChild(t);
     if (opt.primary && !coarse){ const k = document.createElement('kbd'); k.textContent = '↵'; el.appendChild(k); }
     if (opt.primary) el.dataset.primary = '';
     return el;
@@ -999,7 +1000,11 @@ export async function createWorld(renderer, RG){
     if (id === 'nr'){ acts = [act('Play', {primary: true, href: 'game/'}), act('About it', {fn: () => RG.openApp('nr')})]; }
     if (id === 'mail'){
       t = 'Say hi.'; s = 'rahul3099gupta@gmail.com';
-      acts = [act('Email', {primary: true, href: 'mailto:rahul3099gupta@gmail.com'}), act('LinkedIn', {href: 'https://linkedin.com/in/rahul-gupta-894602188'}), act('GitHub', {href: 'https://github.com/Rahulg1999'}), act('Résumé', {href: 'assets/Rahul-Gupta-CV.pdf', download: true})];
+      const sv = d => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>';
+      acts = [act('Email', {primary: true, href: 'mailto:rahul3099gupta@gmail.com'}),
+        act('LinkedIn', {href: 'https://linkedin.com/in/rahul-gupta-894602188', ic: '<b style="font:700 14px var(--display)">in</b>'}),
+        act('GitHub', {href: 'https://github.com/Rahulg1999', ic: sv('M9 19c-4 1.5-4-2-6-2.5M15 21v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1-.3-3.4 1.3a11.6 11.6 0 0 0-6 0C6.8 2.8 5.8 3.1 5.8 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4.4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21')}),
+        act('Résumé', {href: 'assets/Rahul-Gupta-CV.pdf', download: true, ic: sv('M6 3h9l3 3v15H6zM9 11h6M9 15h6')})];
     }
     cardIc.style.setProperty('--t', ic.tint || '#1C1E24'); cardIc.innerHTML = ICONSVG(ic);
     cardT.textContent = t; cardS.textContent = s;
@@ -1050,6 +1055,15 @@ export async function createWorld(renderer, RG){
   if (mini) $('wdMini').addEventListener('click', e => { e.currentTarget.blur(); openMap(); });
   mapUI.addEventListener('click', e => { if (e.target === mapUI || e.target.closest('[data-wdclose]')) closeMap(); });
   $('wdHome').addEventListener('click', e => { e.currentTarget.blur(); RG.toHome(); });
+  const side = document.querySelector('.wd-side'), menuBtn = $('wdMenu');
+  let menuT = 0;
+  function menu(open){
+    side.classList.toggle('open', open); menuBtn.setAttribute('aria-expanded', String(open));
+    clearTimeout(menuT); if (open) menuT = setTimeout(() => menu(false), 5000);
+  }
+  menuBtn.addEventListener('click', e => { e.stopPropagation(); e.currentTarget.blur(); menu(!side.classList.contains('open')); });
+  side.addEventListener('click', e => { if (e.target.closest('.wd-b') && !e.target.closest('#wdMenu')) setTimeout(() => menu(false), 150); });
+  renderer.domElement.addEventListener('pointerdown', () => { if (side.classList.contains('open')) menu(false); });
 
   /* ---------- input ---------- */
   const keys = {};
