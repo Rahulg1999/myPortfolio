@@ -22,7 +22,7 @@ const PLACES = [
   {id: 'se',    x: 32,  z: -66,  r: 11, name: 'Sentinel'},
   {id: 'vers',  x: 4,   z: -42,  r: 12, name: '10 versions'},
   {id: 'ci',    x: -32, z: -24,  r: 14, name: 'ClockedIn'},
-  {id: 'hr',    x: 32,  z: -24,  r: 10, name: 'HRM OTM'},
+  {id: 'hr',    x: 32,  z: -24,  r: 10, name: 'ClockedIn HRM'},
   {id: 'ways',  x: 0,   z: 8,    r: 24, name: '5 ways in'},
   {id: 'cr',    x: -32, z: 40,   r: 11, name: 'Funnel CRM'},
   {id: 'store', x: 0,   z: 48,   r: 10, name: '8 listings'},
@@ -113,7 +113,7 @@ export async function createWorld(renderer, RG){
   const rimL = new THREE.DirectionalLight(GREEN, 0.7); rimL.position.set(30, 20, -60); scene.add(rimL);
 
   const tickers = [], solids = [], gates = [];
-  const S = lite ? 8 : 10;
+  const S = lite ? 10 : 12;
   const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const std = (c, r, m, o = {}) => new THREE.MeshStandardMaterial(Object.assign({color: c, roughness: r, metalness: m, envMapIntensity: 0.5}, o));
   const glowMat = (c, o = 1) => new THREE.MeshBasicMaterial({color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false});
@@ -317,11 +317,11 @@ export async function createWorld(renderer, RG){
     x.fillStyle = 'rgba(243,241,235,.2)'; x.font = '500 18px "JetBrains Mono", monospace'; x.fillText('RG · 2026', 256, 468);
     return c;
   }
-  const pinGeo = new THREE.BoxGeometry(0.55, 0.28, 1.3);
+  const pinGeo = new RoundedBoxGeometry(0.55, 0.28, 1.3, 2, 0.08);
   const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), v3 = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), UP = new THREE.Vector3(0, 1, 0);
   function chip(w, d, h, lab){
     const g = new THREE.Group();
-    const body = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, Math.min(0.45, h * 0.2)), MAT.chip); body.position.y = h / 2 + 0.25; g.add(body);
+    const body = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 5, Math.min(0.45, h * 0.2)), MAT.chip); body.position.y = h / 2 + 0.25; g.add(body);
     const nx = Math.max(1, Math.floor((w - 1.6) / 1.6)), nz = Math.max(1, Math.floor((d - 1.6) / 1.6));
     const pins = new THREE.InstancedMesh(pinGeo, MAT.pin, (nx + nz) * 2); let k = 0;
     for (let i = 0; i < nx; i++){ const x = -(nx - 1) * 0.8 + i * 1.6; for (const s of [-1, 1]){ q4.identity(); m4.compose(v3.set(x, 0.3, s * (d / 2 + 0.4)), q4, one); pins.setMatrixAt(k++, m4); } }
@@ -357,13 +357,13 @@ export async function createWorld(renderer, RG){
     g.add(chip(9, 9, 2, label('Signal', 'RF · the way out', ICON.tower)));
     const lat = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 3.4, 20, 4, 6, true), new THREE.MeshBasicMaterial({color: 0xCFCBC1, wireframe: true, toneMapped: false}));
     lat.position.y = 12.25; lat.rotation.y = Math.PI / 4; g.add(lat);
-    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 6, 6), MAT.cream); mast.position.y = 25; g.add(mast);
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 6, 16), MAT.cream); mast.position.y = 25; g.add(mast);
     tipMat = new THREE.MeshBasicMaterial({color: GREEN, toneMapped: false});
-    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.45, 12, 8), tipMat); tip.position.y = 28.2; g.add(tip);
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.45, 24, 16), tipMat); tip.position.y = 28.2; g.add(tip);
     tipGlow = sprite(GREEN, 7, 0.9); tipGlow.position.y = 28.2; g.add(tipGlow);
     const waves = [0, 1, 2].map(() => { const l = ring(1, GREEN, 0); l.position.y = 26; g.add(l); return l; });
     scene.add(g); addSolid(0, -100, 4.8, 30);
-    const isl = new THREE.Mesh(new RoundedBoxGeometry(30, 0.7, 6.4, 3, 0.32), MAT.glass); isl.position.set(0, 0.35, -122.5); scene.add(isl);
+    const isl = new THREE.Mesh(new RoundedBoxGeometry(30, 0.7, 6.4, 6, 0.32), MAT.glass); isl.position.set(0, 0.35, -122.5); scene.add(isl);
     const cam = sprite(0x2A6B55, 2.2, 0.9); cam.position.set(9, 0.9, -122.5); scene.add(cam);
     [-12, -6, 0, 6, 12].forEach(x => addSolid(x, -122.5, 3.3, 0.7));
     tickers.push((dt, T) => {
@@ -381,7 +381,7 @@ export async function createWorld(renderer, RG){
     g.add(chip(11, 11, 2.6, label('FireArrest', 'Offline-first · v10.0.0', ICON.fa)));
     const beacon = sprite(0xC8361F, 9, 0.7); beacon.position.y = 4.2; g.add(beacon);
     scene.add(g); addSolid(-32, -66, 6.6, 2.85);
-    const cones = new THREE.InstancedMesh(new THREE.ConeGeometry(0.55, 1.5, 10), MAT.amber, 18); let k = 0;
+    const cones = new THREE.InstancedMesh(new THREE.ConeGeometry(0.55, 1.5, 28), MAT.amber, 18); let k = 0;
     for (let i = 0; i < 18; i++){
       const a = i / 18 * Math.PI * 2, x = DEAD.x + Math.cos(a) * DEAD.r, z = DEAD.z + Math.sin(a) * DEAD.r;
       if (nearRoad(x, z, 3)) continue;
@@ -412,11 +412,11 @@ export async function createWorld(renderer, RG){
   {
     const g = new THREE.Group(); g.position.set(32, 0, -66);
     g.add(chip(9, 9, 2, label('Sentinel', 'API watch · Gemini', ICON.se)));
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 6, 10), MAT.cream); post.position.y = 5.2; g.add(post);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 6, 28), MAT.cream); post.position.y = 5.2; g.add(post);
     const head = new THREE.Group(); head.position.y = 8.3; g.add(head);
-    const dish = new THREE.Mesh(new THREE.SphereGeometry(3.2, 28, 10, 0, Math.PI * 2, 0, 0.95), std(0xEDEAE2, 0.4, 0.2, {side: THREE.DoubleSide}));
+    const dish = new THREE.Mesh(new THREE.SphereGeometry(3.2, 56, 20, 0, Math.PI * 2, 0, 0.95), std(0xEDEAE2, 0.4, 0.2, {side: THREE.DoubleSide}));
     dish.rotation.x = Math.PI * 0.68; head.add(dish);
-    const feed = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 3, 6), MAT.cream); feed.rotation.x = Math.PI * 0.18; feed.position.set(0, 0.6, -1.2); head.add(feed);
+    const feed = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 3, 12), MAT.cream); feed.rotation.x = Math.PI * 0.18; feed.position.set(0, 0.6, -1.2); head.add(feed);
     const fg = sprite(GREEN, 2.6, 0.9); fg.position.set(0, 1.9, -2.2); head.add(fg);
     const pings = [0, 1].map(() => { const l = ring(1, GREEN, 0); l.position.y = 0.15; g.add(l); return l; });
     scene.add(g); addSolid(32, -66, 5.6, 2.25); addSolid(32, -66, 0.9, 12);
@@ -430,7 +430,7 @@ export async function createWorld(renderer, RG){
     const vMat = [];
     for (let i = 1; i <= 10; i++){
       const h = 1.05 * i, x = 7.5, z = -26 - i * 2.95;
-      const p = new THREE.Mesh(new RoundedBoxGeometry(2.6, h, 2.6, 2, 0.25), i === 10 ? MAT.amber : MAT.dark);
+      const p = new THREE.Mesh(new RoundedBoxGeometry(2.6, h, 2.6, 5, 0.25), i === 10 ? MAT.amber : MAT.dark);
       p.position.set(x, h / 2, z); scene.add(p); addSolid(x, z, 1.45, h);
       const sh = shadow(3, 3); sh.position.set(x, 0.04, z); scene.add(sh);
       const [c, g] = canvas(128, 64); g.fillStyle = i === 10 ? '#F0954D' : '#F3F1EB'; g.font = '600 40px "JetBrains Mono", monospace'; g.textAlign = 'center'; g.fillText('v' + i, 64, 46);
@@ -447,7 +447,7 @@ export async function createWorld(renderer, RG){
     const g = new THREE.Group(); g.position.set(-32, 0, -24);
     g.add(chip(8, 8, 2, label('ClockedIn', 'PIN · fence · face', ICON.ci)));
     const TZ = -6.4;
-    const tw = new THREE.Mesh(new RoundedBoxGeometry(3.4, 16, 3.4, 2, 0.3), MAT.dark); tw.position.set(0, 8, TZ); g.add(tw);
+    const tw = new THREE.Mesh(new RoundedBoxGeometry(3.4, 16, 3.4, 5, 0.3), MAT.dark); tw.position.set(0, 8, TZ); g.add(tw);
     const tsh = shadow(5, 5); tsh.position.z = TZ; g.add(tsh);
     const cap = new THREE.Mesh(new THREE.ConeGeometry(2.7, 3, 4), std(0x2F6BFF, 0.4, 0.2, {emissive: 0x2F6BFF, emissiveIntensity: 0.25})); cap.position.set(0, 17.5, TZ); cap.rotation.y = Math.PI / 4; g.add(cap);
     const [cc, cx] = canvas(256, 256);
@@ -474,14 +474,14 @@ export async function createWorld(renderer, RG){
     floorText('ClockedIn', 'Drive inside the fence', -32, -5.5, 19, '#9DB8FF');
   }
 
-  /* HRM OTM: a face scanner you drive through */
+  /* ClockedIn HRM: a face scanner you drive through */
   let scanBar, scanFlash = 0;
   {
     const g = new THREE.Group(); g.position.set(32, 0, -24);
     const teal = std(0x14A38B, 0.35, 0.2, {emissive: 0x14A38B, emissiveIntensity: 0.2});
-    [-4.2, 4.2].forEach(x => { const p = new THREE.Mesh(new RoundedBoxGeometry(1.4, 9, 1.4, 2, 0.25), teal); p.position.set(x, 4.5, 0); g.add(p); const sh = shadow(2.6, 2.6); sh.position.x = x; g.add(sh); addSolid(32 + x, -24, 1.15, 11); });
-    const beam = new THREE.Mesh(new RoundedBoxGeometry(9.8, 1.5, 1.6, 2, 0.3), teal); beam.position.y = 9.7; g.add(beam);
-    const [lc, lx] = canvas(512, 80); lx.fillStyle = '#0B5A4C'; lx.fillRect(0, 0, 512, 80); lx.fillStyle = '#EFFFFA'; lx.font = '600 38px "Clash Grotesk", sans-serif'; lx.textAlign = 'center'; lx.fillText('HRM OTM · FACE CHECK', 256, 54);
+    [-4.2, 4.2].forEach(x => { const p = new THREE.Mesh(new RoundedBoxGeometry(1.4, 9, 1.4, 5, 0.25), teal); p.position.set(x, 4.5, 0); g.add(p); const sh = shadow(2.6, 2.6); sh.position.x = x; g.add(sh); addSolid(32 + x, -24, 1.15, 11); });
+    const beam = new THREE.Mesh(new RoundedBoxGeometry(9.8, 1.5, 1.6, 5, 0.3), teal); beam.position.y = 9.7; g.add(beam);
+    const [lc, lx] = canvas(512, 80); lx.fillStyle = '#0B5A4C'; lx.fillRect(0, 0, 512, 80); lx.fillStyle = '#EFFFFA'; lx.font = '600 33px "Clash Grotesk", sans-serif'; lx.textAlign = 'center'; lx.fillText('CLOCKEDIN HRM · FACE CHECK', 256, 52);
     const lab = new THREE.Mesh(new THREE.PlaneGeometry(9.2, 1.44), new THREE.MeshBasicMaterial({map: tex(lc), toneMapped: false})); lab.position.set(0, 9.7, 0.82); g.add(lab);
     const [fc, fx] = canvas(256, 280); fx.strokeStyle = '#3DDC97'; fx.lineWidth = 10; fx.lineCap = 'round';
     [[20, 70, 20, 20, 70, 20], [186, 20, 236, 20, 236, 70], [236, 210, 236, 260, 186, 260], [70, 260, 20, 260, 20, 210]].forEach(a => { fx.beginPath(); fx.moveTo(a[0], a[1]); fx.lineTo(a[2], a[3]); fx.lineTo(a[4], a[5]); fx.stroke(); });
@@ -507,13 +507,13 @@ export async function createWorld(renderer, RG){
       scanBar.position.y = y; sg.position.y = y; sg.material.opacity = 0.3 + scanFlash * 0.6;
       frame.material.opacity = 0.6 + scanFlash * 0.4;
     });
-    floorText('HRM OTM', 'Drive through the scanner', 32, -12, 19, '#8CF0D8');
+    floorText('ClockedIn HRM', 'Drive through the scanner', 32, -12, 21, '#8CF0D8');
   }
 
   /* 5 ways in: five phone-shaped doors, one per interface */
   {
     const fw = 5.6, fh = 10.4, frame = shapeRR(fw, fh, 1.3); frame.holes.push(shapeRR(fw - 0.9, fh - 0.9, 0.9));
-    const fGeo = new THREE.ExtrudeGeometry(frame, {depth: 0.5, bevelEnabled: false, curveSegments: 10}); fGeo.translate(0, fh / 2, -0.25);
+    const fGeo = new THREE.ExtrudeGeometry(frame, {depth: 0.5, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.08, bevelSegments: 4, curveSegments: 24}); fGeo.translate(0, fh / 2, -0.25);
     const previews = [
       (x) => { x.fillStyle = '#5B4BDB'; x.fillRect(0, 0, 256, 470); for (let i = 0; i < 12; i++){ x.fillStyle = i % 2 ? '#C9C2FF' : '#fff'; rr(x, 34 + (i % 3) * 66, 110 + Math.floor(i / 3) * 70, 52, 52, 14); x.fill(); } },
       (x) => { x.fillStyle = '#120D05'; x.fillRect(0, 0, 256, 470); x.fillStyle = '#FFB000'; x.font = '500 22px "JetBrains Mono", monospace'; ['$ whoami', 'mobile lead', '', '$ sudo hire rahul', 'granted ▌'].forEach((l, i) => x.fillText(l, 22, 150 + i * 36)); },
@@ -543,10 +543,10 @@ export async function createWorld(renderer, RG){
     const g = new THREE.Group(); g.position.set(-32, 0, 40);
     g.add(chip(7, 7, 1.6, label('Funnel CRM', 'Phase 1 live', ICON.cr)));
     const mag = std(0xC2367A, 0.35, 0.2, {emissive: 0xC2367A, emissiveIntensity: 0.25, side: THREE.DoubleSide, transparent: true, opacity: 0.88});
-    const cone = new THREE.Mesh(new THREE.CylinderGeometry(6, 1, 7, 40, 1, true), mag); cone.position.y = 8.6; g.add(cone);
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(6, 0.2, 8, 64), std(0xF07AB4, 0.3, 0.3, {emissive: 0xC2367A, emissiveIntensity: 0.6})); rim.rotation.x = Math.PI / 2; rim.position.y = 12.1; g.add(rim);
-    for (let i = 0; i < 3; i++){ const a = i / 3 * Math.PI * 2 + 0.5; const l = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 4, 6), MAT.cream); l.position.set(Math.cos(a) * 1.5, 3.9, Math.sin(a) * 1.5); g.add(l); }
-    const N = 30, leads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.42, 10, 8), std(0xffffff, 0.35, 0.1, {emissive: 0xffffff, emissiveIntensity: 0.25}), N);
+    const cone = new THREE.Mesh(new THREE.CylinderGeometry(6, 1, 7, 80, 1, true), mag); cone.position.y = 8.6; g.add(cone);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(6, 0.2, 16, 140), std(0xF07AB4, 0.3, 0.3, {emissive: 0xC2367A, emissiveIntensity: 0.6})); rim.rotation.x = Math.PI / 2; rim.position.y = 12.1; g.add(rim);
+    for (let i = 0; i < 3; i++){ const a = i / 3 * Math.PI * 2 + 0.5; const l = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 4, 14), MAT.cream); l.position.set(Math.cos(a) * 1.5, 3.9, Math.sin(a) * 1.5); g.add(l); }
+    const N = 30, leads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.42, 18, 14), std(0xffffff, 0.35, 0.1, {emissive: 0xffffff, emissiveIntensity: 0.25}), N);
     const cols = ['#1877F2', '#FBBC05', '#F3F1EB', '#25D366', '#EA4335'].map(c => new THREE.Color(c));
     for (let i = 0; i < N; i++) leads.setColorAt(i, cols[i % cols.length]);
     g.add(leads);
@@ -569,8 +569,8 @@ export async function createWorld(renderer, RG){
   /* 8 listings: a billboard you drive under */
   {
     const g = new THREE.Group(); g.position.set(0, 0, 48);
-    [-9, 9].forEach(x => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 10, 10), MAT.cream); p.position.set(x, 5, 0); g.add(p); addSolid(x, 48, 0.7, 14); const sh = shadow(2, 2); sh.position.x = x; g.add(sh); });
-    const board = new THREE.Mesh(new RoundedBoxGeometry(20, 8, 0.6, 2, 0.3), MAT.dark); board.position.y = 10.4; g.add(board);
+    [-9, 9].forEach(x => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 10, 24), MAT.cream); p.position.set(x, 5, 0); g.add(p); addSolid(x, 48, 0.7, 14); const sh = shadow(2, 2); sh.position.x = x; g.add(sh); });
+    const board = new THREE.Mesh(new RoundedBoxGeometry(20, 8, 0.6, 5, 0.3), MAT.dark); board.position.y = 10.4; g.add(board);
     const [c, x] = canvas(1024, 368);
     x.fillStyle = '#101216'; x.fillRect(0, 0, 1024, 368);
     x.fillStyle = '#F3F1EB'; x.font = '600 92px "Clash Grotesk", sans-serif'; x.fillText('8 listings.', 48, 120);
@@ -587,12 +587,12 @@ export async function createWorld(renderer, RG){
   let rpDraw;
   {
     const g = new THREE.Group(); g.position.set(32, 0, 40);
-    const stage = new THREE.Mesh(new RoundedBoxGeometry(14, 1, 8, 2, 0.3), MAT.dark); stage.position.y = 0.5; g.add(stage);
+    const stage = new THREE.Mesh(new RoundedBoxGeometry(14, 1, 8, 5, 0.3), MAT.dark); stage.position.y = 0.5; g.add(stage);
     g.add(Object.assign(shadow(18, 11), {}));
     [-4.5, 0, 4.5].forEach(x => addSolid(32 + x, 40, 4, 0.9));
     [-5.5, -3, -0.5, 2, 4.5].forEach(x => addSolid(32 + x, 37.4, 0.9, 11));
-    const fr = new THREE.Mesh(new RoundedBoxGeometry(13, 7.6, 0.5, 2, 0.25), MAT.chip); fr.position.set(0, 6.4, -2.6); g.add(fr);
-    [-5.5, 5.5].forEach(x => { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 3, 6), MAT.cream); l.position.set(x, 2.3, -2.6); g.add(l); });
+    const fr = new THREE.Mesh(new RoundedBoxGeometry(13, 7.6, 0.5, 5, 0.25), MAT.chip); fr.position.set(0, 6.4, -2.6); g.add(fr);
+    [-5.5, 5.5].forEach(x => { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 3, 14), MAT.cream); l.position.set(x, 2.3, -2.6); g.add(l); });
     const [c, x] = canvas(512, 288), st = tex(c);
     rpDraw = (T) => {
       const gr = x.createLinearGradient(0, 0, 512, 288); gr.addColorStop(0, '#5B4BDB'); gr.addColorStop(1, '#2A1F8A'); x.fillStyle = gr; x.fillRect(0, 0, 512, 288);
@@ -616,9 +616,9 @@ export async function createWorld(renderer, RG){
   let swirlU;
   {
     const g = new THREE.Group(); g.position.set(-32, 0, 82);
-    const torus = new THREE.Mesh(new THREE.TorusGeometry(5, 0.42, 16, 90), new THREE.MeshBasicMaterial({color: 0xFF3DF2, toneMapped: false})); torus.position.y = 3.4; g.add(torus);
+    const torus = new THREE.Mesh(new THREE.TorusGeometry(5, 0.42, 28, 180), new THREE.MeshBasicMaterial({color: 0xFF3DF2, toneMapped: false})); torus.position.y = 3.4; g.add(torus);
     swirlU = {uT: {value: 0}};
-    const disc = new THREE.Mesh(new THREE.CircleGeometry(4.6, 64), new THREE.ShaderMaterial({
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(4.6, 96), new THREE.ShaderMaterial({
       uniforms: swirlU, transparent: true, side: THREE.DoubleSide, depthWrite: false,
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: `uniform float uT; varying vec2 vUv;
@@ -639,8 +639,8 @@ export async function createWorld(renderer, RG){
   let flag, flagUp = 0;
   {
     const g = new THREE.Group(); g.position.set(32, 0, 82);
-    const post = new THREE.Mesh(new RoundedBoxGeometry(0.7, 3.4, 0.7, 2, 0.15), MAT.dark); post.position.y = 1.7; g.add(post);
-    const box = new THREE.Mesh(new RoundedBoxGeometry(3.2, 2.6, 4.6, 3, 1.1), MAT.cream); box.position.y = 4.6; g.add(box);
+    const post = new THREE.Mesh(new RoundedBoxGeometry(0.7, 3.4, 0.7, 5, 0.15), MAT.dark); post.position.y = 1.7; g.add(post);
+    const box = new THREE.Mesh(new RoundedBoxGeometry(3.2, 2.6, 4.6, 8, 1.1), MAT.cream); box.position.y = 4.6; g.add(box);
     const door = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.8), MAT.dark); door.position.set(0, 4.6, 2.31); g.add(door);
     flag = new THREE.Group(); flag.position.set(1.7, 4.4, 0.6); g.add(flag);
     const pole = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.2, 0.14), MAT.dark); pole.position.y = 1.1; flag.add(pole);
@@ -662,7 +662,7 @@ export async function createWorld(renderer, RG){
   floorText('My stack.', 'Knock it over', 0, 99.2, 12);
   const crates = [];
   {
-    const geo = new THREE.BoxGeometry(2, 2, 2);
+    const geo = new RoundedBoxGeometry(2, 2, 2, 5, 0.16);
     let k = 0;
     [5, 4, 3].forEach((n, row) => {
       for (let i = 0; i < n; i++){
@@ -685,7 +685,7 @@ export async function createWorld(renderer, RG){
   /* capacitors and resistors: the board's furniture */
   {
     const rnd = mulberry(23);
-    const capG = new THREE.CylinderGeometry(0.95, 0.95, 1.9, 18), capTop = new THREE.CylinderGeometry(0.8, 0.8, 0.06, 18);
+    const capG = new THREE.CylinderGeometry(0.95, 0.95, 1.9, 40), capTop = new THREE.CylinderGeometry(0.8, 0.8, 0.06, 40);
     const caps = new THREE.InstancedMesh(capG, std(0x1C2A44, 0.35, 0.4), 18), tops = new THREE.InstancedMesh(capTop, MAT.pin, 18);
     let k = 0;
     for (let t = 0; t < 200 && k < 18; t++){
@@ -695,7 +695,7 @@ export async function createWorld(renderer, RG){
       addSolid(x, z, 1.05, 1.95); const sh = shadow(2.8, 2.8); sh.position.set(x, 0.04, z); scene.add(sh); k++;
     }
     caps.count = tops.count = k; scene.add(caps); scene.add(tops);
-    const resG = new THREE.BoxGeometry(1.5, 0.34, 0.7), res = new THREE.InstancedMesh(resG, std(0x16181C, 0.5, 0.3), lite ? 70 : 140);
+    const resG = new RoundedBoxGeometry(1.5, 0.34, 0.7, 3, 0.1), res = new THREE.InstancedMesh(resG, std(0x16181C, 0.5, 0.3), lite ? 70 : 140);
     let n = 0;
     for (let t = 0; t < 900 && n < res.count; t++){
       const x = (rnd() - 0.5) * (BW - 8), z = (rnd() - 0.5) * (BH - 8);
@@ -739,14 +739,14 @@ export async function createWorld(renderer, RG){
   const TCOLS = [['Green', 0x3DDC97], ['Amber', 0xF0954D], ['Magenta', 0xFF3DF2], ['Cyan', 0x5CE1E6], ['White', 0xF3F1EB]];
   let style = {ride: 'rover', paint: 0, trail: 'off', tcol: 0};
   try { Object.assign(style, JSON.parse(localStorage.getItem('rg-style') || '{}')); } catch (e) {}
-  const shellMat = std(0xF3F1EB, 0.35, 0.1), trimMat = std(AMBER, 0.4, 0.1, {emissive: AMBER, emissiveIntensity: 0.3});
+  const shellMat = new THREE.MeshPhysicalMaterial({color: 0xF3F1EB, roughness: 0.32, metalness: 0.15, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 0.9}), trimMat = std(AMBER, 0.4, 0.1, {emissive: AMBER, emissiveIntensity: 0.3});
   const lampM = new THREE.MeshBasicMaterial({color: 0xFFF4DE, toneMapped: false}), tailM = new THREE.MeshBasicMaterial({color: 0xFF3B30, toneMapped: false});
   const [pc, px] = canvas(128, 48); px.fillStyle = '#0A0B0E'; px.fillRect(0, 0, 128, 48); px.fillStyle = '#F0954D'; px.font = '700 30px "JetBrains Mono", monospace'; px.textAlign = 'center'; px.fillText('RG 01', 64, 34);
   const plateMat = new THREE.MeshBasicMaterial({map: tex(pc), toneMapped: false});
   let antMat = new THREE.MeshBasicMaterial({color: GREEN, toneMapped: false}), antGlow = null, hoverGlow = null, wheelR = 0.55;
   const wheels = [];
   let rideVer = 0;
-  const rb = (w, h, d, r, m, x, y, z) => { const o = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, r), m); o.position.set(x, y, z); body.add(o); return o; };
+  const rb = (w, h, d, r, m, x, y, z) => { const o = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 6, r), m); o.position.set(x, y, z); body.add(o); return o; };
   const bxm = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); body.add(o); return o; };
   function lamps(y, zf, zb, sx){
     [-sx, sx].forEach(x => {
@@ -756,11 +756,21 @@ export async function createWorld(renderer, RG){
     });
   }
   function antenna(x, y, z, h){
-    const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, h, 5), MAT.dark); ant.position.set(x, y + h / 2, z); body.add(ant);
-    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), antMat); tip.position.set(x, y + h + 0.1, z); body.add(tip);
+    const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, h, 10), MAT.dark); ant.position.set(x, y + h / 2, z); body.add(ant);
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 12), antMat); tip.position.set(x, y + h + 0.1, z); body.add(tip);
     antGlow = sprite(GREEN, 1.4, 0.9); antGlow.position.copy(tip.position); body.add(antGlow);
   }
   function plate(y, z){ const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.34), plateMat); pl.position.set(0, y, z); body.add(pl); }
+  /* a tyre with rounded shoulders, turned on a lathe */
+  const tyreCache = {};
+  function tyreGeo(r, w){
+    const key = r + ':' + w; if (tyreCache[key]) return tyreCache[key];
+    const hw = w / 2, sr = Math.min(r * 0.3, hw * 0.95), inner = r * 0.6, pts = [new THREE.Vector2(inner, -hw)];
+    for (let i = 0; i <= 10; i++){ const a = -Math.PI / 2 + i / 10 * Math.PI / 2; pts.push(new THREE.Vector2(r - sr + Math.cos(a) * sr, -hw + sr + Math.sin(a) * sr)); }
+    for (let i = 0; i <= 10; i++){ const a = i / 10 * Math.PI / 2; pts.push(new THREE.Vector2(r - sr + Math.cos(a) * sr, hw - sr + Math.sin(a) * sr)); }
+    pts.push(new THREE.Vector2(inner, hw));
+    return (tyreCache[key] = new THREE.LatheGeometry(pts, 48));
+  }
   function buildRide(){
     while (body.children.length) body.remove(body.children[0]);
     wheels.forEach(w => carRoot.remove(w.pivot)); wheels.length = 0;
@@ -788,7 +798,7 @@ export async function createWorld(renderer, RG){
     } else if (style.ride === 'hover'){
       rb(2.6, 0.75, 4.2, 0.37, shellMat, 0, 1.7, 0);
       bxm(2.64, 0.14, 4.24, trimMat, 0, 1.55, 0);
-      const can = new THREE.Mesh(new THREE.SphereGeometry(1.05, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), MAT.glass); can.scale.set(1, 0.8, 1.4); can.position.set(0, 2.05, 0.3); body.add(can);
+      const can = new THREE.Mesh(new THREE.SphereGeometry(1.05, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), MAT.glass); can.scale.set(1, 0.8, 1.4); can.position.set(0, 2.05, 0.3); body.add(can);
       [-1.25, 1.25].forEach(x => bxm(0.12, 0.6, 1.2, MAT.dark, x, 2.2, 1.6));
       hoverGlow = sprite((TCOLS[style.tcol] || TCOLS[0])[1], 6, 0.75); hoverGlow.position.set(0, 0.4, 0); body.add(hoverGlow);
       lamps(1.72, -2.12, 2.12, 0.8); antenna(-0.9, 2.05, 1.5, 1.0); plate(1.5, 2.12);
@@ -800,11 +810,13 @@ export async function createWorld(renderer, RG){
       lamps(1.15, -2.06, 2.06, 0.78); antenna(-0.8, 1.5, 1.6, 1.6); plate(0.8, 2.07);
       wheelR = 0.55; wpos = [[-1.36, -1.3, 1], [1.36, -1.3, 1], [-1.36, 1.35, 0], [1.36, 1.35, 0]];
     }
-    const wg = new THREE.CylinderGeometry(wheelR, wheelR, style.ride === 'truck' ? 0.66 : 0.5, 18), hub = new THREE.CylinderGeometry(wheelR * 0.47, wheelR * 0.47, style.ride === 'truck' ? 0.68 : 0.52, 10);
+    const tw = style.ride === 'truck' ? 0.66 : 0.5, wg = tyreGeo(wheelR, tw);
+    const rim = new THREE.CylinderGeometry(wheelR * 0.6, wheelR * 0.6, tw * 0.86, 36), hub = new THREE.CylinderGeometry(wheelR * 0.2, wheelR * 0.24, tw * 0.98, 20);
     wpos.forEach(([x, z, front]) => {
       const pivot = new THREE.Group(); pivot.position.set(x, wheelR, z);
       const w = new THREE.Mesh(wg, MAT.rubber); w.rotation.z = Math.PI / 2; pivot.add(w);
-      const h = new THREE.Mesh(hub, MAT.pin); h.rotation.z = Math.PI / 2; w.add(h);
+      const r = new THREE.Mesh(rim, MAT.pin); w.add(r);
+      const h = new THREE.Mesh(hub, trimMat); w.add(h);
       carRoot.add(pivot); wheels.push({pivot, w, front});
     });
     rideVer++;
@@ -935,7 +947,7 @@ export async function createWorld(renderer, RG){
     queue: ['#F0954D', 'QUEUED', 'M4 6h16M4 12h16M4 18h10'],
     nosig: ['#F0954D', 'NO SIGNAL', 'M2 20h.01M7 20v-4M12 20v-8M17 20V8M3 3l18 18'],
     clock: ['#2F6BFF', 'CLOCKEDIN', 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z'],
-    face:  ['#14A38B', 'HRM OTM', 'M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M9 10v1M15 10v1M9.5 15.5c1.5 1 3.5 1 5 0'],
+    face:  ['#14A38B', 'CLOCKEDIN HRM', 'M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M9 10v1M15 10v1M9.5 15.5c1.5 1 3.5 1 5 0'],
     game:  ['#FF3DF2', 'NEON RUNNER', 'M7 4l13 8-13 8z'],
     warn:  ['#F0954D', 'HEADS UP', 'M12 4l9 16H3zM12 10v4M12 17h.01']
   };
@@ -1456,7 +1468,7 @@ export async function createWorld(renderer, RG){
   garageBtn(); applyStyle();
 
   /* ---------- the loop ---------- */
-  const TIERS = coarse ? [1.4, 1.15, 0.95, 0.8] : [1.6, 1.3, 1.0, 0.8];
+  const TIERS = coarse ? [2, 1.6, 1.3, 1.0] : [2, 1.6, 1.3, 1.0];
   let tier = 0, running = false, raf = 0, last = 0, T = 0, probeT = 0, probeN = 0, probeSlow = 0, miniT = 0, started = false;
   const DPR = () => Math.min(devicePixelRatio || 1, TIERS[tier]);
   function size(){
