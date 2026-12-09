@@ -22,7 +22,7 @@ const PLACES = [
   {id: 'se',    x: 32,  z: -66,  r: 11, name: 'Sentinel'},
   {id: 'vers',  x: 4,   z: -42,  r: 12, name: '10 versions'},
   {id: 'ci',    x: -32, z: -24,  r: 14, name: 'ClockedIn'},
-  {id: 'hr',    x: 32,  z: -24,  r: 10, name: 'ClockedIn HRM'},
+  {id: 'hr',    x: 32,  z: -24,  r: 10, name: 'Sublime HR'},
   {id: 'ways',  x: 0,   z: 8,    r: 24, name: '5 ways in'},
   {id: 'cr',    x: -32, z: 40,   r: 11, name: 'Funnel CRM'},
   {id: 'store', x: 0,   z: 48,   r: 10, name: '8 listings'},
@@ -97,7 +97,7 @@ export async function createWorld(renderer, RG){
   const $ = id => document.getElementById(id);
   await fontsReady();
   const icons = {};
-  await Promise.all([['fa', 'assets/icons/app-firearrest.png'], ['ci', 'assets/icons/app-clockedin.png'], ['hr', 'assets/icons/app-hrm.png']]
+  await Promise.all([['fa', 'assets/icons/app-firearrest.png'], ['ci', 'assets/icons/app-clockedin.png'], ['hr', 'assets/icons/app-sublimehr.png']]
     .map(async ([k, s]) => { icons[k] = await loadImg(s); }));
 
   /* ---------- scene ---------- */
@@ -474,14 +474,14 @@ export async function createWorld(renderer, RG){
     floorText('ClockedIn', 'Drive inside the fence', -32, -5.5, 19, '#9DB8FF');
   }
 
-  /* ClockedIn HRM: a face scanner you drive through */
+  /* Sublime HR: a face scanner you drive through */
   let scanBar, scanFlash = 0;
   {
     const g = new THREE.Group(); g.position.set(32, 0, -24);
     const teal = std(0x14A38B, 0.35, 0.2, {emissive: 0x14A38B, emissiveIntensity: 0.2});
     [-4.2, 4.2].forEach(x => { const p = new THREE.Mesh(new RoundedBoxGeometry(1.4, 9, 1.4, 5, 0.25), teal); p.position.set(x, 4.5, 0); g.add(p); const sh = shadow(2.6, 2.6); sh.position.x = x; g.add(sh); addSolid(32 + x, -24, 1.15, 11); });
     const beam = new THREE.Mesh(new RoundedBoxGeometry(9.8, 1.5, 1.6, 5, 0.3), teal); beam.position.y = 9.7; g.add(beam);
-    const [lc, lx] = canvas(512, 80); lx.fillStyle = '#0B5A4C'; lx.fillRect(0, 0, 512, 80); lx.fillStyle = '#EFFFFA'; lx.font = '600 33px "Clash Grotesk", sans-serif'; lx.textAlign = 'center'; lx.fillText('CLOCKEDIN HRM · FACE CHECK', 256, 52);
+    const [lc, lx] = canvas(512, 80); lx.fillStyle = '#0B5A4C'; lx.fillRect(0, 0, 512, 80); lx.fillStyle = '#EFFFFA'; lx.font = '600 36px "Clash Grotesk", sans-serif'; lx.textAlign = 'center'; lx.fillText('SUBLIME HR · FACE CHECK', 256, 53);
     const lab = new THREE.Mesh(new THREE.PlaneGeometry(9.2, 1.44), new THREE.MeshBasicMaterial({map: tex(lc), toneMapped: false})); lab.position.set(0, 9.7, 0.82); g.add(lab);
     const [fc, fx] = canvas(256, 280); fx.strokeStyle = '#3DDC97'; fx.lineWidth = 10; fx.lineCap = 'round';
     [[20, 70, 20, 20, 70, 20], [186, 20, 236, 20, 236, 70], [236, 210, 236, 260, 186, 260], [70, 260, 20, 260, 20, 210]].forEach(a => { fx.beginPath(); fx.moveTo(a[0], a[1]); fx.lineTo(a[2], a[3]); fx.lineTo(a[4], a[5]); fx.stroke(); });
@@ -507,7 +507,7 @@ export async function createWorld(renderer, RG){
       scanBar.position.y = y; sg.position.y = y; sg.material.opacity = 0.3 + scanFlash * 0.6;
       frame.material.opacity = 0.6 + scanFlash * 0.4;
     });
-    floorText('ClockedIn HRM', 'Drive through the scanner', 32, -12, 21, '#8CF0D8');
+    floorText('Sublime HR', 'Drive through the scanner', 32, -12, 19, '#8CF0D8');
   }
 
   /* 5 ways in: five phone-shaped doors, one per interface */
@@ -947,7 +947,7 @@ export async function createWorld(renderer, RG){
     queue: ['#F0954D', 'QUEUED', 'M4 6h16M4 12h16M4 18h10'],
     nosig: ['#F0954D', 'NO SIGNAL', 'M2 20h.01M7 20v-4M12 20v-8M17 20V8M3 3l18 18'],
     clock: ['#2F6BFF', 'CLOCKEDIN', 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z'],
-    face:  ['#14A38B', 'CLOCKEDIN HRM', 'M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M9 10v1M15 10v1M9.5 15.5c1.5 1 3.5 1 5 0'],
+    face:  ['#14A38B', 'SUBLIME HR', 'M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M9 10v1M15 10v1M9.5 15.5c1.5 1 3.5 1 5 0'],
     game:  ['#FF3DF2', 'NEON RUNNER', 'M7 4l13 8-13 8z'],
     warn:  ['#F0954D', 'HEADS UP', 'M12 4l9 16H3zM12 10v4M12 17h.01']
   };
@@ -995,7 +995,7 @@ export async function createWorld(renderer, RG){
       if (door != null){ const w = WAYS[door]; ic = {tint: w.css, path: 'M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z', stroke: door === 2 ? '#0A0B0E' : '#fff'}; t = w.name; s = w.sub; acts = [act('Enter', {primary: true, href: w.href})]; }
       else { t = '5 ways in.'; s = 'Same work, five interfaces. Drive through a door.'; }
     }
-    if (id === 'store'){ t = '8 listings. Live today.'; s = 'FireArrest, ClockedIn, MyClockedIn, ClockedIn HRM.'; acts.push(act('See the shelf', {primary: true, fn: () => RG.openSheet('store')})); }
+    if (id === 'store'){ t = '8 listings. Live today.'; s = 'FireArrest, ClockedIn, MyClockedIn, Sublime HR.'; acts.push(act('See the shelf', {primary: true, fn: () => RG.openSheet('store')})); }
     if (id === 'nr'){ acts = [act('Play', {primary: true, href: 'game/'}), act('About it', {fn: () => RG.openApp('nr')})]; }
     if (id === 'mail'){
       t = 'Say hi.'; s = 'rahul3099gupta@gmail.com';
