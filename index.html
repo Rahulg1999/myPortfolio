@@ -784,20 +784,21 @@ granted ▌</span><span><b>fieldops</b><small>A terminal you type into.</small><
   var eng = null;
   function engineOn(){
     if(eng || !ac()) return;
-    var o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+    /* an electric motor: smooth sine and triangle partials plus a faint whine, no buzzy low saw */
+    var o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), o3 = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain(), wg = ctx.createGain();
     var sk = noise(), skf = ctx.createBiquadFilter(), skg = ctx.createGain();
-    o1.type = 'sawtooth'; o2.type = 'square'; o1.frequency.value = 48; o2.frequency.value = 24.3;
-    lp.type = 'lowpass'; lp.frequency.value = 320; lp.Q.value = 3; g.gain.value = 0;
-    o1.connect(lp); o2.connect(lp); lp.connect(g); g.connect(master);
-    sk.loop = true; skf.type = 'bandpass'; skf.frequency.value = 1700; skf.Q.value = 1.4; skg.gain.value = 0;
+    o1.type = 'triangle'; o2.type = 'sine'; o3.type = 'sine'; o1.frequency.value = 90; o2.frequency.value = 180; o3.frequency.value = 540;
+    lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = 0.5; g.gain.value = 0; wg.gain.value = 0.0;
+    o1.connect(lp); o2.connect(lp); lp.connect(g); g.connect(master); o3.connect(wg); wg.connect(g);
+    sk.loop = true; skf.type = 'bandpass'; skf.frequency.value = 2200; skf.Q.value = 0.9; skg.gain.value = 0;
     sk.connect(skf); skf.connect(skg); skg.connect(master);
-    o1.start(); o2.start(); sk.start();
-    eng = {o1: o1, o2: o2, lp: lp, g: g, sk: sk, skg: skg};
+    o1.start(); o2.start(); o3.start(); sk.start();
+    eng = {o1: o1, o2: o2, o3: o3, wg: wg, lp: lp, g: g, sk: sk, skg: skg};
   }
   function engineOff(){
     if(!eng) return; var e = eng, t = ctx.currentTime; eng = null;
     e.g.gain.setTargetAtTime(0, t, 0.08); e.skg.gain.setTargetAtTime(0, t, 0.05);
-    setTimeout(function(){ try { e.o1.stop(); e.o2.stop(); e.sk.stop(); } catch(x){} }, 500);
+    setTimeout(function(){ try { e.o1.stop(); e.o2.stop(); e.o3.stop(); e.sk.stop(); } catch(x){} }, 500);
   }
 
   var S = window.SFX = {
@@ -837,10 +838,11 @@ granted ▌</span><span><b>fieldops</b><small>A terminal you type into.</small><
     engine: function(speed, slip, boost, hover){
       if(!eng) return;
       var t = ctx.currentTime, s = Math.min(Math.abs(speed) / 32, 1.4);
-      var f = hover ? 110 + s * 260 : 42 + s * 95 + (boost ? 18 : 0);
-      eng.o1.frequency.setTargetAtTime(f, t, 0.08); eng.o2.frequency.setTargetAtTime(f * (hover ? 1.5 : 0.5), t, 0.08);
-      eng.lp.frequency.setTargetAtTime(hover ? 900 + s * 1800 : 260 + s * 1500, t, 0.1);
-      eng.g.gain.setTargetAtTime(muted ? 0 : (hover ? 0.02 : 0.03) + s * 0.05, t, 0.1);
+      var f = hover ? 170 + s * 300 : 88 + s * 190 + (boost ? 30 : 0);
+      eng.o1.frequency.setTargetAtTime(f, t, 0.12); eng.o2.frequency.setTargetAtTime(f * 2, t, 0.12); eng.o3.frequency.setTargetAtTime(f * 4.5, t, 0.12);
+      eng.wg.gain.setTargetAtTime(0.1 + s * 0.5, t, 0.12);
+      eng.lp.frequency.setTargetAtTime(hover ? 1400 + s * 1600 : 700 + s * 1500, t, 0.12);
+      eng.g.gain.setTargetAtTime(muted ? 0 : (hover ? 0.014 : 0.02) + s * 0.035, t, 0.12);
       eng.skg.gain.setTargetAtTime(muted ? 0 : Math.min(Math.max(slip - 3, 0) / 10, 1) * 0.07, t, 0.05);
     },
     jump: function(){ if(!live()) return; tone('triangle', 170, 520, 0.2, 0.1); hiss(0.12, 0.04, 'bandpass', 900, 2600, 1); },
