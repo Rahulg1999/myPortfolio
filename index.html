@@ -419,8 +419,21 @@ a.ax-row:active,button.ax-row:active{background:rgba(255,255,255,.06)}
 .wd-act:hover{transform:translateY(-2px);border-color:var(--fg)}
 .wd-act.pri{background:var(--fg);border-color:var(--fg);color:#0A0B0E}
 .wd-act kbd{font-family:var(--mono);font-size:11px;opacity:.55}
-.wd-toast{position:absolute;left:50%;top:calc(72px + env(safe-area-inset-top));transform:translate(-50%,-10px);opacity:0;max-width:calc(100vw - 32px);padding:10px 18px;border-radius:999px;background:rgba(3,8,6,.84);border:1px solid rgba(61,220,151,.4);font-family:var(--mono);font-size:12px;letter-spacing:.04em;color:#CFFFE6;text-align:center;transition:opacity .35s,transform .5s var(--spring)}
+.wd-toast{--k:#3A3C42;position:absolute;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translate(-50%,-24px) scale(.96);opacity:0;width:max-content;max-width:min(460px,calc(100vw - 32px));display:flex;align-items:center;gap:12px;padding:10px 18px 10px 10px;border-radius:22px;background:#101215;border:1px solid rgba(255,255,255,.12);box-shadow:0 0 0 1px color-mix(in srgb,var(--k) 35%,transparent),0 18px 40px rgba(0,0,0,.55),0 0 34px color-mix(in srgb,var(--k) 22%,transparent);color:#F3F1EB;text-align:left;pointer-events:none;transition:opacity .3s,transform .5s var(--spring)}
 .wd-toast.on{opacity:1;transform:translate(-50%,0)}
+.wd-ti{width:38px;height:38px;border-radius:12px;flex:none;display:grid;place-items:center;background:var(--k);color:#0A0B0E}
+.wd-ti svg{width:20px;height:20px}
+.wd-toast[style*="#3A3C42"] .wd-ti{color:#F3F1EB}
+.wd-tt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.wd-tt small{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--k);filter:brightness(1.35)}
+.wd-tt > span{font-size:14px;font-weight:500;line-height:1.3}
+.snd{position:fixed;right:20px;top:max(16px,env(safe-area-inset-top));z-index:10;display:none;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid rgba(243,241,235,.2);background:rgba(5,6,10,.6);font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+.room-on .snd,.lock-on .snd{display:inline-flex}
+.lock-on .snd{top:auto;bottom:max(18px,env(safe-area-inset-bottom))}
+.snd svg,[data-snd] svg{width:18px;height:18px}
+.intro .skip:not([hidden]) ~ .snd{right:150px}
+[data-snd] .s-off{display:none}
+[data-snd].off .s-on{display:none}[data-snd].off .s-off{display:inline}
 .wd-joy{position:absolute;left:22px;bottom:max(26px,calc(env(safe-area-inset-bottom) + 16px));width:132px;height:132px;border-radius:50%;border:1px solid rgba(243,241,235,.22);background:rgba(8,10,12,.4);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);touch-action:none;display:none;pointer-events:auto}
 .wd-joy i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(243,241,235,.9);box-shadow:0 8px 20px rgba(0,0,0,.4);transition:transform .2s var(--spring)}
 .wd-joy.on i{transition:none}
@@ -478,8 +491,9 @@ a.ax-row:active,button.ax-row:active{background:rgba(255,255,255,.06)}
   .wd-card{bottom:auto;top:calc(64px + env(safe-area-inset-top));flex-wrap:wrap;border-radius:24px}
   .wd-card.pop{animation-name:wdin2}
   .wd-acts{max-width:none;width:100%;justify-content:stretch}.wd-act{flex:1 1 auto}
-  .wd-toast{top:auto;left:16px;right:84px;bottom:max(176px,calc(env(safe-area-inset-bottom) + 166px));transform:translateY(10px);max-width:none;font-size:11px;white-space:normal;text-align:left;border-radius:18px}
+  .wd-toast{top:auto;left:16px;right:84px;bottom:max(176px,calc(env(safe-area-inset-bottom) + 166px));width:auto;max-width:none;transform:translateY(16px) scale(.96)}
   .wd-toast.on{transform:none}
+  .wd-tt > span{font-size:13px}
 }
 @keyframes gup{from{transform:translateY(100%)}to{transform:none}}
 @keyframes wdin2{from{opacity:0;transform:translate(-50%,-20px) scale(.96)}to{opacity:1;transform:translateX(-50%)}}
@@ -543,6 +557,7 @@ a.ax-row:active,button.ax-row:active{background:rgba(255,255,255,.06)}
   <p class="face-s">Face check-in. The face stays on this phone.</p>
 </div>
 <button class="skip" type="button" id="skip" hidden>Skip intro</button>
+<button class="snd" type="button" data-snd aria-label="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="s-on" d="M4 9h4l5-4v14l-5-4H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="s-off" d="M4 9h4l5-4v14l-5-4H4zM17 9l5 6M22 9l-5 6"/></svg><span>Sound</span></button>
 
 <!-- 2 · the phone itself -->
 <main id="os" aria-label="Rahul Gupta's phone">
@@ -620,6 +635,7 @@ Gupta.</h1>
       <a href="drawing/" aria-label="Open as Drawing 001" style="--c:#5CE1E6"><i></i></a>
     </span></div>
     <label class="bright"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>Brightness<input type="range" id="bright" min="30" max="100" value="100"></label>
+    <button class="tile wide" type="button" data-snd aria-label="Sound"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="s-on" d="M4 9h4l5-4v14l-5-4H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="s-off" d="M4 9h4l5-4v14l-5-4H4zM17 9l5 6M22 9l-5 6"/></svg><span><b class="snd-tx">Sound on</b><small>Taps, the drive, the way in</small></span></button>
     <button class="tile wide" type="button" id="replay"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4"/></svg><span><b>Replay the way in</b><small>Through the tunnel again</small></span></button>
   </div>
 
@@ -670,6 +686,7 @@ granted ▌</span><span><b>fieldops</b><small>A terminal you type into.</small><
   <div class="wd-side">
     <button class="wd-b" type="button" id="wdHome"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span>Home screen</span></button>
     <button class="wd-b" type="button" id="wdMapBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/></svg><span>Map</span></button>
+    <button class="wd-b" type="button" data-snd aria-label="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="s-on" d="M4 9h4l5-4v14l-5-4H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="s-off" d="M4 9h4l5-4v14l-5-4H4zM17 9l5 6M22 9l-5 6"/></svg><span class="snd-tx">Sound on</span></button>
     <button class="wd-b locked" type="button" id="wdGarageBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15l1.6-5h10.8l1.6 5M4 15h16v3H4zM7 18v2M17 18v2"/></svg><span id="wdGarageTx">Garage · 0/12</span></button>
   </div>
   <button class="wd-mini" type="button" id="wdMini" aria-label="Open the map"><canvas id="wdMiniCv" width="92" height="190"></canvas></button>
@@ -700,6 +717,118 @@ granted ▌</span><span><b>fieldops</b><small>A terminal you type into.</small><
   <div class="wd-load"><span>Booting the board</span></div>
 </div>
 
+<script>
+/* ---------- sound: every effect is made here with Web Audio, nothing is downloaded ---------- */
+(function(){
+  var ctx = null, master = null, muted = false, listeners = [], nbuf = null, last = {};
+  try { muted = localStorage.getItem('rg-mute') === '1'; } catch(e){}
+  function ac(){
+    if(ctx) return ctx;
+    var C = window.AudioContext || window.webkitAudioContext; if(!C) return null;
+    try { ctx = new C(); } catch(e){ return null; }
+    var comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6;
+    master = ctx.createGain(); master.gain.value = muted ? 0 : 0.6;
+    master.connect(comp); comp.connect(ctx.destination);
+    return ctx;
+  }
+  function wake(){ var c = ac(); if(c && c.state === 'suspended') c.resume(); }
+  addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true); addEventListener('touchend', wake, true);
+  /* a context that is still waking up queues the sound and plays it the moment it resumes */
+  function live(){ return !muted && !!ac() && ctx.state !== 'closed'; }
+  function gate(k, ms){ var n = performance.now(); if(last[k] && n - last[k] < ms) return false; last[k] = n; return true; }
+  function noise(){
+    if(!nbuf){ var n = ctx.sampleRate * 2; nbuf = ctx.createBuffer(1, n, ctx.sampleRate); var d = nbuf.getChannelData(0); for(var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; }
+    var s = ctx.createBufferSource(); s.buffer = nbuf; return s;
+  }
+  function env(g, t, vol, dur, att){ g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(vol, 0.0002), t + (att || 0.01)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); }
+  function tone(type, f0, f1, dur, vol, at, att){
+    var t = ctx.currentTime + (at || 0), o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t); if(f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    env(g, t, vol, dur, att); o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function hiss(dur, vol, type, f0, f1, q, at, att){
+    var t = ctx.currentTime + (at || 0), s = noise(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    f.type = type || 'bandpass'; f.frequency.setValueAtTime(f0, t); if(f1) f.frequency.exponentialRampToValueAtTime(f1, t + dur); f.Q.value = q || 1;
+    env(g, t, vol, dur, att); s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random()); s.stop(t + dur + 0.05);
+  }
+  function arp(notes, step, type, vol, dur){ notes.forEach(function(f, i){ tone(type || 'triangle', f, 0, dur || 0.3, vol || 0.08, i * step); }); }
+
+  /* the rover's engine: a held sound whose pitch follows the speed */
+  var eng = null;
+  function engineOn(){
+    if(eng || !ac()) return;
+    var o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+    var sk = noise(), skf = ctx.createBiquadFilter(), skg = ctx.createGain();
+    o1.type = 'sawtooth'; o2.type = 'square'; o1.frequency.value = 48; o2.frequency.value = 24.3;
+    lp.type = 'lowpass'; lp.frequency.value = 320; lp.Q.value = 3; g.gain.value = 0;
+    o1.connect(lp); o2.connect(lp); lp.connect(g); g.connect(master);
+    sk.loop = true; skf.type = 'bandpass'; skf.frequency.value = 1700; skf.Q.value = 1.4; skg.gain.value = 0;
+    sk.connect(skf); skf.connect(skg); skg.connect(master);
+    o1.start(); o2.start(); sk.start();
+    eng = {o1: o1, o2: o2, lp: lp, g: g, sk: sk, skg: skg};
+  }
+  function engineOff(){
+    if(!eng) return; var e = eng, t = ctx.currentTime; eng = null;
+    e.g.gain.setTargetAtTime(0, t, 0.08); e.skg.gain.setTargetAtTime(0, t, 0.05);
+    setTimeout(function(){ try { e.o1.stop(); e.o2.stop(); e.sk.stop(); } catch(x){} }, 500);
+  }
+
+  var S = window.SFX = {
+    get muted(){ return muted; },
+    setMuted: function(m){
+      muted = !!m; try { localStorage.setItem('rg-mute', muted ? '1' : '0'); } catch(e){}
+      if(ac()){ wake(); master.gain.setTargetAtTime(muted ? 0 : 0.6, ctx.currentTime, 0.05); }
+      listeners.forEach(function(f){ f(muted); });
+      if(!muted) setTimeout(S.tap, 60);
+    },
+    toggle: function(){ S.setMuted(!muted); },
+    onChange: function(f){ listeners.push(f); f(muted); },
+    /* the phone */
+    tap: function(){ if(!live() || !gate('tap', 35)) return; tone('sine', 1700, 1000, 0.045, 0.09); hiss(0.018, 0.04, 'highpass', 5000); },
+    open: function(){ if(!live()) return; tone('sine', 300, 900, 0.22, 0.1, 0, 0.02); hiss(0.26, 0.035, 'bandpass', 500, 3200, 0.7); },
+    close: function(){ if(!live()) return; tone('sine', 800, 260, 0.2, 0.08); hiss(0.2, 0.025, 'bandpass', 2600, 500, 0.7); },
+    notify: function(){ if(!live() || !gate('note', 800)) return; tone('triangle', 988, 0, 0.22, 0.07); tone('triangle', 1319, 0, 0.4, 0.06, 0.1); },
+    toggleOn: function(){ if(!live()) return; arp([660, 990], 0.07, 'sine', 0.07, 0.18); },
+    toggleOff: function(){ if(!live()) return; arp([700, 470], 0.07, 'sine', 0.06, 0.16); },
+    /* the way in */
+    warp: function(dur){
+      if(!live()) return; dur = dur || 3.2;
+      var t = ctx.currentTime, o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+      o1.type = o2.type = 'sawtooth'; o2.detune.value = 12;
+      [o1, o2].forEach(function(o){ o.frequency.setValueAtTime(55, t); o.frequency.exponentialRampToValueAtTime(330, t + dur); o.connect(lp); });
+      lp.type = 'lowpass'; lp.Q.value = 6; lp.frequency.setValueAtTime(200, t); lp.frequency.exponentialRampToValueAtTime(5200, t + dur);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.11, t + 0.6); g.gain.setValueAtTime(0.11, t + dur - 0.15); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.1);
+      lp.connect(g); g.connect(master); o1.start(t); o2.start(t); o1.stop(t + dur + 0.2); o2.stop(t + dur + 0.2);
+      hiss(dur, 0.16, 'bandpass', 250, 6000, 1.2, 0, dur * 0.8);
+      for(var i = 0; i < 22; i++) tone('square', 1800 + Math.random() * 2600, 0, 0.03, 0.02, 0.5 + Math.random() * (dur - 0.7));
+    },
+    flash: function(){ if(!live()) return; tone('sine', 150, 36, 0.9, 0.32); hiss(0.6, 0.18, 'lowpass', 2200, 120, 0.5); tone('triangle', 1760, 0, 0.6, 0.04, 0.05); },
+    scan: function(){ if(!live()) return; for(var i = 0; i < 6; i++) tone('sine', 1180, 0, 0.05, 0.05, i * 0.13); tone('sine', 380, 760, 0.8, 0.03, 0, 0.1); },
+    faceOk: function(){ if(!live()) return; arp([784, 1175], 0.09, 'sine', 0.09, 0.35); },
+    /* the drive */
+    engineOn: engineOn, engineOff: engineOff,
+    engine: function(speed, slip, boost, hover){
+      if(!eng) return;
+      var t = ctx.currentTime, s = Math.min(Math.abs(speed) / 32, 1.4);
+      var f = hover ? 110 + s * 260 : 42 + s * 95 + (boost ? 18 : 0);
+      eng.o1.frequency.setTargetAtTime(f, t, 0.08); eng.o2.frequency.setTargetAtTime(f * (hover ? 1.5 : 0.5), t, 0.08);
+      eng.lp.frequency.setTargetAtTime(hover ? 900 + s * 1800 : 260 + s * 1500, t, 0.1);
+      eng.g.gain.setTargetAtTime(muted ? 0 : (hover ? 0.02 : 0.03) + s * 0.05, t, 0.1);
+      eng.skg.gain.setTargetAtTime(muted ? 0 : Math.min(Math.max(slip - 3, 0) / 10, 1) * 0.07, t, 0.05);
+    },
+    jump: function(){ if(!live()) return; tone('triangle', 170, 520, 0.2, 0.1); hiss(0.12, 0.04, 'bandpass', 900, 2600, 1); },
+    land: function(v){ if(!live() || !gate('land', 120)) return; var k = Math.min(v / 40, 1); tone('sine', 120, 42, 0.3, 0.12 + k * 0.25); hiss(0.14, 0.05 + k * 0.1, 'lowpass', 900, 200, 0.6); },
+    bump: function(v){ if(!live() || !gate('bump', 150)) return; var k = Math.min(v / 30, 1); tone('sine', 90, 50, 0.18, 0.08 + k * 0.18); hiss(0.08, 0.04 + k * 0.06, 'bandpass', 600, 300, 1); },
+    hit: function(v){ if(!live() || !gate('hit', 50)) return; var k = Math.min(v / 30, 1); tone('triangle', 260 + Math.random() * 80, 120, 0.12, 0.05 + k * 0.12); hiss(0.05, 0.03 + k * 0.05, 'bandpass', 1400, 0, 2); },
+    pickup: function(){ if(!live()) return; arp([660, 880, 1320], 0.07, 'triangle', 0.08, 0.2); },
+    sync: function(){ if(!live()) return; hiss(1.2, 0.08, 'bandpass', 400, 6000, 1.5, 0, 0.6); arp([523, 659, 784, 1047, 1319], 0.1, 'sine', 0.07, 0.4); },
+    fence: function(){ if(!live()) return; arp([784, 1175], 0.08, 'sine', 0.07, 0.25); },
+    portal: function(){ if(!live() || !gate('portal', 400)) return; hiss(0.5, 0.09, 'bandpass', 2400, 300, 2); tone('sine', 520, 180, 0.4, 0.06); },
+    found: function(){ if(!live()) return; arp([1047, 1568], 0.08, 'triangle', 0.07, 0.35); },
+    unlock: function(){ if(!live()) return; arp([523, 659, 784, 1047, 1319, 1568], 0.09, 'triangle', 0.08, 0.5); hiss(1.2, 0.05, 'highpass', 6000, 0, 1, 0.3, 0.3); }
+  };
+})();
+</script>
 <script>
 /* ---------- the phone OS, and the intro that leads into it ---------- */
 (function(){
@@ -757,8 +886,9 @@ granted ▌</span><span><b>fieldops</b><small>A terminal you type into.</small><
 
   /* ---------- the signal: airplane mode is the offline story ---------- */
   var online = false, syncT = 0;
-  function setSignal(on){
+  function setSignal(on, quiet){
     online = on;
+    if(!quiet && window.SFX) on ? SFX.sync() : SFX.toggleOff();
     os.classList.toggle('online', on);
     $('airBtn').setAttribute('aria-pressed', String(!on));
     $('airSub').textContent = on ? 'Off · the queue sent itself' : 'On · inspections wait on the phone';
@@ -800,6 +930,7 @@ granted ▌</span><span><b>fieldops</b><small>A terminal you type into.</small><
     toggleCC(false); hideNote();
     lastFocus = document.activeElement;
     var el = $(id); el.hidden = false;
+    if(id !== 'appWin' && window.SFX) SFX.open();
     var x = el.querySelector('[data-close]'); if(x) x.focus();
   }
   function closeSheets(){
@@ -807,7 +938,7 @@ granted ▌</span><span><b>fieldops</b><small>A terminal you type into.</small><
     var aw = $('appWin');
     if(!aw.hidden){
       if(reduce){ aw.hidden = true; }
-      else { $('win').classList.add('closing'); clearTimeout(closeT); closeT = setTimeout(function(){ aw.hidden = true; $('win').classList.remove('closing'); }, 280); }
+      else { if(window.SFX) SFX.close(); $('win').classList.add('closing'); clearTimeout(closeT); closeT = setTimeout(function(){ aw.hidden = true; $('win').classList.remove('closing'); }, 280); }
     }
     clearInterval(shotT);
     if(lastFocus && lastFocus.focus) lastFocus.focus();
@@ -922,6 +1053,7 @@ granted ▌</span><span><b>fieldops</b><small>A terminal you type into.</small><
     if(r && r.width){ win.style.setProperty('--ox', (r.left + r.width / 2 - win.offsetLeft) + 'px'); win.style.setProperty('--oy', (r.top + r.height / 2 - win.offsetTop) + 'px'); }
     else { win.style.removeProperty('--ox'); win.style.removeProperty('--oy'); }
     void win.offsetWidth; win.style.animation = '';
+    if(window.SFX) SFX.open();
     toggleCC(false); hideNote();
     lastFocus = document.activeElement;
     win.querySelector('[data-close]').focus({preventScroll: true});
@@ -946,7 +1078,7 @@ granted ▌</span><span><b>fieldops</b><small>A terminal you type into.</small><
     }
     var sw = $('axSignal'); if(sw) sw.addEventListener('click', function(){ setSignal(!online); });
     var ck = win.querySelector('[data-clockin]');
-    if(ck) ck.addEventListener('click', function(){ var tm = new Date().toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}); ck.classList.add('done'); ck.textContent = 'Clocked in · ' + tm; });
+    if(ck) ck.addEventListener('click', function(){ if(window.SFX) SFX.fence(); var tm = new Date().toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}); ck.classList.add('done'); ck.textContent = 'Clocked in · ' + tm; });
   }
   document.querySelectorAll('[data-app]').forEach(function(b){ b.addEventListener('click', function(){ openApp(b.dataset.app, b); }); });
   addEventListener('keydown', function(e){ if(e.key === 'Escape'){ toggleCC(false); closeSheets(); } });
@@ -964,6 +1096,7 @@ granted ▌</span><span><b>fieldops</b><small>A terminal you type into.</small><
     ic.innerHTML = a.icon ? '<img src="' + a.icon + '" alt="">' : svgIcon(a.path, a.stroke);
     $('noteApp').textContent = a.name; $('noteMsg').textContent = n[1];
     $('note').classList.add('on');
+    if(window.SFX) SFX.notify();
     clearTimeout(noteHide); noteHide = setTimeout(hideNote, 3600);
   }
   function hideNote(){ $('note').classList.remove('on'); }
@@ -992,10 +1125,10 @@ granted ▌</span><span><b>fieldops</b><small>A terminal you type into.</small><
     openApp: function(id){ openApp(id); },
     openSheet: function(id){ openSheet(id); },
     sheetOpen: function(){ return !$('folder').hidden || !$('store').hidden || !$('appWin').hidden; },
-    setSignal: function(on){ if(on !== online) setSignal(on); },
+    setSignal: function(on){ if(on !== online) setSignal(on, true); },
     ready: function(a){ api = a; if(pending){ pending = false; setTimeout(go, 400); } },
     lit: function(){ html.classList.add('lit'); },
-    flash: function(){ var f = $('flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
+    flash: function(){ var f = $('flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); if(window.SFX) SFX.flash(); }
   };
 
   function showHome(){
@@ -1038,7 +1171,8 @@ granted ▌</span><span><b>fieldops</b><small>A terminal you type into.</small><
   function face(){
     return new Promise(function(res){
       var f = $('face'); f.hidden = false; f.classList.remove('ok'); $('faceT').textContent = 'Scanning';
-      setTimeout(function(){ f.classList.add('ok'); $('faceT').textContent = 'Verified · welcome in'; }, reduce ? 0 : 800);
+      if(window.SFX) SFX.scan();
+      setTimeout(function(){ f.classList.add('ok'); $('faceT').textContent = 'Verified · welcome in'; if(window.SFX) SFX.faceOk(); }, reduce ? 0 : 800);
       setTimeout(function(){ f.hidden = true; res(); }, reduce ? 300 : 1450);
     });
   }
@@ -1052,6 +1186,7 @@ granted ▌</span><span><b>fieldops</b><small>A terminal you type into.</small><
     $('roomCopy').classList.add('out'); $('roomFoot').classList.add('out');
     $('skip').hidden = false;
     if(api && !reduce){
+      if(window.SFX) SFX.warp(desktop && api.dive ? 3.3 : 2.1);
       var p = desktop && api.dive ? api.dive() : api.tunnel ? (function(){ $('lock').classList.add('out'); return api.tunnel(); })() : null;
       if(p){
         setTimeout(function(){ $('hud').hidden = false; }, desktop ? 1300 : 200);
@@ -1094,6 +1229,25 @@ granted ▌</span><span><b>fieldops</b><small>A terminal you type into.</small><
     }
   }
   else { arrive(); }
+
+  /* every tap on a button or link makes the phone's click */
+  document.addEventListener('click', function(e){
+    var t = e.target.closest && e.target.closest('button, a, [role="button"]');
+    if(t && !t.hasAttribute('data-snd') && window.SFX) SFX.tap();
+  }, true);
+  /* sound on / off, from any of the three switches */
+  if(window.SFX){
+    document.querySelectorAll('[data-snd]').forEach(function(b){
+      b.addEventListener('click', function(e){ e.stopPropagation(); SFX.toggle(); b.blur(); });
+    });
+    SFX.onChange(function(m){
+      document.querySelectorAll('[data-snd]').forEach(function(b){
+        b.classList.toggle('off', m); b.setAttribute('aria-pressed', String(!m));
+        b.setAttribute('aria-label', m ? 'Sound is off. Turn it on' : 'Sound is on. Turn it off');
+        var tx = b.querySelector('.snd-tx'); if(tx) tx.textContent = m ? 'Sound off' : 'Sound on';
+      });
+    });
+  }
 
   /* the easter egg survives the redesign: type neon */
   var buf = '';
@@ -1532,11 +1686,33 @@ async function makeRoom(THREE, renderer, tunnel){
   lockTex.colorSpace = THREE.SRGBColorSpace; lockTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
   const rt = new THREE.WebGLRenderTarget(512, Math.round(512 * sH / sW), {colorSpace: THREE.SRGBColorSpace});
   rt.texture.colorSpace = THREE.SRGBColorSpace;
-  function setScreen(tex, glow){
-    screenMat.map = tex; screenMat.emissiveMap = tex; screenMat.emissive = new THREE.Color(0xffffff); screenMat.emissiveIntensity = glow;
-    screenMat.needsUpdate = true;
+  /* The screen always shows one texture: the lock screen and the tunnel mixed together.
+     Tapping opens a ring from the RG widget that dissolves the lock screen into the tunnel,
+     so nothing is ever swapped (and no shader recompiles) mid-animation. */
+  const compRT = new THREE.WebGLRenderTarget(512, 1024, {colorSpace: THREE.SRGBColorSpace});
+  compRT.texture.colorSpace = THREE.SRGBColorSpace;
+  const compU = {uLock: {value: lockTex}, uTun: {value: rt.texture}, uR: {value: 0}, uC: {value: new THREE.Vector2(0.5, 0.652)}, uAsp: {value: 2}};
+  const compScene = new THREE.Scene(), compCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  compScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+    uniforms: compU, depthTest: false, depthWrite: false,
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: `uniform sampler2D uLock, uTun; uniform float uR, uAsp; uniform vec2 uC; varying vec2 vUv;
+      void main(){
+        float r = length((vUv - uC) * vec2(1.0, uAsp));
+        float open = 1.0 - smoothstep(uR - 0.06, uR, r);
+        vec3 c = mix(texture2D(uLock, vUv).rgb, texture2D(uTun, vUv).rgb, open);
+        float ring = exp(-pow((r - uR) / 0.035, 2.0)) * step(0.001, uR) * (1.0 - smoothstep(1.25, 1.55, uR));
+        c += vec3(0.94, 0.58, 0.30) * ring * 1.1 + vec3(0.55, 1.0, 0.78) * ring * ring * 0.5;
+        gl_FragColor = vec4(c, 1.0);
+      }`
+  })));
+  function composite(reveal){
+    compU.uR.value = reveal;
+    renderer.setRenderTarget(compRT); renderer.render(compScene, compCam); renderer.setRenderTarget(null);
   }
-  setScreen(lockTex, 0.75);
+  screenMat.map = compRT.texture; screenMat.emissiveMap = compRT.texture; screenMat.emissive = new THREE.Color(0xffffff); screenMat.emissiveIntensity = 0.75;
+  screenMat.needsUpdate = true;
+  composite(0);
 
   /* stars */
   const SN = 1800, sp = new Float32Array(SN * 3), sr = new Float32Array(SN);
@@ -1619,7 +1795,7 @@ async function makeRoom(THREE, renderer, tunnel){
 
   let T = 0, diving = false, from = null, pulseT = 0, glitchT = 0;
   function beginDive(){
-    diving = true; glitchT = 0;
+    diving = true; glitchT = 0; drawLock(1); lockTex.needsUpdate = true;
     from = {px: pivot.position.x, py: pivot.position.y, rx: pivot.rotation.x, ry: pivot.rotation.y, rz: pivot.rotation.z, cz: camera.position.z, cy: camera.position.y};
     document.body.style.cursor = '';
   }
@@ -1646,7 +1822,7 @@ async function makeRoom(THREE, renderer, tunnel){
       hover = ray.intersectObject(model, true).length > 0;
       document.body.style.cursor = hover ? 'pointer' : '';
       pulseT += dt;
-      if (pulseT > 1 / 12){ pulseT = 0; drawLock(0.5 + 0.5 * Math.sin(T * 3.4)); lockTex.needsUpdate = true; }
+      if (pulseT > 1 / 12){ pulseT = 0; drawLock(0.5 + 0.5 * Math.sin(T * 3.4)); lockTex.needsUpdate = true; composite(0); }
     } else {
       const e = ease(p);
       pivot.position.set(from.px * (1 - e), from.py * (1 - e), 0);
@@ -1656,14 +1832,15 @@ async function makeRoom(THREE, renderer, tunnel){
       camera.lookAt(0, 0, 0);
       const f = 1 - Math.min(1, p * 2.2);
       starU.uFade.value = orbU.uFade.value = floorU.uFade.value = f;
-      /* a glitch first: the lock screen and the tunnel fight for the screen */
+      /* the portal: a ring opens from the RG widget and the tunnel shows through */
       glitchT += dt;
-      if (glitchT < 0.38) setScreen(Math.floor(glitchT / 0.06) % 2 ? rt.texture : lockTex, 0.9);
-      else if (screenMat.map !== rt.texture) setScreen(rt.texture, 1.0);
+      const rk = Math.min(1, glitchT / 0.85), re = 1 - Math.pow(1 - rk, 3);
+      composite(re * 1.55);
+      screenMat.emissiveIntensity = 0.75 + 0.3 * re;
     }
   }
   function reset(){
-    diving = false; setScreen(lockTex, 0.75);
+    diving = false; screenMat.emissiveIntensity = 0.75; composite(0);
     starU.uFade.value = orbU.uFade.value = floorU.uFade.value = 1;
     camera.position.set(0, PH * 0.12, dist); camera.lookAt(0, 0, 0);
   }
