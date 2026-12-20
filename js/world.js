@@ -20,7 +20,7 @@ const PLACES = [
   {id: 'tower', x: 0,   z: -100, r: 13, name: 'Signal'},
   {id: 'fa',    x: -32, z: -66,  r: 12, name: 'FireArrest'},
   {id: 'se',    x: 32,  z: -66,  r: 11, name: 'Sentinel'},
-  {id: 'vers',  x: 4,   z: -42,  r: 12, name: '10 versions'},
+  {id: 'vers',  x: 4,   z: -42,  r: 12, name: 'v7 → v10'},
   {id: 'ci',    x: -32, z: -24,  r: 14, name: 'ClockedIn'},
   {id: 'hr',    x: 32,  z: -24,  r: 10, name: 'Sublime HR'},
   {id: 'ways',  x: 0,   z: 8,    r: 24, name: '5 ways in'},
@@ -97,7 +97,7 @@ export async function createWorld(renderer, RG){
   const $ = id => document.getElementById(id);
   await fontsReady();
   const icons = {};
-  const postMods = Promise.all(['postprocessing/EffectComposer.js', 'postprocessing/RenderPass.js', 'postprocessing/UnrealBloomPass.js', 'postprocessing/OutputPass.js', 'postprocessing/ShaderPass.js']
+  const postMods = Promise.all(['postprocessing/EffectComposer.js', 'postprocessing/RenderPass.js', 'postprocessing/UnrealBloomPass.js', 'postprocessing/OutputPass.js', 'postprocessing/ShaderPass.js', 'shaders/FXAAShader.js']
     .map(m => import('three/addons/' + m))).catch(() => null);
   await Promise.all([['fa', 'assets/icons/app-firearrest.png'], ['ci', 'assets/icons/app-clockedin.png'], ['hr', 'assets/icons/app-sublimehr.png']]
     .map(async ([k, s]) => { icons[k] = await loadImg(s); }));
@@ -426,21 +426,23 @@ export async function createWorld(renderer, RG){
     floorText('Sentinel', 'APIs watched. Tests drafted.', 32, -54, 20);
   }
 
-  /* 10 versions: a staircase beside the road to the tower; jump up it to v10 */
+  /* FireArrest's versions: a staircase beside the road to the tower. v1-v6 were the native app (dim);
+     v7 is where the Flutter app took over, and the steps I led light up from there to v10 */
   {
     const [lc, lx] = canvas(1024, 64);
     const vMat = [];
+    const flutterStep = std(0x12201A, 0.3, 0.4, {emissive: GREEN, emissiveIntensity: 0.12});
     for (let i = 1; i <= 10; i++){
       const h = 1.05 * i, x = 7.5, z = -26 - i * 2.95;
-      const p = new THREE.Mesh(new RoundedBoxGeometry(2.6, h, 2.6, 5, 0.25), i === 10 ? MAT.amber : MAT.dark);
+      const p = new THREE.Mesh(new RoundedBoxGeometry(2.6, h, 2.6, 5, 0.25), i === 10 ? MAT.amber : i >= 7 ? flutterStep : MAT.dark);
       p.position.set(x, h / 2, z); scene.add(p); addSolid(x, z, 1.45, h);
       const sh = shadow(3, 3); sh.position.set(x, 0.04, z); scene.add(sh);
-      const [c, g] = canvas(128, 64); g.fillStyle = i === 10 ? '#F0954D' : '#F3F1EB'; g.font = '600 40px "JetBrains Mono", monospace'; g.textAlign = 'center'; g.fillText('v' + i, 64, 46);
+      const [c, g] = canvas(128, 64); g.fillStyle = i === 10 ? '#F0954D' : i >= 7 ? '#3DDC97' : '#6E6B64'; g.font = '600 40px "JetBrains Mono", monospace'; g.textAlign = 'center'; g.fillText('v' + i, 64, 46);
       const s = new THREE.Sprite(new THREE.SpriteMaterial({map: tex(c), transparent: true, depthWrite: false, toneMapped: false})); s.scale.set(2.4, 1.2, 1); s.position.set(x, h + 1, z); scene.add(s);
       vMat.push(s);
     }
     void lc; void lx;
-    floorText('10 versions.', 'Climb them. Space jumps.', 0, -27.5, 17);
+    floorText('v7 → v10.', 'Flutter from v7. Climb it. Space jumps.', 0, -27.5, 17);
   }
 
   /* ClockedIn: a clock tower inside a geofence */
@@ -921,7 +923,11 @@ export async function createWorld(renderer, RG){
   const tItems = Array.from({length: TN}, () => ({life: 0}));
   let trailI = 0;
   function emitTrail(o){ const p = tItems[trailI = (trailI + 1) % TN]; Object.assign(p, {life: 1, grav: 0, fade: 0.8, flick: 0}, o); }
+  let tIdle = false;
   function stepTrailPts(dt){
+    let alive = false; for (let i = 0; i < TN; i++) if (tItems[i].life > 0){ alive = true; break; }
+    if (!alive && tIdle) return;
+    tIdle = !alive;
     for (let i = 0; i < TN; i++){
       const p = tItems[i];
       if (p.life > 0){
@@ -946,6 +952,8 @@ export async function createWorld(renderer, RG){
     Object.assign(p, {life: 1, x, y: 0.3, z, vx: (Math.random() - 0.5) * 2, vy: 1.5 + Math.random() * 2, vz: (Math.random() - 0.5) * 2, hot});
   }
   function stepPool(pl, dt, fade){
+    if (pl.idle && !pl.items.some(p => p.life > 0)) return;
+    pl.idle = !pl.items.some(p => p.life > 0);
     pl.items.forEach((p, i) => {
       if (p.life > 0){
         p.life -= dt * fade;
@@ -1026,7 +1034,7 @@ export async function createWorld(renderer, RG){
     if (app){ t = app.name; s = app.title; acts.push(act('Open', {primary: true, fn: () => RG.openApp(id)})); }
     if (id === 'fa') s = state.sent >= 3 ? 'Inspections that survive the basement.' : `No signal down here. Grab the inspections. ${3 - state.sent - state.queue} left.`;
     if (id === 'tower'){ t = 'Signal.'; s = state.queue ? 'Your queue is sending now.' : state.sent ? 'Everything you carried out arrived. Nothing lost.' : 'Anything queued in the basement sends itself once you are back in range.'; }
-    if (id === 'vers'){ t = '10 major versions.'; s = 'FireArrest, from v1 to v10.0.0.'; acts.push(act('Open FireArrest', {primary: true, fn: () => RG.openApp('fa')})); }
+    if (id === 'vers'){ t = 'Rebuilt in Flutter at v7.'; s = 'v1 to v6 were the native app. I led v7 to v10.0.0.'; acts.push(act('Open FireArrest', {primary: true, fn: () => RG.openApp('fa')})); }
     if (id === 'ways'){
       if (door != null){ const w = WAYS[door]; ic = {tint: w.css, path: 'M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z', stroke: door === 2 ? '#0A0B0E' : '#fff'}; t = w.name; s = w.sub; acts = [act('Enter', {primary: true, href: w.href})]; }
       else { t = '5 ways in.'; s = 'Same work, five interfaces. Drive through a door.'; }
@@ -1266,7 +1274,7 @@ export async function createWorld(renderer, RG){
           car.vy *= -0.3;
           if (window.SFX) SFX.land(-car.vy / 0.3);
         } else car.vy = 0;
-        if (fl >= 10 && !state.summit){ state.summit = 1; toast('On top of v10.0.0. Ten major versions, one climb.', 3200, false, 'win'); if (window.SFX) SFX.unlock(); }
+        if (fl >= 10 && !state.summit){ state.summit = 1; toast('On top of v10.0.0. The whole Flutter era, one climb.', 3200, false, 'win'); if (window.SFX) SFX.unlock(); }
       }
     }
   }
@@ -1531,16 +1539,16 @@ export async function createWorld(renderer, RG){
      the effects go only as the last resort, and it climbs back when the frame rate recovers */
   const BASE = Math.min(devicePixelRatio || 1, 2);
   const TIERS = [], POSTT = [];
-  [1, 0.86, 0.74, 0.64].forEach(k => { const d = Math.max(0.75, Math.round(BASE * k * 100) / 100); if (TIERS[TIERS.length - 1] !== d){ TIERS.push(d); POSTT.push(1); } });
+  { const mid = Math.min(BASE, 1.5); [BASE, mid, mid * 0.86, mid * 0.74, mid * 0.64].forEach(v => { const d = Math.max(0.75, Math.round(v * 100) / 100); if (TIERS[TIERS.length - 1] !== d){ TIERS.push(d); POSTT.push(1); } }); }
   TIERS.push(TIERS[TIERS.length - 1]); POSTT.push(0);
   let bad = 0, good = 0, warm = 3, ceiling = 0, lastUp = -99;
   const PIN = /[?&]pin\b/.test(location.search);   /* for screenshots: hold full quality */
-  let tier = 0, running = false, raf = 0, last = 0, T = 0, probeT = 0, probeN = 0, probeSlow = 0, miniT = 0, started = false;
+  let tier = Math.max(0, TIERS.findIndex(d => d <= 1.5 + 1e-6)), running = false, raf = 0, last = 0, T = 0, probeT = 0, probeN = 0, probeSlow = 0, miniT = 0, started = false;
   const DPR = () => TIERS[tier];
   function size(){
     const W = innerWidth, H = innerHeight;
     renderer.setPixelRatio(DPR()); renderer.setSize(W, H, false); warm = Math.max(warm, 1);
-    if (fx){ fx.on = !!POSTT[tier]; LIN.value = fx.on ? 1 : 0; fx.comp.setPixelRatio(DPR()); fx.comp.setSize(W, H); fx.grade.uniforms.uAspect.value = W / H; }
+    if (fx){ fx.on = !!POSTT[tier]; LIN.value = fx.on ? 1 : 0; fx.comp.setPixelRatio(DPR()); fx.comp.setSize(W, H); fx.grade.uniforms.uAspect.value = W / H; fx.fxaa.uniforms.resolution.value.set(1 / (W * DPR()), 1 / (H * DPR())); }
     camera.aspect = W / H; portrait = W / H < 0.85; camera.updateProjectionMatrix();
     const dist = portrait ? 70 : 49;
     groundU.uFog.value.set(dist + 30, dist + 150); scene.fog.near = dist + 30; scene.fog.far = dist + 150;
@@ -1548,8 +1556,12 @@ export async function createWorld(renderer, RG){
     viewOffset();
   }
   addEventListener('resize', () => { if (running) size(); });
+  const hz = {n: 0, t: 0, d: [], cap: false, skip: false};
   function frame(now){
     raf = requestAnimationFrame(frame);
+    /* on 120 Hz and faster screens, draw every other frame: half the GPU work, still 60 fps */
+    if (hz.n < 40){ hz.d.push(now - hz.t); hz.t = now; hz.n++; if (hz.n === 40){ hz.d.sort((a, b) => a - b); hz.cap = hz.d[20] < 10; } }
+    if (hz.cap && (hz.skip = !hz.skip)) return;
     const raw = Math.min((now - last) / 1000, 0.25); last = now;
     if (document.hidden) return;
     const sheet = RG.sheetOpen && RG.sheetOpen();
@@ -1606,8 +1618,8 @@ export async function createWorld(renderer, RG){
   const mods = await postMods;
   if (mods){
     try {
-      const [{EffectComposer}, {RenderPass}, {UnrealBloomPass}, {OutputPass}, {ShaderPass}] = mods;
-      const rt = new THREE.WebGLRenderTarget(1, 1, {type: THREE.HalfFloatType, samples: coarse ? 2 : 4});
+      const [{EffectComposer}, {RenderPass}, {UnrealBloomPass}, {OutputPass}, {ShaderPass}, {FXAAShader}] = mods;
+      const rt = new THREE.WebGLRenderTarget(1, 1, {type: THREE.HalfFloatType, samples: 0});   /* edges are smoothed by one FXAA pass instead: MSAA on a float target costs far more */
       const comp = new EffectComposer(renderer, rt);
       comp.addPass(new RenderPass(scene, camera));
       const base = lite ? 0.4 : 0.48;
@@ -1616,6 +1628,7 @@ export async function createWorld(renderer, RG){
       bloom.setSize = (w, h) => bSize(Math.max(2, Math.round(w * bScale)), Math.max(2, Math.round(h * bScale)));
       comp.addPass(bloom);
       comp.addPass(new OutputPass());
+      const fxaa = new ShaderPass(FXAAShader); comp.addPass(fxaa);
       const grade = new ShaderPass({
         uniforms: {tDiffuse: {value: null}, uTime: {value: 0}, uSpeed: {value: 0}, uAspect: {value: 1}, uGrain: {value: lite ? 0.018 : 0.026}},
         vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
@@ -1636,12 +1649,17 @@ export async function createWorld(renderer, RG){
           }`
       });
       comp.addPass(grade);
-      fx = {comp, bloom, grade, base, on: true};
+      fx = {comp, bloom, grade, fxaa, base, on: true};
       LIN.value = 1;
     } catch (e) { fx = null; LIN.value = 0; }
   }
 
-  renderer.compile(scene, camera);
+  renderer.debug.checkShaderErrors = /[?&]debug\b/.test(location.search);
+  {
+    const hidden = []; scene.traverse(o => { if (!o.visible){ hidden.push(o); o.visible = true; } });
+    renderer.compile(scene, camera);
+    hidden.forEach(o => { o.visible = false; });
+  }
 
   const api = {
     start(){
@@ -1662,6 +1680,7 @@ export async function createWorld(renderer, RG){
     jump(x, z, a = 0){ Object.assign(car, {x, z, a, vx: 0, vz: 0, vf: 0}); camPos.set(x, 60, z + 40); camLook.set(x, 0, z); },
     get pos(){ return {x: car.x, z: car.z, a: car.a, y: car.y, floor: car.floor}; },
     get post(){ return !!(fx && fx.on); },
+    get debug(){ return {renderer, scene, camera, fx}; },
     get quality(){ return {tier, dpr: DPR(), post: !!(fx && fx.on), steps: TIERS.length}; },
     get running(){ return running; }
   };
