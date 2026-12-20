@@ -1527,13 +1527,19 @@ export async function createWorld(renderer, RG){
   garageBtn(); applyStyle();
 
   /* ---------- the loop ---------- */
-  const TIERS = [2, 1.6, 1.3, 1.3, 1.0], POSTT = [1, 1, 1, 0, 0];
+  /* quality steps, measured from this screen's own pixel density: sharpness drops gently first,
+     the effects go only as the last resort, and it climbs back when the frame rate recovers */
+  const BASE = Math.min(devicePixelRatio || 1, 2);
+  const TIERS = [], POSTT = [];
+  [1, 0.86, 0.74, 0.64].forEach(k => { const d = Math.max(0.75, Math.round(BASE * k * 100) / 100); if (TIERS[TIERS.length - 1] !== d){ TIERS.push(d); POSTT.push(1); } });
+  TIERS.push(TIERS[TIERS.length - 1]); POSTT.push(0);
+  let bad = 0, good = 0, warm = 3, ceiling = 0, lastUp = -99;
   const PIN = /[?&]pin\b/.test(location.search);   /* for screenshots: hold full quality */
   let tier = 0, running = false, raf = 0, last = 0, T = 0, probeT = 0, probeN = 0, probeSlow = 0, miniT = 0, started = false;
-  const DPR = () => Math.min(devicePixelRatio || 1, TIERS[tier]);
+  const DPR = () => TIERS[tier];
   function size(){
     const W = innerWidth, H = innerHeight;
-    renderer.setPixelRatio(DPR()); renderer.setSize(W, H, false);
+    renderer.setPixelRatio(DPR()); renderer.setSize(W, H, false); warm = Math.max(warm, 1);
     if (fx){ fx.on = !!POSTT[tier]; LIN.value = fx.on ? 1 : 0; fx.comp.setPixelRatio(DPR()); fx.comp.setSize(W, H); fx.grade.uniforms.uAspect.value = W / H; }
     camera.aspect = W / H; portrait = W / H < 0.85; camera.updateProjectionMatrix();
     const dist = portrait ? 70 : 49;
@@ -1549,8 +1555,19 @@ export async function createWorld(renderer, RG){
     const sheet = RG.sheetOpen && RG.sheetOpen();
     if (sheet) return;   /* an app window is over the world: hold the last frame, spare the GPU */
     const dt = Math.min(raw, 1 / 30);
-    probeT += raw; probeN++; if (raw > 1 / 45) probeSlow++;
-    if (probeT > 2){ if (!PIN && probeSlow / probeN > 0.4 && tier < TIERS.length - 1){ tier++; size(); } probeT = probeN = probeSlow = 0; }
+    if (warm > 0) warm -= raw;   /* ignore the hitches right after starting or resizing */
+    else { probeT += raw; probeN++; if (raw > 1 / 45) probeSlow++; }
+    if (probeT > 2){
+      const f = probeSlow / probeN;
+      if (!PIN && f > 0.35){
+        good = 0;
+        if (++bad >= 2 && tier < TIERS.length - 1){ if (T - lastUp < 12) ceiling = tier + 1; tier++; bad = 0; size(); }
+      } else if (!PIN && f < 0.04){
+        bad = 0;
+        if (++good >= 4 && tier > ceiling){ tier--; lastUp = T; good = 0; size(); }
+      } else { bad = Math.max(0, bad - 1); good = 0; }
+      probeT = probeN = probeSlow = 0;
+    }
     T += dt; groundU.uTime.value = T;
     const h = dt / 2;
     stepCar(h); stepCrates(h); stepCar(h); stepCrates(h);
@@ -1595,7 +1612,7 @@ export async function createWorld(renderer, RG){
       comp.addPass(new RenderPass(scene, camera));
       const base = lite ? 0.4 : 0.48;
       const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), base, 0.45, 0.9);
-      const bScale = lite ? 0.5 : 0.75, bSize = bloom.setSize.bind(bloom);
+      const bScale = 0.5, bSize = bloom.setSize.bind(bloom);
       bloom.setSize = (w, h) => bSize(Math.max(2, Math.round(w * bScale)), Math.max(2, Math.round(h * bScale)));
       comp.addPass(bloom);
       comp.addPass(new OutputPass());
@@ -1645,6 +1662,7 @@ export async function createWorld(renderer, RG){
     jump(x, z, a = 0){ Object.assign(car, {x, z, a, vx: 0, vz: 0, vf: 0}); camPos.set(x, 60, z + 40); camLook.set(x, 0, z); },
     get pos(){ return {x: car.x, z: car.z, a: car.a, y: car.y, floor: car.floor}; },
     get post(){ return !!(fx && fx.on); },
+    get quality(){ return {tier, dpr: DPR(), post: !!(fx && fx.on), steps: TIERS.length}; },
     get running(){ return running; }
   };
   return api;
