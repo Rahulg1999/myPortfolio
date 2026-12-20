@@ -181,7 +181,7 @@ button.w:hover{transform:translateY(-4px);border-color:rgba(255,255,255,.22)}
 .big span{font-size:12px;color:var(--soft)}
 .vers{display:flex;align-items:flex-end;gap:4px;height:46px}
 .vers i{flex:1;border-radius:2px;background:#3A3C42;transform-origin:bottom}
-.vers i:last-child{background:var(--wait)}
+.vers i:nth-child(n+7){background:var(--wait);opacity:.55}.vers i:last-child{opacity:1}
 .minis{display:flex;gap:6px}.minis img{width:34px;height:34px;border-radius:9px}
 
 .apps{grid-column:1/-1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:22px 14px;margin-top:clamp(8px,3vh,30px)}
@@ -661,8 +661,8 @@ Gupta.</h1>
         <span class="t"><span class="lab">Now building</span><b>FireArrest · the next major release</b><span class="pbar"><i></i></span></span>
         <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
       </button>
-      <button class="w" type="button" data-app="fa" aria-label="10 major versions of FireArrest">
-        <span class="big"><b>10</b><span>major versions</span></span>
+      <button class="w" type="button" data-app="fa" aria-label="FireArrest: the Flutter app from v7 to v10">
+        <span class="big"><b>v7→10</b><span>in Flutter</span></span>
         <span class="vers" aria-hidden="true"><i style="height:18%"></i><i style="height:27%;animation-delay:.05s"></i><i style="height:36%;animation-delay:.1s"></i><i style="height:45%;animation-delay:.15s"></i><i style="height:54%;animation-delay:.2s"></i><i style="height:63%;animation-delay:.25s"></i><i style="height:72%;animation-delay:.3s"></i><i style="height:81%;animation-delay:.35s"></i><i style="height:90%;animation-delay:.4s"></i><i style="height:100%;animation-delay:.45s"></i></span>
       </button>
       <button class="w" type="button" id="storeBtn" aria-label="8 store listings">
@@ -917,7 +917,7 @@ granted ▌</span><span><b>fieldops</b><small>A terminal you type into.</small><
   var os = $('os');
 
   var APPS = {
-    fa:{name:'FireArrest', info:[['Role','Lead','developer'],['Version','v10','shipped'],['Platform','iOS · Android','one codebase'],['Mode','Offline','first'],['Stack','Flutter','Bloc · Drift']], t:'#C8361F', icon:'assets/icons/app-firearrest.png',
+    fa:{name:'FireArrest', info:[['Role','Lead','developer'],['Flutter','v7 → v10','after native v1–v6'],['Platform','iOS · Android','one codebase'],['Mode','Offline','first'],['Stack','Flutter','Bloc · Drift']], t:'#C8361F', icon:'assets/icons/app-firearrest.png',
       kick:'Lead developer · v10.0.0 · iOS & Android', title:'Inspections that survive the basement.',
       body:'Inspectors lose signal in plant rooms. A lost inspection means a second site visit. I built the offline database and the sync engine behind it.',
       chips:['Flutter','Bloc','Drift','Workmanager'], demo:true,
