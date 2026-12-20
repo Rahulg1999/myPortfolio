@@ -97,6 +97,8 @@ export async function createWorld(renderer, RG){
   const $ = id => document.getElementById(id);
   await fontsReady();
   const icons = {};
+  const postMods = Promise.all(['postprocessing/EffectComposer.js', 'postprocessing/RenderPass.js', 'postprocessing/UnrealBloomPass.js', 'postprocessing/OutputPass.js', 'postprocessing/ShaderPass.js']
+    .map(m => import('three/addons/' + m))).catch(() => null);
   await Promise.all([['fa', 'assets/icons/app-firearrest.png'], ['ci', 'assets/icons/app-clockedin.png'], ['hr', 'assets/icons/app-sublimehr.png']]
     .map(async ([k, s]) => { icons[k] = await loadImg(s); }));
 
@@ -846,6 +848,39 @@ export async function createWorld(renderer, RG){
   ribbon.frustumCulled = false; ribbon.visible = false; scene.add(ribbon);
   scene.add(carRoot);
 
+  /* skid marks: tread prints laid under the rear wheels while sliding; they cool from amber to green and fade */
+  const SKN = lite ? 220 : 420;
+  const skidU = {uTime: {value: 0}};
+  const skidGeo = new THREE.PlaneGeometry(0.62, 1.0).rotateX(-Math.PI / 2);
+  const skidBirth = new THREE.InstancedBufferAttribute(new Float32Array(SKN).fill(-99), 1);
+  skidBirth.setUsage(THREE.DynamicDrawUsage); skidGeo.setAttribute('aBirth', skidBirth);
+  const skids = new THREE.InstancedMesh(skidGeo, new THREE.ShaderMaterial({
+    uniforms: skidU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    vertexShader: `attribute float aBirth; varying float vAge; varying vec2 vUv; uniform float uTime;
+      void main(){ vAge = uTime - aBirth; vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `varying float vAge; varying vec2 vUv;
+      void main(){ if (vAge > 7.0) discard;
+        float a = (1.0 - smoothstep(2.5, 7.0, vAge)) * smoothstep(0.0, 0.25, vUv.x) * smoothstep(1.0, 0.75, vUv.x);
+        float tread = 0.65 + 0.35 * step(0.5, fract(vUv.y * 4.0));
+        vec3 c = mix(vec3(1.0, 0.62, 0.3), vec3(0.24, 0.86, 0.59), smoothstep(0.0, 1.2, vAge));
+        gl_FragColor = vec4(c * a * tread * 0.7, a); }`
+  }), SKN);
+  skids.instanceMatrix.setUsage(THREE.DynamicDrawUsage); skids.frustumCulled = false; skids.renderOrder = 2;
+  { const m = new THREE.Matrix4().makeTranslation(0, -80, 0); for (let i = 0; i < SKN; i++) skids.setMatrixAt(i, m); }
+  scene.add(skids);
+  let skidI = 0; const skidLast = [null, null], skQ = new THREE.Quaternion(), skM = new THREE.Matrix4(), skP = new THREE.Vector3(), skS = new THREE.Vector3(1, 1, 1), yAx = new THREE.Vector3(0, 1, 0);
+  function layTread(side, x, y, z, a){
+    const l = skidLast[side];
+    if (l && Math.hypot(x - l[0], z - l[1]) < 0.55 && Math.abs(y - l[2]) < 0.2) return;
+    if (l && Math.hypot(x - l[0], z - l[1]) > 3) skidLast[side] = null;
+    skidLast[side] = [x, z, y];
+    skQ.setFromAxisAngle(yAx, a); skP.set(x, y + 0.035, z); skM.compose(skP, skQ, skS);
+    skids.setMatrixAt(skidI, skM); skidBirth.array[skidI] = skidU.uTime.value;
+    skids.instanceMatrix.needsUpdate = true; skidBirth.needsUpdate = true;
+    skidI = (skidI + 1) % SKN;
+  }
+
   /* dust and sync sparks: small particle pools */
   function pool(n, size){
     const pos = new Float32Array(n * 3), col = new Float32Array(n * 3), g = new THREE.BufferGeometry();
@@ -1131,8 +1166,10 @@ export async function createWorld(renderer, RG){
   if (jumpBtn) jumpBtn.addEventListener('pointerdown', e => { e.preventDefault(); jump(); });
 
   /* ---------- simulation ---------- */
-  let shake = 0;
-  function bump(v){ if (v > 7){ shake = Math.min(1, shake + v / 40); if (window.SFX) SFX.bump(v); } }
+  let shake = 0, buzzAt = 0;
+  const sus = {y: 0, v: 0};
+  function buzz(ms){ if (!coarse || !navigator.vibrate || (window.SFX && SFX.muted)) return; const n = performance.now(); if (n - buzzAt < 180) return; buzzAt = n; try { navigator.vibrate(ms); } catch (e) {} }
+  function bump(v){ if (v > 7){ shake = Math.min(1, shake + v / 40); sus.v -= Math.min(v, 40) * 0.05; buzz(v > 20 ? 28 : 14); if (window.SFX) SFX.bump(v); } }
   function jump(){
     if (blocked() || car.y > (car.floor || 0) + 0.05) return;
     if (window.SFX) SFX.jump();
@@ -1198,6 +1235,10 @@ export async function createWorld(renderer, RG){
     if ((drift && Math.abs(vr) > 3) || (boost && vf > 20) || Math.abs(car.acc) > 30){
       for (const s of [-1, 1]) emitDust(car.x - fx * 1.6 + rx * s * 1.2, car.z - fz * 1.6 + rz * s * 1.2, boost);
     }
+    const grounded = car.y - (car.floor || 0) < 0.12 && style.ride !== 'hover';
+    if (grounded && (Math.abs(vr) > 4.5 || Math.abs(car.acc) > 34 || (drift && Math.abs(vf) > 8))){
+      for (const s of [0, 1]) layTread(s, car.x - fx * 1.5 + rx * (s ? 1.3 : -1.3), car.y, car.z - fz * 1.5 + rz * (s ? 1.3 : -1.3), car.a);
+    } else { skidLast[0] = skidLast[1] = null; }
     /* walls and solid things */
     const d = sdBoard(car.x, car.z);
     if (d > -CAR_R){
@@ -1221,6 +1262,7 @@ export async function createWorld(renderer, RG){
         if (car.vy < -6){
           bump(-car.vy * 0.6);
           if (car.vy < -12) for (let i = 0; i < 16; i++) emitDust(car.x + (Math.random() - 0.5) * 4, car.z + (Math.random() - 0.5) * 4, car.vy < -24);
+          sus.v -= Math.min(-car.vy, 45) * 0.11; buzz(-car.vy > 24 ? 40 : 18);
           car.vy *= -0.3;
           if (window.SFX) SFX.land(-car.vy / 0.3);
         } else car.vy = 0;
@@ -1370,7 +1412,10 @@ export async function createWorld(renderer, RG){
     const air = car.y > 0.05 ? clamp(car.vy * 0.012, -0.22, 0.22) : 0;
     body.rotation.x += (clamp(car.acc * 0.0022, -0.07, 0.07) + air - body.rotation.x) * Math.min(1, dt * 6);
     car.spin += car.vf * dt / wheelR;
-    if (hoverGlow){ body.position.y = Math.sin(T * 3) * 0.14; hoverGlow.material.opacity = 0.55 + 0.25 * Math.sin(T * 6); }
+    sus.v += (-160 * sus.y - 11 * sus.v) * dt; sus.y = clamp(sus.y + sus.v * dt, -0.45, 0.3);
+    body.position.y = sus.y + (hoverGlow ? Math.sin(T * 3) * 0.14 : 0);
+    { const q = clamp(sus.y * 0.5, -0.14, 0.1); body.scale.set(1 - q * 0.5, 1 + q, 1 - q * 0.5); body.rotation.x += sus.v * 0.0035; }
+    if (hoverGlow) hoverGlow.material.opacity = 0.55 + 0.25 * Math.sin(T * 6);
     wheels.forEach(w => { w.w.rotation.x = -car.spin; if (w.front) w.pivot.rotation.y = car.turn * 0.45; });
     const above = car.y - (car.floor || 0);
     carShadow.position.y = 0.04 - above; const sk = Math.max(0.4, 1 - above / 12); carShadow.scale.set(4.4 * sk, 1, 6 * sk);
@@ -1482,12 +1527,14 @@ export async function createWorld(renderer, RG){
   garageBtn(); applyStyle();
 
   /* ---------- the loop ---------- */
-  const TIERS = coarse ? [2, 1.6, 1.3, 1.0] : [2, 1.6, 1.3, 1.0];
+  const TIERS = [2, 1.6, 1.3, 1.3, 1.0], POSTT = [1, 1, 1, 0, 0];
+  const PIN = /[?&]pin\b/.test(location.search);   /* for screenshots: hold full quality */
   let tier = 0, running = false, raf = 0, last = 0, T = 0, probeT = 0, probeN = 0, probeSlow = 0, miniT = 0, started = false;
   const DPR = () => Math.min(devicePixelRatio || 1, TIERS[tier]);
   function size(){
     const W = innerWidth, H = innerHeight;
     renderer.setPixelRatio(DPR()); renderer.setSize(W, H, false);
+    if (fx){ fx.on = !!POSTT[tier]; LIN.value = fx.on ? 1 : 0; fx.comp.setPixelRatio(DPR()); fx.comp.setSize(W, H); fx.grade.uniforms.uAspect.value = W / H; }
     camera.aspect = W / H; portrait = W / H < 0.85; camera.updateProjectionMatrix();
     const dist = portrait ? 70 : 49;
     groundU.uFog.value.set(dist + 30, dist + 150); scene.fog.near = dist + 30; scene.fog.far = dist + 150;
@@ -1503,7 +1550,7 @@ export async function createWorld(renderer, RG){
     if (sheet) return;   /* an app window is over the world: hold the last frame, spare the GPU */
     const dt = Math.min(raw, 1 / 30);
     probeT += raw; probeN++; if (raw > 1 / 45) probeSlow++;
-    if (probeT > 2){ if (probeSlow / probeN > 0.4 && tier < TIERS.length - 1){ tier++; size(); } probeT = probeN = probeSlow = 0; }
+    if (probeT > 2){ if (!PIN && probeSlow / probeN > 0.4 && tier < TIERS.length - 1){ tier++; size(); } probeT = probeN = probeSlow = 0; }
     T += dt; groundU.uTime.value = T;
     const h = dt / 2;
     stepCar(h); stepCrates(h); stepCar(h); stepCrates(h);
@@ -1516,8 +1563,65 @@ export async function createWorld(renderer, RG){
     if (window.SFX){ const fx = -Math.sin(car.a), fz = -Math.cos(car.a); SFX.engine(car.vf, Math.abs(car.vx * fz - car.vz * fx), !!keys.boost, style.ride === 'hover'); }
     miniT += dt; if (mx && miniT > 0.12){ miniT = 0; drawMap(mx, mini.width, mini.height, false); }
     if (mapOpen) drawMap(mapX, 256, 528, true);
+    skidU.uTime.value = T;
     renderer.setRenderTarget(null);
-    renderer.render(scene, camera);
+    if (fx && fx.on){
+      const sp = clamp((Math.abs(car.vf) - 16) / 26, 0, 1) * (keys.boost ? 1 : 0.7);
+      fxSpeed += (sp - fxSpeed) * Math.min(1, dt * 3);
+      const g = fx.grade.uniforms; g.uTime.value = T; g.uSpeed.value = fxSpeed;
+      fx.bloom.strength = fx.base + fxSpeed * 0.25;
+      fx.comp.render(dt);
+    } else renderer.render(scene, camera);
+  }
+
+  /* ---------- post-processing: bloom, film grade, vignette, lens fringe, grain ---------- */
+  const LIN = {value: 0};
+  /* the hand-written shaders give display colours; under post they must hand over linear light like everything else */
+  scene.traverse(o => {
+    const m = o.material;
+    if (m && m.isShaderMaterial && !m.userData.lin){
+      m.userData.lin = 1; m.uniforms.uLin = LIN;
+      const f = m.fragmentShader, i = f.lastIndexOf('}');
+      m.fragmentShader = 'uniform float uLin;\n' + f.slice(0, i) + ' gl_FragColor.rgb = mix(gl_FragColor.rgb, pow(max(gl_FragColor.rgb, vec3(0.0)), vec3(2.2)), uLin); }';
+    }
+  });
+  let fx = null, fxSpeed = 0;
+  const mods = await postMods;
+  if (mods){
+    try {
+      const [{EffectComposer}, {RenderPass}, {UnrealBloomPass}, {OutputPass}, {ShaderPass}] = mods;
+      const rt = new THREE.WebGLRenderTarget(1, 1, {type: THREE.HalfFloatType, samples: coarse ? 2 : 4});
+      const comp = new EffectComposer(renderer, rt);
+      comp.addPass(new RenderPass(scene, camera));
+      const base = lite ? 0.4 : 0.48;
+      const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), base, 0.45, 0.9);
+      const bScale = lite ? 0.5 : 0.75, bSize = bloom.setSize.bind(bloom);
+      bloom.setSize = (w, h) => bSize(Math.max(2, Math.round(w * bScale)), Math.max(2, Math.round(h * bScale)));
+      comp.addPass(bloom);
+      comp.addPass(new OutputPass());
+      const grade = new ShaderPass({
+        uniforms: {tDiffuse: {value: null}, uTime: {value: 0}, uSpeed: {value: 0}, uAspect: {value: 1}, uGrain: {value: lite ? 0.018 : 0.026}},
+        vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uSpeed, uAspect, uGrain; varying vec2 vUv;
+          float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+          void main(){
+            vec2 d = vUv - 0.5, c = d; c.x *= max(uAspect, 1.0); c.y *= max(1.0 / uAspect, 1.0) * 0.85;
+            float r = length(c);
+            float ca = (0.0012 + uSpeed * 0.005) * smoothstep(0.12, 0.7, r);
+            vec3 col = vec3(texture2D(tDiffuse, vUv + d * ca).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - d * ca).b);
+            float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
+            col *= mix(vec3(0.93, 1.02, 1.07), vec3(1.0), smoothstep(0.0, 0.4, l));
+            col *= mix(vec3(1.0), vec3(1.05, 1.0, 0.93), smoothstep(0.55, 1.0, l));
+            col = clamp(mix(col, col * col * (3.0 - 2.0 * col), 0.16), 0.0, 1.0);
+            col *= mix(0.58, 1.0, 1.0 - smoothstep(0.32, 0.9 - uSpeed * 0.16, r));
+            col += (h(vUv * vec2(1931.0, 1201.0) + fract(uTime * 7.0)) - 0.5) * uGrain;
+            gl_FragColor = vec4(col, 1.0);
+          }`
+      });
+      comp.addPass(grade);
+      fx = {comp, bloom, grade, base, on: true};
+      LIN.value = 1;
+    } catch (e) { fx = null; LIN.value = 0; }
   }
 
   renderer.compile(scene, camera);
@@ -1540,6 +1644,7 @@ export async function createWorld(renderer, RG){
     goTo,
     jump(x, z, a = 0){ Object.assign(car, {x, z, a, vx: 0, vz: 0, vf: 0}); camPos.set(x, 60, z + 40); camLook.set(x, 0, z); },
     get pos(){ return {x: car.x, z: car.z, a: car.a, y: car.y, floor: car.floor}; },
+    get post(){ return !!(fx && fx.on); },
     get running(){ return running; }
   };
   return api;
