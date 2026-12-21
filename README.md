@@ -8,9 +8,9 @@ Open [the local preview](http://127.0.0.1:8173/).
 
 ## Visitor paths
 
-- View portfolio leads to the professional read. Use `#about`, `#experience`, `#projects`, `#firearrest` and `#contact` for direct links. The résumé is in [assets](assets/Rahul-Gupta-CV.pdf).
-- Explore my world opens `#world`. Only this route loads Three.js and the city. Portfolio returns to the previous reading position. The logo goes home.
-- Open phone leads to `#phone`. Individual apps also have links, such as `#phone/fa`. The app gallery and the phone share data from `js/content.js`.
+- View my work leads to the full project list. The three phone rows open examples of offline sync, on-device AI and geofencing. Inspect UI shows short Dart examples for three Flutter widgets. Use `#about`, `#experience`, `#projects`, `#firearrest` and `#contact` for direct links. The résumé is in [assets](assets/Rahul-Gupta-CV.pdf).
+- Play the game opens `#world`. Only this route loads Three.js and the city. Portfolio returns to the previous reading position. The logo goes home. The day and night switch saves the homepage preference locally.
+- Open my phone leads to `#phone`. Individual apps also have links, such as `#phone/fa`. The app gallery and the phone share data from `js/content.js`.
 - More ways to view my work opens `#interfaces`. The older OS, Studio, fieldops, Field Notes, Drawing and Classic pages remain available. Neon Runner lives in `game/`.
 
 ## Driving

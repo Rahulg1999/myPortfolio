@@ -2,6 +2,39 @@
   const root = document.documentElement;
   const toggle = document.getElementById('skySwitch');
   const night = document.querySelector('#home .twilight');
+  const inspector = document.getElementById('inspectUI');
+  const stage = inspector.closest('.device-stage');
+  const widgets = stage.querySelector('.widget-choices');
+  const examples = stage.querySelector('.snippets');
+  const title = stage.querySelector('h2');
+  const skills = stage.querySelector('.skills');
+  inspector.hidden = false;
+  inspector.addEventListener('click', () => {
+    inspector.focus({preventScroll:true});
+    const active = stage.classList.toggle('inspecting');
+    inspector.setAttribute('aria-expanded', String(active));
+    inspector.querySelector('span').textContent = active ? 'Done' : 'Inspect UI';
+    title.firstChild.textContent = active ? 'Flutter widgets' : 'What I build';
+    widgets.hidden = examples.hidden = !active;
+    skills.hidden = active;
+  });
+  const choices = widgets.querySelectorAll('button');
+  choices.forEach((button,index) => {
+    button.addEventListener('click', () => {
+      // WebKit does not focus buttons on pointer clicks. Keep Escape in the phone.
+      button.focus({preventScroll:true});
+      choices.forEach((choice,i) => {
+        choice.setAttribute('aria-pressed', String(index === i));
+        examples.children[i].hidden = index !== i;
+      });
+    });
+  });
+  stage.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !widgets.hidden) {
+      inspector.click();
+    }
+  });
+
   const key = 'rg-night';
   let loading;
 
@@ -43,8 +76,8 @@
   const motion = matchMedia('(prefers-reduced-motion: no-preference) and (pointer: fine)');
   home.addEventListener('pointermove', event => {
     if (!motion.matches || root.classList.contains('night') || event.pointerType !== 'mouse') return;
-    wind.style.translate = (event.clientX / innerWidth - .5) * 40 + 'px ' +
-      (event.clientY / innerHeight - .5) * 24 + 'px';
+    wind.style.translate = (event.clientX / innerWidth - .5) * 12 + 'px ' +
+      (event.clientY / innerHeight - .5) * 8 + 'px';
   });
   home.addEventListener('pointerleave', () => wind.style.translate = '');
 })();

@@ -2,15 +2,22 @@
 #home .twilight { opacity:0 }
 #home .twilight:not([src]) { visibility:hidden }
 .night #home .twilight { opacity:1 }
-.night #home { background:#101033; color:#fff8e8 }
-.night #home .locale > svg, .night #hero-title .period { color:#ffab51 }
-.night #home .drive { background:#ffc464; color:#251733; box-shadow:0 4px 0 #b4572b }
-.night #home .drive svg { color:inherit }
-#home .read { color:var(--plum) }
-.night #home .read { color:#fff8e8; border-color:#fff8e8; background:#181237b8 }
-.night #home .read:hover { background:#362863 }
-.night #home .drive:hover { background:#ffda89 }
-.night #home :focus-visible { outline-color:#ffc464 }
+.night #home {
+  --screen:#161d34; --accent:#88cbff; --line:#ffffff30;
+  background:radial-gradient(ellipse at 74% 54%,#174584,transparent 53%),#101031;
+  color:#fff8e8;
+}
+.night #home::before{filter:invert(1)}
+.night #home .locale img{filter:brightness(0) invert(1)}
+.night #hero-title .period{color:#ffab51}
+.night #home .read{background:#ffc464;color:#251733;box-shadow:0 4px 0 #b4572b}
+.night #home .drive{background:#181237b8}
+.night #home .drive svg,.night #home .skills a{color:#fff8e8}
+.night #home .skills a:hover{color:var(--accent)}
+.night #home .drive:hover{background:#362863}
+.night #home .read:hover{background:#ffda89}
+.night #home .orbits,.night #home .orbits::before,.night #home .orbits::after{border-color:#90d4ff47}
+.night #home :focus-visible{outline-color:#ffbb55}
 .night:not(.past,.immersive) .sitebar:not(:has([aria-expanded=true])) {
   color:var(--paper);
   background:linear-gradient(#0c0a31a1,transparent);
@@ -21,7 +28,7 @@
   --contact-ink:var(--plum);
 }
 
-/* Sky switch by the local clock. The full 44px target includes its clear edges. */
+/* Sky switch beside the platform label. The full 44px target includes its clear edges. */
 #skySwitch {
   display:grid; place-items:center; margin:-13px 0 -13px 7px;
   padding:0; width:66px; height:44px; background:none; border:0; border-radius:24px;
@@ -50,10 +57,10 @@
 
 /* Two paper kites with bamboo spars and individual ribbons. */
 .sky,.wind,.starlight { position:absolute; inset:0; pointer-events:none }
-.sky { z-index:-1; overflow:hidden }
+.sky { overflow:hidden }
 #home .kite { position:absolute; height:auto; overflow:visible; stroke:none; transform-origin:50% 25% }
-#home .saffron { left:43%; top:21%; width:clamp(28px,3vw,60px); rotate:-21deg }
-#home .peacock { left:48%; top:15%; width:clamp(17px,1.65vw,35px); rotate:16deg }
+#home .saffron { left:12%; top:29%; width:7cqw; rotate:-21deg }
+#home .peacock { left:27%; top:19%; width:4cqw; rotate:16deg }
 .kite .thread { stroke:#563253; stroke-width:.95; opacity:.28 }
 .kite .spar { stroke:#ffeaa5; stroke-width:1.3; opacity:.83 }
 .kite .ribbon { stroke:#e54345; stroke-width:3.5; transform-origin:36px 76px }
@@ -66,40 +73,11 @@
 .starlight i:nth-child(3) { left:4%; top:46%; width:7px }
 .starlight i:nth-child(4) { left:64%; top:12% }
 .starlight i:nth-child(5) { left:29%; top:13%; width:5px }
-.meteor { position:absolute; left:56%; top:10%; width:10vw; height:2px; border-radius:50%; background:linear-gradient(90deg,#fffde6,transparent); rotate:-28deg; opacity:0 }
-@media (max-aspect-ratio:3/2) and (min-width:851px) {
-  #home .saffron { left:48% }
-  #home .peacock { left:54% }
-}
-@media (max-aspect-ratio:11/10), (max-width:850px) and (orientation:portrait) {
-  #home .saffron { left:8%; top:48%; width:clamp(21px,4vw,32px) }
-  #home .peacock { left:17%; top:46%; width:clamp(14px,2.5vw,20px) }
-  .starlight i:nth-child(1) { left:10%; top:47% }
-  .starlight i:nth-child(2) { left:87%; top:14% }
-  .starlight i:nth-child(4) { left:76%; top:48% }
-  .starlight i:nth-child(5) { left:13%; top:16% }
-  .meteor { top:42%; left:43%; width:20vw }
-}
-@media (max-width:365px) {
-  #skySwitch { margin-left:0 }
-  .locale { gap:5px }
-  #home .saffron { left:12%; top:50% }
-  #home .peacock { left:23%; top:49% }
-  .starlight i:nth-child(3) { top:51% }
-  #hero-title { margin-top:.48em }
-}
-@media (max-height:560px) and (orientation:landscape) {
-  #home .saffron { left:46%; top:23%; width:22px }
-  #home .peacock { left:51%; top:16%; width:14px }
-}
-@media (max-width:760px) and (orientation:landscape) {
-  #home .saffron { left:53%; top:34% }
-  #home .peacock { display:none }
-}
+.meteor { position:absolute; left:56%; top:10%; width:20cqw; height:2px; border-radius:50%; background:linear-gradient(90deg,#fffde6,transparent); rotate:-28deg; opacity:0 }
 
 /* All automatic movement settles. Further motion follows a visitor's input. */
 @media (prefers-reduced-motion:no-preference) {
-  #home, #home .twilight, .sky > div, #home .drive, #home .read, #hero-title .period {
+  #home, .sky > div, #home .drive, #home .read, #hero-title .period {
     transition:opacity .7s, background-color .55s, color .45s, box-shadow .4s, transform .25s var(--ease);
   }
   .horizon,.sun,.sun::after,#skySwitch svg > * { transition:transform .6s var(--ease),opacity .3s,scale .3s var(--ease) }
@@ -132,6 +110,6 @@
 }
 @keyframes wind-tail { from { transform:rotate(-18deg) } to { transform:rotate(18deg) } }
 @keyframes spark { 50% { opacity:.35; scale:.45 } }
-@keyframes streak { 0% { translate:0 0 } 20% { opacity:1 } 100% { translate:-20vw 10.6vw; opacity:0 } }
+@keyframes streak { 0% { translate:0 0 } 20% { opacity:1 } 100% { translate:-40cqw 21cqw; opacity:0 } }
 @keyframes gamepad { 28% { rotate:-13deg } 60% { rotate:12deg } 80% { rotate:-6deg } }
 @keyframes arrow-dip { 45% { translate:0 4px } }

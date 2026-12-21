@@ -1,14 +1,18 @@
 # Rahul.OS design
 
-Use Jaipur’s warm sandstone, pale sky and dark plum shadows across the illustration, navigation and interactive city. The yellow vehicle in the opening illustration leads into a playable view from behind the car. Keep the road, vehicle and upcoming landmarks visible. Reduced motion keeps that framing and removes speed-driven zoom and shake. Overhead is a manual camera option.
+Lead with Rahul Gupta’s role as a Flutter Developer and Mobile Lead. The phone presents three skills with equal visual weight. Each points to a different case study. View my work opens the full project list and Play the game enters Jaipur.
 
-Bricolage Grotesque carries headings and the wordmark. DM Sans carries body text and navigation. Reserve monospace for location, telemetry and controls. The palette in `css/site.css` uses plum #291e37, paper #fff9ed and orange #ed5027. Use the darker rust for small active labels against paper.
+The blue accents and phone frame tie the homepage to mobile development. Jaipur appears inside the phone as wallpaper. Its yellow vehicle also appears in the playable drive. Reduced motion keeps the chase framing and removes speed-driven zoom and shake. Overhead is a manual camera option.
+
+Bricolage Grotesque carries headings and the wordmark. DM Sans carries body text and navigation. Reserve monospace for platform labels, Dart snippets and game controls.
+
+The inspector shows illustrative Flutter snippets for the wallpaper, list layout and individual rows. The website itself uses HTML, CSS and JavaScript. The social preview in [assets/rahul-flutter.jpg](assets/rahul-flutter.jpg) is a 1200 × 630 capture of the homepage with the navigation and controls omitted.
 
 Keep both primary actions visible on arrival. Visitors can scroll straight into the work. Project screenshots come from the original portfolio. Optional interfaces keep their individual visual styles.
 
-## Cover illustration
+## Phone wallpaper
 
-The built-in image generation tool created the still cover, exported as [assets/jaipur.webp](assets/jaipur.webp). The interactive city, vehicles, road markings, buildings and physics are rendered independently in code.
+The built-in image generation tool created the wallpaper, exported as [assets/jaipur.webp](assets/jaipur.webp). The interactive city, vehicles, road markings, buildings and physics are rendered independently in code.
 
 ### Final image prompt
 
@@ -16,7 +20,7 @@ The built-in image generation tool created the still cover, exported as [assets/
 
 ## Jaipur at twilight
 
-The switch next to the clock changes only the homepage. It remembers the visitor’s choice locally. Hover, focus or a saved night preference requests [the twilight artwork](assets/jaipur-night.webp). Both illustrations share their crop. The two paper kites, their ribbons, the stars and the meteor are drawn in HTML, SVG and CSS. They settle within five seconds. Reduced motion removes the entrance and decorative movement.
+The switch beside the platform label changes only the homepage. It remembers the visitor’s choice locally. Hover, focus or a saved night preference requests [the twilight artwork](assets/jaipur-night.webp). Both illustrations share their crop. The two paper kites, their ribbons, the stars and the meteor are drawn in HTML, SVG and CSS. They settle within five seconds. Reduced motion removes the entrance and decorative movement.
 
 ### Final night image prompt
 

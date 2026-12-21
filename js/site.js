@@ -10,7 +10,7 @@
       closeMenu(); nav.focus();
     }
   });
-  const time = new Intl.DateTimeFormat('en-IN', {timeZone:'Asia/Kolkata', hour:'numeric', minute:'2-digit'});
+  const time = new Intl.DateTimeFormat('en-IN', {timeZone:'Asia/Kolkata', hour:'numeric', minute:'2-digit', hour12:false});
   const tick = () => $('indiaTime').textContent = time.format(new Date());
   tick(); setInterval(tick, 15000);
   function updateNav(){
@@ -52,8 +52,8 @@
   function updateProgress(){
     try {
       if(localStorage.getItem('rg-visited')){
-        $('playLabel').textContent = 'Resume my world';
-        document.querySelector('.world-link').textContent = 'Resume world';
+        $('playLabel').textContent = 'Resume game';
+        document.querySelector('.world-link').textContent = 'Resume game';
       }
       const run = JSON.parse(localStorage.getItem('rg-delivery-v1'));
       document.querySelector('#firearrest a[href="#world"]').textContent =

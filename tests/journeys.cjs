@@ -50,7 +50,7 @@ async function recruiter(browser){
       paint:performance.getEntriesByName('first-contentful-paint')[0]?.startTime};
   }));
   await snap(p,'home');
-  for(const link of ['.read','a[href="#experience"]','a[href="#projects"]','.talk']){
+  for(const link of ['.read','a[href="#about"]','a[href="#experience"]','a[href="#projects"]','.talk']){
     await followSection(p,link);
     await snap(p,p.url().split('#')[1]);
   }
@@ -83,6 +83,20 @@ async function recruiter(browser){
 async function sky(browser){
   const p = await setup(browser,390,844,{hasTouch:true,isMobile:true,reducedMotion:'reduce'});
   await p.goto(url);
+  assert.match(await p.textContent('.role-line'),/Flutter Developer & Mobile Lead/);
+  assert.equal(await p.getAttribute('.read','href'),'#projects');
+  await p.tap('#inspectUI');
+  for (const name of ['Stack','Column','ListTile']) {
+    await p.locator('.widget-choices button').filter({hasText:new RegExp('^'+name)}).tap();
+    assert((await p.textContent('.snippets pre:visible')).startsWith(name+'('));
+  }
+  await snap(p,'inspect-mobile');
+  await p.keyboard.press('Escape');
+  assert.equal(await p.getAttribute('#inspectUI','aria-expanded'),'false');
+  for(const slug of ['firearrest','sublime-hr','clockedin']){
+    await followSection(p,'.skills a[href="#'+slug+'"]',false);
+    await followSection(p,'.identity',false);
+  }
   assert.equal(await p.getAttribute('.twilight','src'), null);
   await p.tap('#skySwitch');
   await p.waitForSelector('#skySwitch[aria-pressed="true"]');
