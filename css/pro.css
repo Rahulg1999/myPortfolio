@@ -76,6 +76,18 @@
 }
 .pro .p-gallery button:hover span { background:var(--plum); color:var(--paper) }
 @media(prefers-reduced-motion:no-preference) {
+  /* Animate the contents, keeping the section anchors fixed under the header. */
+  @supports (animation-timeline: view()) and (animation-range: entry 0% entry 35%) {
+    @keyframes portfolio-enter {
+      from { opacity: .55; transform: translateY(18px) }
+      to { opacity: 1; transform: none }
+    }
+    .pro :is(.p-pair > div, .p-heading, .p-case > div, .p-other > h3, #contact > .p-wrap) {
+      animation: portfolio-enter auto ease-out backwards;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+  }
   .pro .p-gallery img { transition: transform .45s cubic-bezier(.2,.7,.3,1) }
   .pro .p-gallery button:hover img:first-child { transform:translate(-103%, -50%) rotate(-6deg) }
   .pro .p-gallery button:hover img+img { transform:translate(2%, -50%) rotate(5deg) }

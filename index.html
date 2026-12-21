@@ -17,6 +17,7 @@
 <link rel="apple-touch-icon" href="assets/icons/hub-180.png">
 <link rel="stylesheet" href="css/phone.css">
 <link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/jaipur.css">
 <link rel="stylesheet" href="css/pro.css">
 <script type="importmap">
 {"imports":{"three":"./js/vendor/three.js","three/addons/":"./js/vendor/"}}
@@ -26,6 +27,7 @@
 <script defer src="js/phone.js"></script>
 <script defer src="js/pro.js"></script>
 <script defer src="js/site.js"></script>
+<script defer src="js/jaipur.js"></script>
 </head>
 <body>
 <header class="sitebar">
@@ -48,9 +50,51 @@
 <main id="portfolio">
   <section id="home" aria-labelledby="hero-title">
     <img class="jaipur" src="assets/jaipur.webp" fetchpriority="high" alt="A yellow off-roader driving past the pink palaces of Jaipur">
+    <img class="jaipur twilight" alt="" decoding="async">
+    <div class="sky" aria-hidden="true">
+      <div class="wind">
+        <svg class="kite saffron" viewBox="0 0 72 136">
+          <path class="thread" d="M36 29Q41 134 230 206"/>
+          <path class="ribbon" d="M36 76C19 86 50 100 25 125"/>
+          <path fill="#fff4bb" d="M36 1 70 31 36 77 2 31Z"/>
+          <path fill="#f85c33" d="M36 1 36 52 2 31Z"/>
+          <path fill="#bf2f38" d="M36 1 36 52 70 31Z"/>
+          <path fill="#e62945" d="M14 47 36 61 58 47 36 77Z"/>
+          <path class="spar" d="M2 31Q36 -2 70 31M36 1V77"/>
+          <path fill="#ff7749" d="M36 73 44 84 28 84Z"/>
+        </svg>
+        <svg class="kite peacock" viewBox="0 0 72 136">
+          <path class="thread" d="M36 29Q-10 179 127 307"/>
+          <path class="ribbon" d="M36 76Q60 92 34 115L27 125"/>
+          <path fill="#138c93" d="M36 1 70 31 36 77 2 31Z"/>
+          <path fill="#174c72" d="M36 1 70 31 36 77Z"/>
+          <path fill="#ffcf54" d="M2 31Q36 52 70 31L59 46Q36 62 13 46Z"/>
+          <path class="spar" d="M2 31Q36 -2 70 31M36 1V77"/>
+          <path fill="#089da4" d="M36 73 44 84 28 84Z"/>
+        </svg>
+      </div>
+      <div class="starlight">
+        <i></i><i></i><i></i><i></i><i></i>
+        <div class="meteor"></div>
+      </div>
+    </div>
     <div class="hero-copy">
-      <div class="locale"><svg viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></svg> Jaipur, India <i></i><span id="indiaTime"></span></div>
-      <h1 id="hero-title">Rahul<br> Gupta<span>.</span></h1>
+      <div class="locale">
+        <svg viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></svg>
+        Jaipur, India <i></i><span id="indiaTime"></span>
+        <button id="skySwitch" type="button" aria-label="Night view" aria-pressed="false" title="See Jaipur at night" hidden>
+          <span class="horizon" aria-hidden="true">
+            <span class="sun"></span>
+            <svg viewBox="0 0 64 30">
+              <path fill="#fff" d="M47 22a5 5 0 0 1 5-5 7 7 0 0 1 13-2v7Z"/>
+              <path fill="#fff" d="M32 13a3 3 0 0 1 3-3 4 4 0 0 1 8 0 3 3 0 0 1 3 3Z"/>
+              <path fill="#fef7da" d="m11 7 1.2 3.8L16 12l-3.8 1.2L11 17l-1.2-3.8L6 12l3.8-1.2ZM23 18l1 2 2 1-2 1-1 2-1-2-2-1 2-1Z"/>
+              <circle fill="#fff" cx="29" cy="7" r="1.2"/>
+            </svg>
+          </span>
+        </button>
+      </div>
+      <h1 id="hero-title"><span>Rahul</span><br> <span>Gupta<span class="period">.</span></span></h1>
       <p class="role-line">Mobile Lead &amp; Flutter Developer</p>
       <p class="promise">I build apps that keep working<br> when the internet doesn’t.</p>
       <div class="hero-links">

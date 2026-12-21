@@ -78,13 +78,13 @@
     $('os').hidden = !(world || phone);
     $('portfolio').inert = world || phone;
     $('wd').hidden = $('gl').hidden = !world;
+    // Restore the page behind the phone or drive without scrolling through unrelated sections.
     if(location.hash === '#portfolio'){
-      if(portfolioY > 0) scrollTo(0, portfolioY);
-      else $('about').scrollIntoView();
+      if(portfolioY > 0) scrollTo({top:portfolioY, behavior:'instant'});
+      else $('about').scrollIntoView({behavior:'instant'});
     }
     if (wasImmersive && !world && !phone && view !== '#portfolio' && view) {
-      // The old immersive toolbar was shorter when the browser processed this anchor.
-      $(view.slice(1))?.scrollIntoView();
+      $(view.slice(1))?.scrollIntoView({behavior:'instant'});
     }
     updateProgress();
     updateNav();

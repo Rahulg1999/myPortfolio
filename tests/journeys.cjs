@@ -16,6 +16,29 @@ const setup = async (browser, width, height, options = {}) => {
   page.on('response', r => {if(r.status() >= 400) errors.push(r.url());});
   return page;
 };
+async function followSection(page, selector, smooth = true){
+  const link = page.locator(selector).first();
+  const hash = await link.getAttribute('href');
+  const start = await page.evaluate(()=>{
+    window.scrollSamples = [];
+    window.onscroll = () => window.scrollSamples.push(scrollY);
+    return scrollY;
+  });
+  await link.click();
+  await page.waitForFunction(hash=>{
+    if (location.hash !== hash) return false;
+    const top = document.querySelector(hash).getBoundingClientRect().top;
+    const bar = document.querySelector('.sitebar').getBoundingClientRect().bottom;
+    const atEnd = scrollY + innerHeight >= document.documentElement.scrollHeight - 1;
+    return hash === '#home' ? scrollY <= 1 :
+      top >= bar - 1 && (top <= bar + 1 || (atEnd && top < innerHeight));
+  },hash,{timeout:5000});
+  const movedInSteps = await page.evaluate(start=>{
+    window.onscroll = null;
+    return window.scrollSamples.some(y => y > Math.min(start,scrollY)+2 && y < Math.max(start,scrollY)-2);
+  },start);
+  assert.equal(movedInSteps,smooth,'scroll motion for '+hash);
+}
 async function recruiter(browser){
   const p = await setup(browser,1440,900);
   await p.goto(url);
@@ -28,16 +51,12 @@ async function recruiter(browser){
   }));
   await snap(p,'home');
   for(const link of ['.read','a[href="#experience"]','a[href="#projects"]','.talk']){
-    await p.locator(link).first().click();
-    await p.waitForTimeout(120);
-    assert(await p.evaluate(()=>{
-      const r=document.querySelector(location.hash).getBoundingClientRect();
-      return r.top >= 49 && r.top < innerHeight;
-    }),link);
+    await followSection(p,link);
     await snap(p,p.url().split('#')[1]);
   }
   assert.equal(await p.locator('.p-listings a[target]').count(),8);
   assert.equal(await p.locator('#contact a[href^="mailto:"]').count(),1);
+  await followSection(p,'footer a[href="#home"]');
   const download = p.waitForEvent('download');
   await p.click('.cv');
   assert.equal((await download).suggestedFilename(),'Rahul-Gupta-CV.pdf');
@@ -51,15 +70,37 @@ async function recruiter(browser){
   await p.click('.p-ticket button');
   assert.match(await p.locator('.p-receipt').textContent(),/Synced/);
   assert.equal(await p.evaluate(()=>performance.getEntriesByType('resource').filter(r=>/world\.js|three\.js|\.glb/.test(r.name)).length),0);
+  await followSection(p,'.identity');
   for (const [width,height] of [[320,640],[390,844],[768,1024],[844,390],[1024,768],[1366,768]]){
     await p.setViewportSize({width,height});
-    await p.goto(url+'#home');
     await p.waitForTimeout(350);
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth), 'overflow '+width);
     await snap(p,'home-'+width);
   }
   await p.close();
   console.log('Recruiter and responsive checks passed');
+}
+async function sky(browser){
+  const p = await setup(browser,390,844,{hasTouch:true,isMobile:true,reducedMotion:'reduce'});
+  await p.goto(url);
+  assert.equal(await p.getAttribute('.twilight','src'), null);
+  await p.tap('#skySwitch');
+  await p.waitForSelector('#skySwitch[aria-pressed="true"]');
+  assert(await p.evaluate(() => document.querySelector('.twilight').naturalWidth > 0));
+  assert.equal(await p.evaluate(() => document.querySelector('.meteor').getAnimations().length),0);
+  await snap(p,'night-mobile');
+  await p.reload();
+  await p.waitForSelector('html.night');
+  await p.tap('#navButton');
+  await followSection(p,'#navigation a[href="#about"]',false);
+  await followSection(p,'.identity',false);
+  await p.focus('#skySwitch');
+  await p.keyboard.press('Space');
+  await p.waitForSelector('#skySwitch[aria-pressed="false"]');
+  await p.reload();
+  assert.equal(await p.getAttribute('.twilight','src'),null);
+  await p.close();
+  console.log('Day and night artwork, touch, keyboard, saved preference and reduced motion passed');
 }
 async function missions(browser){
   const p=await setup(browser,1280,800);
@@ -138,7 +179,7 @@ async function missions(browser){
 async function run(){
   const browser=await chromium.launch({channel:process.env.CHANNEL||'chrome',args:['--enable-unsafe-swiftshader']});
   try {
-    for(const scenario of [recruiter,missions,driving,mobile,phone,fallback]){
+    for(const scenario of [recruiter,sky,missions,driving,mobile,phone,fallback]){
       if (!process.argv[2] || process.argv.slice(2).includes(scenario.name)) await scenario(browser);
     }
     assert.deepEqual(errors,[]);
@@ -199,10 +240,13 @@ async function driving(browser){
   console.log('Garage, acceleration, brake, reverse, boost, drift, jump, landing, impact, reset and camera passed');
 }
 async function mobile(browser){
-  const p=await setup(browser,390,844,{hasTouch:true,isMobile:true,reducedMotion:'reduce'});
+  const p=await setup(browser,390,844,{hasTouch:true,isMobile:true});
   await p.goto(url);
+  await followSection(p,'.read');
+  await followSection(p,'.identity');
+  await p.emulateMedia({reducedMotion:'reduce'});
   await p.tap('#navButton');
-  await p.tap('#navigation a[href="#projects"]');
+  await followSection(p,'#navigation a[href="#projects"]',false);
   await p.waitForSelector('#firearrest .p-actions a[href="#world"]');
   await p.tap('#firearrest .p-actions a[href="#world"]');
   await playing(p);
