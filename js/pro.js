@@ -110,4 +110,27 @@
     clock.classList.toggle('p-done', phase === 2);
     [time.textContent, status.textContent, clock.textContent] = states[phase];
   };
+
+  // A page loaded at a deep link should be immediately readable. Prepare
+  // only offscreen elements, and stagger items that come into view together.
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(entries => {
+      let order = 0;
+      for (const {target, isIntersecting, boundingClientRect} of entries) {
+        if (!isIntersecting) {
+          target.dataset.enter = boundingClientRect.bottom <= 0 ? 'above' : 'below';
+        } else if (target.dataset.enter) {
+          target.style.setProperty('--delay', Math.min(order++, 4) * 42 + 'ms');
+          target.dataset.enter = 'visible';
+        }
+      }
+    });
+    // Keep section and article anchors stationary while their contents move.
+    root.querySelectorAll(`
+      .p-bio > div > *, .p-career > div > :not(dl), .p-career dl > div,
+      .p-heading > *, .p-copy > *, .p-gallery, .p-demo,
+      .p-other > h3, .p-other article > *,
+      .p-store > div > *, #contact .p-wrap > :not(footer)
+    `).forEach(item => observer.observe(item));
+  }
 })();

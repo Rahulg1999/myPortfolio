@@ -1,0 +1,116 @@
+/* Map and stage overlays must fit inside the space below the site navigation. */
+.wd-map {padding:12px; background:#120e23ba}
+.wd-map-in {
+  flex-direction:row; width:min(100%,820px); height:min(100%,690px);
+  background:#17182d; padding:14px; border-radius:28px; border:1px solid #ffffff2e;
+  box-shadow:0 16px 64px #06081c70; gap:20px; overflow:hidden;
+}
+.wd-board {
+  width:40%;height:100%;aspect-ratio:auto;flex:0 0 40%;border-radius:19px;
+  border:1px solid #ffffff22;box-shadow:none;overflow:hidden;
+}
+.wd-pin,.atlas-panel b {
+  display:grid;place-items:center;background:#faf1de;color:#26233b;
+  width:30px;height:30px;min-height:0;padding:0;border:0;border-radius:50%;
+  font:800 14px var(--body);flex:none;
+}
+.wd-pin{box-shadow:0 0 0 2px #17182d,0 3px 7px #0c091bbb}
+.wd-pin.got,.got b{background:#62e9bc;color:#13263a}
+.wd-pin:is(:hover,:focus-visible,.highlight),.stop-list button:is(:hover,:focus-visible,.highlight) b{background:#ffbf54;color:#13162d}
+.atlas-panel {flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:safe center;overflow:auto;gap:14px;padding:10px}
+.atlas-head,.atlas-key{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.atlas-head h2{font:750 36px/1 var(--display);letter-spacing:-.05em;margin:0}
+#wd .atlas-panel p{font:500 15px var(--body);letter-spacing:0;text-transform:none}
+.stop-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-height:52px;overflow:auto;overscroll-behavior:contain}
+.stop-list button{
+  display:flex;align-items:center;gap:8px;min-height:50px;padding:7px;
+  text-align:left;font-weight:650;font-size:14px;background:#ffffff0c;border:1px solid #ffffff17;border-radius:13px;
+}
+.stop-list button:is(:hover,:focus-visible,.highlight){background:#ffffff1e;outline-offset:-2px}
+.atlas-panel b{width:25px;height:25px;font-size:12px}
+.atlas-key{font-size:13px;color:#ffdb74}
+#mapCount{color:#62e9bc}
+.atlas-key span:nth-child(2){color:#ffa267}
+#wd .wd-map-in [data-wdclose]{background:#ffffff14;color:white}
+@media(max-width:740px) and (orientation:portrait){
+  .wd-map-in{flex-direction:column;gap:8px;max-height:none;height:100%;padding:10px}
+  .wd-board{width:100%;height:auto;flex:1 1 60%;min-height:190px}
+  .atlas-panel{height:auto;flex:1 1 40%;width:100%;gap:6px;padding:0;min-height:165px}
+  .atlas-head h2{font-size:26px}
+  #wd .atlas-panel p{display:none}
+  .wd-pin{width:26px;height:26px;font-size:12px}
+  .stop-list button{font-size:12px;gap:5px;min-height:44px;padding:4px}
+  .atlas-key{font-size:12px;padding-inline:4px}
+}
+@media(max-height:580px) and (orientation:landscape){
+  .wd-map{padding:5px}
+  .wd-map-in{padding:7px;gap:9px}
+  .atlas-panel{gap:5px;padding:0 4px}
+  #wd .atlas-panel p{display:none}
+  .atlas-head h2{font-size:26px}
+  .wd-pin{width:24px;height:24px;font-size:12px}
+  .stop-list button{font-size:12px;min-height:44px;padding:4px;gap:5px}
+}
+.wd-gar-in{padding-top:24px;overscroll-behavior:contain}
+.wd-gar-h{position:sticky;top:0;z-index:1;background:#10111def;border-radius:14px;padding:8px;flex:none}
+.wd-gar-in>*{flex:none}
+@media(max-height:610px) and (orientation:landscape){
+  .wd-gar-in{width:min(45%,350px);height:100%;max-height:100%;border-radius:16px 0 0 16px;padding:8px 12px}
+  .wd-gar-h b{font-size:22px}
+  .wd-gar-h small{font-size:11px}
+  .wd-gar-in .wd-opts{grid-template-columns:repeat(2,1fr)}
+  #mission{width:max-content;max-width:calc(100% - 76px)}
+  .wd-side.open{max-width:calc(100% - 18px);flex-wrap:wrap}
+  .wd:has(.wd-side.open) #mission{visibility:hidden}
+}
+@media(max-width:700px) and (orientation:portrait){
+  .wd-gar-in{max-height:48%;padding-top:8px}
+  .wd-gar-h{padding:5px}
+  .wd-gar-h b{font-size:24px}
+  .wd-keys{display:none}
+  .wd-side.open{background:#21172eeb;border-radius:28px;display:grid;grid-template-columns:repeat(2,48px);padding:6px}
+  .wd-side.open .wd-menu{grid-column:2;grid-row:4}
+}
+#mapCar{
+  position:absolute;pointer-events:none;z-index:1;width:17px;height:21px;
+  background:#fff;clip-path:polygon(50% 0,100% 100%,50% 81%,0 100%);
+}
+#wdMusic{
+  display:flex;justify-content:space-between;align-items:center;flex-direction:row;
+  width:100%;min-height:44px;margin-top:18px;color:#fff;
+}
+#wdMusic span{font-size:14px}
+#wdMusic[aria-pressed=true] span{color:#62e9bc}
+.wd:has(.wd-map:not([hidden])) .wd-toast{visibility:hidden}
+@media(max-height:520px) and (orientation:portrait){
+  .wd-map{padding:4px}
+  .wd-map-in{padding:6px}
+  .wd-board{min-height:140px}
+  .wd-pin{width:20px;height:20px;font-size:10px}
+}
+.atlas-switch{display:flex;flex:none;gap:4px;padding:3px;border-radius:15px;background:#0e1020}
+.atlas-switch button{border:none;background:transparent;color:#fff;flex:1;min-height:40px;font-weight:700;font-size:14px;border-radius:12px}
+.atlas-switch button[aria-pressed=true]{background:#fff2d8;color:#231832}
+.atlas-switch button[aria-controls=landmarks]{color:#ffca68}
+.atlas-switch button[aria-controls=landmarks][aria-pressed=true],.wd-pin.sight,#landmarks b{background:#ffbd59;color:#18182e}
+.wd-pin.sight,#landmarks b{border-radius:8px}
+.wd-pin.sight.got,#landmarks .got b{box-shadow:0 0 0 3px #54e0ae}
+.wd-pin.sight:is(:hover,:focus-visible,.highlight),#landmarks button:is(:hover,:focus-visible) b{background:white}
+@media(max-width:740px) and (orientation:portrait){
+  .wd-board{flex-basis:51%}
+  .atlas-panel{flex-basis:49%;min-height:198px}
+  .atlas-switch button{min-height:36px;font-size:13px}
+}
+@media(max-height:490px) and (orientation:landscape){
+  .atlas-switch button{min-height:32px;font-size:13px}
+}
+#mapCar::before{content:"";position:absolute;inset:4px 3px;background:#f16c1a;clip-path:inherit}
+@media(max-width:740px),(max-height:540px){
+  .wd-board.show-sights .wd-pin:not(.sight),.wd-board:not(.show-sights) .wd-pin.sight{display:none}
+}
+@media(max-width:700px) and (orientation:portrait){
+  #wd .wd-card.scenic{top:126px;gap:8px}
+  #wd .wd-card.scenic .wd-ic{display:none}
+  .wd-card.scenic .wd-tx small{white-space:normal;color:#f2edf9}
+  .wd-card.scenic .wd-act{padding:0 9px}
+}

@@ -17,7 +17,11 @@ Open [the local preview](http://127.0.0.1:8173/).
 
 Use WASD or the arrows to steer, accelerate, brake and reverse. Space jumps, Shift boosts, E drifts, M opens the map, G opens the garage and R resets the car and camera. On touch screens the joystick and action buttons stay on screen. The three-dot menu contains the camera, map and reset controls.
 
-Choose Auto-drive to follow the next objective. Steering takes control back. Pick a map pin for a detour. Camera switches between the chase view and overhead. Sound starts muted on a first visit.
+Choose Auto-drive to follow the next objective. Steering takes control back. Pick a map pin or a destination in the list for a detour. Camera switches between the rear chase view and overhead.
+
+Choose **Map → Landmarks** to visit Hawa Mahal, Jantar Mantar, Amber Fort and Jal Mahal. Auto-drive turns the camera towards each landmark on arrival. Use **Next sight** to continue the loop or steer to take back control. The stylised route uses the game's street grid. The four sightseeing stamps are saved separately from the 12 portfolio stops and garage unlocks.
+
+Sound starts muted. Turn on **Sound** for the engine, road, skids and music. **Garage → Driving music** lets you keep the vehicle effects while turning the score off. Each vehicle has its own Web Audio engine profile. The stereo loop is composed locally once on demand.
 
 The game demonstrates offline queueing, retrying after a lost acknowledgement, and shipping a build. All three are local simulations. No inspection data is sent anywhere. Progress, paint, discoveries, parking position and the best sync time are saved in this browser when storage is available. Replay missions appears in the map after the third mission and keeps discoveries and records.
 
@@ -25,6 +29,9 @@ The game demonstrates offline queueing, retrying after a lost acknowledgement, a
 
 - Edit professional copy in `index.html`. Keep store URLs, screenshots and app details in `js/content.js`. The FireArrest launcher icon came from the original Android project.
 - `js/site.js` manages navigation, activation and fallback. `js/drive.js`, `js/city.js`, `js/world.js` and `js/missions.js` handle vehicle physics, city rendering, world interactions and progression.
+- `js/atlas.js` draws from the road centre lines and defines the scenic viewpoints. The four original models in `js/hawa.js`, `js/jantar.js`, `js/amer.js` and `js/jal.js` share the city's instanced geometry. The attraction descriptions use [Rajasthan Tourism's guide to Jaipur](https://www.tourism.rajasthan.gov.in/jaipur.html) as a reference.
+- `js/wind.js` animates leaves in the vertex shader and reuses the deformation for their shadows. `js/view.js` handles camera obstructions and garage framing. `js/finish.js` adds highlight bloom and depth-based contact shading on supported WebGL 2 screens. Touch devices and low quality settings retain the baked lighting, soft tree shadows and lamp glows. Reduced motion holds foliage and water still.
+- Scroll reveals use IntersectionObserver. Navigation, keyboard focus, printing and reading without JavaScript work independently of those transitions.
 - The main page uses local fonts and Three.js r160. Neon Runner uses its own compatible r128. Licenses are in `assets/fonts`, `js/vendor` and `game/js/vendor`. Some older views use external fonts or scripts.
 - Neon Runner uses local saves and the built-in score. Only enable `data-profile-server` on its html element when hosting with a compatible private profile service. [Custom music instructions](game/music/README.md).
 - See [the plan and QA notes](PROJECT_PLAN.md) and [art direction](DESIGN.md).
@@ -38,6 +45,6 @@ With the preview running and Google Chrome installed, run these commands from th
 
 Set `URL` for a different preview and `OUTPUT` for another screenshot directory. The default is `/tmp/rahul-os`. Append one or more scenario names to select specific checks.
 
-    NODE_PATH=/tmp/rahul-os-qa/node_modules node tests/journeys.cjs driving mobile phone
+    NODE_PATH=/tmp/rahul-os-qa/node_modules node tests/journeys.cjs driving mobile phone landmarks
 
 Use the desktop and mobile screenshots to inspect camera framing, touch targets and card placement. Timings are samples from the test browser.

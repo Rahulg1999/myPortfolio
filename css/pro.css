@@ -75,22 +75,41 @@
   box-shadow:0 4px 12px #291e3726;
 }
 .pro .p-gallery button:hover span { background:var(--plum); color:var(--paper) }
-@media(prefers-reduced-motion:no-preference) {
-  /* Animate the contents, keeping the section anchors fixed under the header. */
-  @supports (animation-timeline: view()) and (animation-range: entry 0% entry 35%) {
-    @keyframes portfolio-enter {
-      from { opacity: .55; transform: translateY(18px) }
-      to { opacity: 1; transform: none }
-    }
-    .pro :is(.p-pair > div, .p-heading, .p-case > div, .p-other > h3, #contact > .p-wrap) {
-      animation: portfolio-enter auto ease-out backwards;
-      animation-timeline: view();
-      animation-range: entry 0% entry 35%;
-    }
+@media screen and (prefers-reduced-motion:no-preference) {
+  /* Only move content away from the edge it left, so the transition itself
+     can't retrigger the observer. Printing and script-free views stay visible. */
+  .pro [data-enter] { --arrive: cubic-bezier(.18,.76,.2,1) }
+  .pro [data-enter="above"] { --lift: -16px }
+  .pro [data-enter="below"] { --lift: 26px }
+  .pro [data-enter]:not([data-enter="visible"], :focus-within) {
+    opacity: .06;
+    transform: translateY(var(--lift));
   }
+  .pro [data-enter="visible"] {
+    transition: opacity .46s ease-out var(--delay), transform .64s var(--arrive) var(--delay);
+  }
+  /* Keep the gallery frame in place while the two phones fan apart. */
+  .pro :is(.p-gallery,.p-demo)[data-enter] { transform: none }
+  .pro .p-gallery[data-enter]:not([data-enter="visible"], :focus-within) img {
+    translate: 24% var(--lift);
+    rotate: 8deg;
+  }
+  .pro .p-gallery[data-enter]:not([data-enter="visible"], :focus-within) img+img {
+    translate: -24% var(--lift);
+    rotate: -7deg;
+  }
+  .pro .p-demo[data-enter]:not([data-enter="visible"], :focus-within) .p-ticket {
+    transform: translateY(var(--lift)) scale(.92);
+  }
+  .pro .p-demo[data-enter="visible"] .p-ticket { transition: transform .72s var(--arrive) .06s }
   .pro .p-gallery img { transition: transform .45s cubic-bezier(.2,.7,.3,1) }
+  .pro .p-gallery[data-enter="visible"] img {
+    transition: transform .45s var(--arrive), translate .78s var(--arrive), rotate .78s var(--arrive);
+  }
   .pro .p-gallery button:hover img:first-child { transform:translate(-103%, -50%) rotate(-6deg) }
   .pro .p-gallery button:hover img+img { transform:translate(2%, -50%) rotate(5deg) }
+  .pro [data-enter]:focus-within,
+  .pro :is(.p-gallery,.p-demo)[data-enter]:focus-within :is(img,.p-ticket) { transition: none }
 }
 .pro .p-demo { grid-area:auto; background-color:#94bde6; display:grid; place-items:center; padding:36px 16px }
 .pro .p-demo::before { background:#c8ebff }

@@ -23,6 +23,7 @@
 <link rel="stylesheet" href="css/home.css">
 <link rel="stylesheet" href="css/jaipur.css">
 <link rel="stylesheet" href="css/pro.css">
+<link rel="stylesheet" href="css/drive.css">
 <script type="importmap">
 {"imports":{"three":"./js/vendor/three.js","three/addons/":"./js/vendor/"}}
 </script>
@@ -458,7 +459,7 @@ granted ▌</span><span><b>fieldops</b><small>A terminal you type into.</small><
     <a id="caseLink" href="#firearrest">Read the case study</a>
     <button id="continue">Next mission</button>
   </dialog>
-  <button class="wd-mini" type="button" id="wdMini" aria-label="Open the map"><canvas id="wdMiniCv" width="92" height="190"></canvas></button>
+  <button class="wd-mini" type="button" id="wdMini" aria-label="Open the map"><canvas id="wdMiniCv" width="184" height="380"></canvas></button>
   <div class="wd-keys" aria-hidden="true"><span><kbd>WASD</kbd>drive</span><span><kbd>Space</kbd>jump</span><span><kbd>E</kbd>drift</span><span><kbd>Shift</kbd>boost</span><span><kbd>M</kbd>map</span><span><kbd>G</kbd>garage</span><span><kbd>R</kbd>reset</span><span>or click to go</span></div>
   <div class="wd-card" id="wdCard" hidden role="status" aria-live="polite">
     <span class="wd-ic" id="wdCardIc"></span>
@@ -470,8 +471,19 @@ granted ▌</span><span><b>fieldops</b><small>A terminal you type into.</small><
   <button class="wd-jump" type="button" id="wdJump" aria-label="Jump"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
   <div class="wd-map" id="wdMapUI" hidden role="dialog" aria-label="Map of Jaipur">
     <div class="wd-map-in">
-      <div class="wd-board" id="wdBoard"><canvas id="wdMapCv"></canvas></div>
-      <p><span id="mapHint">Tap a place to drive there</span><button class="wd-b" type="button" id="replayMissions" hidden>Replay missions</button><button class="wd-b" type="button" data-wdclose>Close</button></p>
+      <div class="wd-board" id="wdBoard"><canvas id="wdMapCv"></canvas><i id="mapCar" aria-hidden="true"></i></div>
+      <section class="atlas-panel">
+        <div class="atlas-head"><h2>Jaipur</h2><button class="wd-b" type="button" data-wdclose>Close</button></div>
+        <p id="mapHint">Choose a stop to auto-drive there.</p>
+        <div class="atlas-switch" role="group" aria-label="Map stops">
+          <button type="button" aria-controls="destinations" aria-pressed="true">Portfolio</button>
+          <button type="button" aria-controls="landmarks" aria-pressed="false">Landmarks</button>
+        </div>
+        <div class="stop-list" id="destinations"></div>
+        <div class="stop-list" id="landmarks" hidden></div>
+        <div class="atlas-key"><span id="mapCount"></span><span>▲ You</span><span>◎ Goal</span></div>
+        <button class="wd-b" type="button" id="replayMissions" hidden>Replay missions</button>
+      </section>
     </div>
   </div>
   <div class="wd-garage" id="wdGarage" hidden role="dialog" aria-label="Garage">
@@ -479,6 +491,7 @@ granted ▌</span><span><b>fieldops</b><small>A terminal you type into.</small><
       <div class="wd-gar-h"><div><b>Garage.</b><small>Find 4 places for the Hauler, all 12 for Hover.</small></div><button class="wd-b" type="button" data-gclose>Done</button></div>
       <p class="wd-gl">Ride</p><div class="wd-opts" id="gRide"></div>
       <p class="wd-gl">Paint</p><div class="wd-sws" id="gPaint"></div>
+      <button type="button" class="wd-opt" id="wdMusic" aria-label="Driving music"><b>♫ Driving music</b><span></span></button>
       <p class="wd-gl">Trail</p><div class="wd-opts" id="gTrail"></div>
       <p class="wd-gl">Trail colour</p><div class="wd-sws" id="gTcol"></div>
     </div>

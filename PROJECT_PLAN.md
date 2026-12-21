@@ -1,6 +1,6 @@
 # RAHUL.OS
 
-Branch `codex/rahul-os` starts at `b3e8f97` on main. Preserve this baseline. No production deployment.
+The Flutter and Jaipur update builds on `849f095` on the `codex/flutter-home` branch.
 
 ## Decisions and progress
 
@@ -15,12 +15,15 @@ Branch `codex/rahul-os` starts at `b3e8f97` on main. Preserve this baseline. No 
 
 ## Visual direction
 
-An illustrated morning drive through Jaipur. The city is the setting for a practical question. What happens to three inspections when a phone goes offline? Show the answer through local persistence, visible acknowledgement and the real FireArrest case study. Keep the way to Rahul's work short from every screen.
+Lead with Rahul's work as a Flutter developer and mobile lead. The interactive phone introduces offline sync, on-device AI and geofencing through three different apps. Jaipur appears inside the phone and expands into an optional driving game. The scenic loop and portfolio missions share a city, with independent progress.
 
 ## Validation
 
-- The root HTML now carries the entire professional read. In the Chrome journey, no Three.js, world module or GLB was requested before entering the drive. The local 1440×900 sample reached DOMContentLoaded in 206 ms, load in 214 ms and first contentful paint in 328 ms. The baseline and current runs used different asset configurations.
-- At 1280×800 the local drive started in 2.23 s and averaged 60 frames per second for the first six seconds. A repeat under heavy machine load took 14.89 s and averaged 33 frames per second, with the renderer reducing pixel ratio to 0.85. Startup is sensitive to machine load. These measurements describe the development machine only.
+- No Three.js, world module or GLB was requested before starting the drive. The local 1440×900 Chrome run reached DOMContentLoaded in 210 ms, load in 247 ms and first contentful paint in 444 ms.
+- In the 1280×800 Chrome run with the four monuments, the game reported ready 1.99 seconds after clicking Play and averaged 60 drawn frames per second over the first six seconds of Auto-drive. The counter advances once per scene, regardless of post-processing passes. Device pixel ratio was 1 and the effects were enabled. This sample describes one local run.
+- The four landmarks were visited on a continuous drive, with each camera framing checked at 1280×800 and 390×844. A reload preserved the four stamps and kept the portfolio total at 12.
+- In Chrome, WebKit and Firefox, the project heading progressed from 6 percent opacity through an intermediate state to full opacity. The same heading remained fully visible with reduced motion. The driving scene, wind casters and music control were checked in all three engines.
+- The lighting uses a custom bright-pass filter and depth comparisons. The [Three.js bloom](https://threejs.org/docs/pages/UnrealBloomPass.html) and [ambient occlusion](https://threejs.org/docs/pages/SSAONode.html) documentation guided the effects. Portfolio motion follows [web.dev animation guidance](https://web.dev/articles/animations-guide) and the [scroll animation examples](https://scroll-driven-animations.style/). Audio is generated through [Web Audio](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API/Advanced_techniques).
 - The recorded guided drive took about 15 seconds from Auto-drive to the first completion dialog. The recording follows the case link into FireArrest. The automated test also stops after collecting an inspection, reloads with the inspection queued and completes all three missions. Replaying from the map keeps the best time and discoveries.
 - The keyboard drive covered launch, braking, reversing, boost, drift, jump, landing, wall impact, reset, the camera switch and the garage. Portrait touch checks covered simultaneous steering and boost, jump, map, rotation and the reduced-motion chase camera.
 - Tested the résumé download, contact shortcut, eight listing links in the DOM, the two screenshot galleries, the inline queue demo, seven phone apps, store, Back and Forward, parked car, map selection and no-WebGL fallback. Screen widths ranged from 320 to 1440 CSS pixels.

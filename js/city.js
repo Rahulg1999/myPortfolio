@@ -1,4 +1,8 @@
 import * as THREE from 'three';
+import {hawa} from './hawa.js';
+import {amer} from './amer.js';
+import {jal} from './jal.js';
+import {jantar} from './jantar.js';
 
 // Shortcuts are part of both the road layout and vehicle simulation.
 export const ramps = [
@@ -9,8 +13,9 @@ export const ramps = [
 const coral = 0xe76d51, terracotta = 0xc85842, peach = 0xffab79, cream = 0xffe5b0;
 const ochre = 0xffa12d, blue = 0x19797b, plum = 0x47304a;
 const TAU = Math.PI * 2;
-const routes = [
+export const routes = [
   [[0, 132], [0, -109]],
+  [[0, -94], [33, -94]],
   [[-48, 107], [-48, 8], [-32, -8], [-32, -24]],
   [[46, 107], [46, -52], [32, -66]],
   [[-48, 93], [-37, 109], [-22, 109], [-19, 125], [19, 125], [22, 109], [37, 109], [46, 93]],
@@ -24,7 +29,7 @@ const routes = [
 ];
 
 // Roads, paving, sun shadows and the offline boundary share a single atlas.
-// The HUD uses the exact same drawing as the ground.
+// The HUD draws its own map from the same route coordinates.
 function streets(g, scale, width, depth, dead, rnd) {
   g.scale(scale, scale);
   g.translate(width / 2, depth / 2);
@@ -114,6 +119,54 @@ function windowTile(canvas, tex) {
   return map;
 }
 
+// A continuous central rib with individual swept, drooping leaflets.
+// Root at x=0, tip at x=1 so wind can bend the blade without detaching it.
+function palmBlade(lite) {
+  const geometry = new THREE.BufferGeometry();
+  const positions = [], indices = [];
+  const steps = lite ? 5 : 9;
+  const spine = t => .24 * Math.sin(Math.PI * t) - .16 * t;
+  function vertex(t, side, span) {
+    const width = .009 + .2 * Math.sin(Math.PI * t);
+    const sweep = Math.min(1 - t, width * .68);
+    // Keep the notch on the next leaflet's edge, even at the arch.
+    const y = spine(t) + span * (spine(t + sweep) - spine(t) - width * .52);
+    positions.push(t + sweep * span, y, side * width * span);
+    return positions.length / 3 - 1;
+  }
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < steps; i++) {
+      const a = i / steps, b = (i + 1) / steps;
+      const root = vertex(a, side, 0), tip = vertex(b, side, 0);
+      const outer = vertex(a, side, 1);
+      const point = vertex(b - .18 / steps, side, .96 + .06 * Math.sin(i + side));
+      const notch = vertex(b, side, .38);
+      indices.push(root, outer, point, root, point, notch, root, notch, tip);
+    }
+  }
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+// Irregular lobes with darker undersides. Evaluate once per unique vertex
+// position so adjoining facets still meet, even on non-indexed geometry.
+function crownLobe(lite) {
+  const geometry = lite ? new THREE.IcosahedronGeometry(1) : new THREE.DodecahedronGeometry(1);
+  const p = geometry.attributes.position, colors = [];
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const r = 1 + .095 * Math.sin(8 * x + 12 * y - 6 * z);
+    p.setXYZ(i, x * r + .08 * y, y * r, z * r);
+    const light = .92 + .27 * y;
+    colors.push(light + .12 * y, light, light - .13 * y);
+  }
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
 // Instanced buildings, plantings, bridge and street furniture. Instances share
 // geometry and materials. No per-house scene traversal or texture allocation.
 export function createCity({scene, camera, scale, width, depth, dead, outline, rnd, canvas, tex, addSolid, tickers, lite, segDist}) {
@@ -121,13 +174,19 @@ export function createCity({scene, camera, scale, width, depth, dead, outline, r
   const cast = streets(g, scale, width, depth, dead, rnd);
   const stone = new THREE.MeshLambertMaterial({flatShading: true, toneMapped: false});
   const box = new THREE.BoxGeometry();
-  const foliage = lite ? new THREE.IcosahedronGeometry(1) : new THREE.DodecahedronGeometry(1);
+  const foliage = crownLobe(lite);
+  const crowns = stone.clone();
+  crowns.vertexColors = true;
+  crowns.userData.wind = 'crown';
+  const blade = palmBlade(lite);
+  const leaves = new THREE.MeshLambertMaterial({flatShading: true, side: THREE.DoubleSide, toneMapped: false});
+  leaves.userData.wind = 'frond';
   const spike = new THREE.ConeGeometry(1, 1, 7);
   const column = new THREE.CylinderGeometry(1, 1, 1, 8);
   const dome = new THREE.SphereGeometry(1, 12, 5, 0, TAU, 0, Math.PI / 2);
   const dummy = new THREE.Object3D();
   const batches = new Map();
-  function instance(geo, color, x, y, z, w, h, d, ry = 0, rz = 0, mat = stone) {
+  function instance(geo, color, x, y, z, w, h, d, ry = 0, rz = 0, mat = geo === foliage ? crowns : stone) {
     if (!batches.has(geo)) batches.set(geo, {mat, parts: []});
     dummy.position.set(x, y, z);
     dummy.scale.set(w, h, d);
@@ -152,6 +211,15 @@ export function createCity({scene, camera, scale, width, depth, dead, outline, r
   function foot(x, z, w, d) {
     g.fillStyle = 'rgba(74,27,53,.14)';
     for (const p of [.15, .42, .86]) g.fillRect(x - w - p, z - d - p, 2 * (w + p), 2 * (d + p));
+  }
+  // Fill rectangles leave the shared silhouette path intact while we build it.
+  function contact(x, z, radius) {
+    const shade = g.createRadialGradient(x, z, 0, x, z, radius);
+    shade.addColorStop(0, 'rgba(41,18,45,.64)');
+    shade.addColorStop(.4, 'rgba(55,26,53,.32)');
+    shade.addColorStop(1, 'rgba(65,30,53,0)');
+    g.fillStyle = shade;
+    g.fillRect(x - radius, z - radius, radius * 2, radius * 2);
   }
   function palace(x, z, bays, levels, color, angle = 0, crowned = true, solid = true) {
     const w = bays * 3.2, h = levels * 4.3;
@@ -192,22 +260,53 @@ export function createCity({scene, camera, scale, width, depth, dead, outline, r
     instance(spike, ochre, x, y + r * 2.9, z, r * .19, r * .86, r * .19);
   }
   function palm(x, z, h) {
-    instance(column, 0x88452e, x, h / 2, z, .28, h, .28);
-    for (let i = 0; i < 9; i++) {
-      const a = i * TAU / 9, k = i % 2, w = h * (.26 - k * .06);
-      instance(foliage, [0x27724e, 0x46934a, 0x1b7664][i % 3], x + Math.cos(a) * w, h + .45 + k, z - Math.sin(a) * w, w * 1.22, .28, .78, a, k ? .44 : -.11);
+    instance(column, 0x9d5739, x, h / 2, z, .3, h, .3);
+    instance(column, 0x733e32, x, .35, z, .39, .7, .39);
+    for (let y = 1; y < h - .6; y += lite ? 1.6 : .86)
+      instance(column, 0xbb7852, x, y, z, .32, .12, .32);
+    instance(foliage, 0x697330, x, h - .19, z, .65, .82, .65);
+    const count = lite ? 9 : 12;
+    for (let i = 0; i < count; i++) {
+      const a = i * TAU / count + .37 * x;
+      const length = h * (.41 + .045 * Math.cos(i * 4));
+      const tilt = i % 2 ? .39 + .08 * Math.sin(i) : -.16;
+      const color = [0x228362, 0x60ac50, 0x1c785b, 0x3ba35a][i % 4];
+      instance(blade, color, x, h, z, length, length, length, a, tilt, leaves);
     }
+    for (let i = 0; i < 3; i++)
+      instance(foliage, 0xac632d, x + .48 * Math.cos(i * 2), h - .58, z + .48 * Math.sin(i * 2), .27, .39, .27);
     addSolid(x, z, .54, h);
+    contact(x, z, 1.65);
     cast(x, z, .28, .28, h);
-    cast(x + h * .74, z - h * .46, 1.64, 1.64, .4);
   }
   function garden(x, z, h = 5) {
-    instance(foliage, 0x176052, x, h * .5, z, 1.15, h * .55, 1.15, x);
+    // Forked trunks and overlapping, offset crown lobes break up the skyline.
+    // Phase the growth by location without consuming the seeded street RNG.
+    const phase = x * 2.31 + z * .71;
+    const radius = 1.2 + h * .17 + .24 * Math.sin(phase);
+    instance(column, 0x79513a, x, h * .3, z, .32, h * .6, .32);
+    for (let i = 0; i < 3; i++) {
+      const a = phase + i * 2.09, dx = Math.cos(a), dz = -Math.sin(a);
+      const reach = radius * (.47 + .12 * Math.cos(a * 3.5));
+      const rise = h * (.23 + .038 * i);
+      instance(column, 0x88543a, x + dx * reach * .5, h * .34 + rise * .5, z + dz * reach * .5,
+        .17, Math.hypot(reach, rise), .17, a, -Math.atan2(reach, rise));
+      instance(foliage, [0x277958, 0x459953, 0x6cae49][i], x + dx * reach, h * .39 + rise, z + dz * reach,
+        radius * .76, h * .215, radius * .62, a, .23 * Math.sin(a));
+    }
+    const bloom = Math.sin(phase * 4) > .64;
+    instance(foliage, bloom ? 0xed7755 : 0x83b844, x + .38 * Math.cos(phase), h * .82, z + .38 * Math.sin(phase),
+      radius * .73, h * .21, radius * .71, phase);
     addSolid(x, z, .89, h);
-    cast(x, z, .93, .93, h);
+    contact(x, z, 2.95);
+    cast(x, z, .32, .32, h * .45);
     for (let i = 0; i < 5; i++) {
-      const a = i * 1.3;
-      instance(foliage, i === 2 ? 0xee365e : i % 2 ? 0x76993b : 0x328456, x + Math.sin(a) * 1.05, .6, z + Math.cos(a) * 1.05, .8, .5 + rnd() * .68, 1, a);
+      const a = phase + i * 1.3, dx = Math.sin(a), dz = Math.cos(a);
+      const height = .67 + rnd() * .56;
+      instance(foliage, i % 2 ? 0x85a638 : 0x378a50, x + dx * 1.12, .54, z + dz * 1.12, .92, height, 1, a);
+      if (i % 2) continue;
+      instance(foliage, i ? 0xf04268 : 0xff7854, x + dx * 1.48, height + .35, z + dz * 1.48, .48, .4, .48, a);
+      if (!lite) instance(foliage, 0xffb285, x + dx * 1.75, height + .49, z + dz * 1.75, .18, .17, .18);
     }
   }
   // Festival flags between the gateway turrets, cut as a single mesh.
@@ -245,6 +344,10 @@ export function createCity({scene, camera, scale, width, depth, dead, outline, r
     for (let i = 0; i < 8; i++) {
       const z = 101 - i * 29;
       if (s === -1 && z < -33 && z > -90) continue;
+      if (z===14 || (s<0 && z===-15)) {
+        rnd(); // Preserve the remaining street plantings.
+        continue;
+      }
       palace(s * 59, z, 5, 1 + (i + s + 1) % 3, [peach, coral, 0xffc579][i % 3], s * Math.PI / 2, i % 2 === 0);
       palm(s * 55, z + 10, 7 + rnd() * 3);
     }
@@ -259,11 +362,18 @@ export function createCity({scene, camera, scale, width, depth, dead, outline, r
     palace(s * 22, -4, 2, 2, peach);
     for (const z of [-15, -34]) garden(s * 22, z);
     // The northern fort rises behind the signal tower.
-    palace(s * 24, -120, 5, 3, coral);
-    palace(s * 41, -114, 4, 2, peach);
+    if (s<0){
+      palace(s * 24, -120, 5, 3, coral);
+      palace(s * 41, -114, 4, 2, peach);
+    }
     palm(s * 15, -103, 11);
     garden(s * 7, -114, 8);
   }
+  const kit={scene,block,instance,foliage,column,dome,spike,box,wallFor,facade,cast,foot,addSolid,lite,chhatri,canvas,tex,tickers};
+  hawa(kit);
+  jantar(kit);
+  amer(kit);
+  jal({...kit,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches});
   palace(48, -83, 5, 2, peach, Math.PI / 2);
   palace(18, -49, 3, 2, coral, Math.PI / 2);
   for (const [x, z] of [[25, -38], [38, -52], [41, -72], [22, -88], [10, -76], [-10, -36], [-9, -75]]) palm(x, z, 8);
@@ -271,10 +381,24 @@ export function createCity({scene, camera, scale, width, depth, dead, outline, r
   const edge = outline(width, depth, 26, 214);
   edge.forEach(([x, z], i) => {
     const [u, v] = edge[(i + 1) % edge.length];
+    if (x>60 && z>-5 && z<33) return; // Waterfront steps replace the parapet.
     const a = Math.atan2(x - u, z - v);
     block(coral, (x + u) / 2, .56, (z + v) / 2, .6, 1.12, 3.57, a);
     block(cream, (x + u) / 2, 1.14, (z + v) / 2, .76, .18, 3.6, a);
     if (!(i % 3)) block(terracotta, x, .78, z, .96, 1.56, .96);
+  });
+  // Stagger a grove beyond the retaining wall. No new obstacles on the drive.
+  const grove = outline(width + 10, depth + 10, 31, 72);
+  grove.forEach(([x, z], i) => {
+    if (x>60 && z>-10 && z<38) return;
+    const h = 5.5 + Math.sin(i * 2.4) * 1.9 + Math.cos(i * .73) * .86;
+    instance(foliage, i % 2 ? 0x378859 : 0x739a48, x, .38, z, 6.4, h * .58, 5.8, i);
+    if (i % 3 === 1) return;
+    instance(column, 0x804738, x, h / 2, z, .54, h, .54);
+    instance(foliage, 0x257b5d, x, h, z, 4.95, 3.45, 4.6, i);
+    const dx = Math.cos(i * 1.33), dz = Math.sin(i * 1.33);
+    instance(foliage, i % 5 ? 0x6aa846 : 0xe66c59, x + 2.1 * dx, h + 2.18, z + 2.1 * dz, 3.5, 2.87, 3.2, i);
+    if (!lite) instance(foliage, 0x459858, x - 3 * dx, h + .45, z - 3 * dz, 3.4, 2.6, 2.88, i);
   });
   // The construction site. A derrick turns above an unfinished concrete skeleton.
   for (const x of [-57, -51]) for (const z of [-51, -68, -80]) {
@@ -365,9 +489,11 @@ export function createCity({scene, camera, scale, width, depth, dead, outline, r
   g.fillStyle = 'rgba(51,23,75,.29)';
   g.fill();
   const road = new THREE.Mesh(new THREE.PlaneGeometry(width, depth).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({map: tex(plan)}));
+  road.userData.keepSurface = true;
   scene.add(road);
   const surround = new THREE.Mesh(new THREE.PlaneGeometry(750, 750).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({color: 0xf1b37b}));
   surround.position.y = -.05;
+  surround.userData.keepSurface = true;
   scene.add(surround);
 
   // Aravalli silhouettes beyond the city wall.

@@ -9,10 +9,14 @@ const errors = [];
 const snap = (page, label) => page.screenshot({path:out+'/'+label+'.jpg',quality:88});
 const playing = page => page.waitForFunction(() => window.RG?.worldApi?.running && document.querySelector('#checkpoint').textContent);
 const position = page => page.evaluate(() => RG.worldApi.pos);
-const setup = async (browser, width, height, options = {}) => {
+const setup = async (browser, width, height, options = {}, noWebGL = false) => {
   const page = await browser.newPage({viewport:{width,height}, ...options});
   page.setDefaultTimeout(25000);
   page.on('pageerror', e => {errors.push(String(e)); console.error(e);});
+  page.on('console', m=>{
+    if (noWebGL && m.text().includes('Error creating WebGL context')) return;
+    if (m.type()==='error' && /WebGL|GL_INVALID|SHADER_ERROR/i.test(m.text())) errors.push(m.text().slice(0,300));
+  });
   page.on('response', r => {if(r.status() >= 400) errors.push(r.url());});
   return page;
 };
@@ -52,6 +56,7 @@ async function recruiter(browser){
   await snap(p,'home');
   for(const link of ['.read','a[href="#about"]','a[href="#experience"]','a[href="#projects"]','.talk']){
     await followSection(p,link);
+    await p.waitForTimeout(850);
     await snap(p,p.url().split('#')[1]);
   }
   assert.equal(await p.locator('.p-listings a[target]').count(),8);
@@ -127,10 +132,9 @@ async function missions(browser){
   await snap(p,'start');
   await p.click('#guide');
   const metric = await p.evaluate(async () => {
-    const {renderer}=RG.worldApi.debug;
-    const start=performance.now(), base=renderer.info.render.frame;
+    const start=performance.now(), base=RG.worldApi.debug.frames;
     await new Promise(resolve=>setTimeout(resolve,6000));
-    return {fps:Math.round(1000*(renderer.info.render.frame-base)/(performance.now()-start)), quality:RG.worldApi.quality};
+    return {fps:Math.round(1000*(RG.worldApi.debug.frames-base)/(performance.now()-start)), quality:RG.worldApi.quality};
   });
   console.log('First six seconds',metric);
   await p.waitForFunction(()=>document.querySelector('#checkpoint').textContent.includes('1/3'));
@@ -193,7 +197,7 @@ async function missions(browser){
 async function run(){
   const browser=await chromium.launch({channel:process.env.CHANNEL||'chrome',args:['--enable-unsafe-swiftshader']});
   try {
-    for(const scenario of [recruiter,sky,missions,driving,mobile,phone,fallback]){
+    for(const scenario of [recruiter,sky,missions,driving,mobile,phone,landmarks,fallback]){
       if (!process.argv[2] || process.argv.slice(2).includes(scenario.name)) await scenario(browser);
     }
     assert.deepEqual(errors,[]);
@@ -212,6 +216,10 @@ async function driving(browser){
   assert(await p.evaluate(()=>!SFX.muted));
   await keys.press('g');
   await p.waitForSelector('#wdGarage');
+  await p.click('#wdMusic');
+  assert(await p.evaluate(()=>!SFX.music && !SFX.muted));
+  await p.click('#wdMusic');
+  assert(await p.evaluate(()=>SFX.music && !SFX.muted));
   assert.equal(await p.locator('#gRide button:enabled').count(),2);
   await p.locator('#gRide button:enabled').nth(1).click();
   await p.locator('#gPaint button').nth(1).click();
@@ -223,8 +231,18 @@ async function driving(browser){
   await keys.down('w');
   await waitFor(()=>RG.worldApi.pos.vf>16);
   await keys.up('w');
+  await p.evaluate(()=>{
+    window.reverseFrames=[];
+    requestAnimationFrame(function sample(){
+      const {camera}=RG.worldApi.debug, {x,z}=RG.worldApi.pos;
+      reverseFrames.push([Math.hypot(camera.position.x-x,camera.position.z-z),camera.rotation.x]);
+      if(reverseFrames.length<300 && RG.worldApi.pos.vf>=-2) requestAnimationFrame(sample);
+    });
+  });
   await keys.down('s');
-  await waitFor(()=>RG.worldApi.pos.vf< -1);
+  await waitFor(()=>RG.worldApi.pos.vf< -3);
+  assert(await p.evaluate(()=>reverseFrames.length>1 && reverseFrames.every(([distance,pitch],i)=>
+    distance>12 && (!i || Math.abs(pitch-reverseFrames[i-1][1])<.1))), 'stable rear camera while braking and reversing');
   await keys.up('s');
   await keys.press('r');
   await keys.down('w');
@@ -281,11 +299,19 @@ async function mobile(browser){
   await p.waitForFunction(()=>RG.worldApi.pos.y>0.5);
   await p.tap('#wdMenu');
   await p.tap('#wdMapBtn');
+  assert.equal(await p.locator('#destinations button').count(),12);
+  await p.locator('#destinations button').last().scrollIntoViewIfNeeded();
+  await p.locator('#destinations button').first().scrollIntoViewIfNeeded();
   await snap(p,'mobile-map');
   await p.tap('[data-wdclose]');
   await p.setViewportSize({width:844,height:390});
   await p.waitForTimeout(500);
   await snap(p,'landscape');
+  await p.tap('#wdMenu');
+  await p.tap('#wdGarageBtn');
+  await p.waitForFunction(()=>RG.worldApi.debug.camera.fov===44);
+  await snap(p,'garage-landscape');
+  await p.tap('[data-gclose]');
   await p.setViewportSize({width:390,height:844});
   await p.waitForTimeout(500);
   await p.tap('.identity');
@@ -323,7 +349,7 @@ async function phone(browser){
   console.log('Phone apps, store, history and case links passed');
 }
 async function fallback(browser){
-  const p=await setup(browser,390,844);
+  const p=await setup(browser,390,844,{},true);
   await p.addInitScript(()=>{
     const original=HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext=function(type,...args){
@@ -337,4 +363,36 @@ async function fallback(browser){
   await snap(p,'fallback');
   await p.close();
   console.log('WebGL fallback passed');
+}
+
+async function landmarks(browser){
+  const p=await setup(browser,1280,800);
+  await p.goto(url+'#world');
+  await playing(p);
+  await p.keyboard.press('m');
+  await p.click('[aria-controls="landmarks"]');
+  assert.equal(await p.locator('#landmarks button').count(),4);
+  await snap(p,'landmarks');
+  await p.click('#landmarks [data-id=hawa]');
+  for(const name of ['Hawa Mahal','Jantar Mantar','Amber Fort','Jal Mahal']){
+    await p.waitForFunction(name=>!RG.worldApi.pos.target && !document.querySelector('#wdCard').hidden &&
+      document.querySelector('#wdCardT').textContent===name,name);
+    const id=name.split(' ')[0];
+    await p.waitForTimeout(1550);
+    await snap(p,'tour-'+id);
+    await p.setViewportSize({width:390,height:844});
+    await p.waitForTimeout(420);
+    await snap(p,'tour-mobile'+id);
+    await p.setViewportSize({width:1280,height:800});
+    if(id!=='Jal') await p.click('#wdCard [data-primary]');
+  }
+  await p.reload();
+  await playing(p);
+  await p.keyboard.press('m');
+  await p.click('[aria-controls="landmarks"]');
+  assert.match(await p.textContent('#mapCount'),/4 \/ 4/);
+  await p.click('[aria-controls="destinations"]');
+  assert.match(await p.textContent('#mapCount'),/\/ 12/);
+  await p.close();
+  console.log('Four Jaipur landmarks, scenic tour, separate progress and persistence passed');
 }

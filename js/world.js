@@ -1,4 +1,8 @@
-/* Jaipur drive. Each destination opens the same projects as the portfolio. */
+import {treeShadows} from './wind.js';
+import {createFinish} from './finish.js';
+import {signalTower, observatory} from './landmarks.js';
+import {streetAtlas, sights, sightById} from './atlas.js';
+import {sceneryCutaway, garageView} from './view.js';
 import {createMissions} from './missions.js';
 import {drive, autopilot, createNavigator} from './drive.js';
 import {createCity, ramps} from './city.js';
@@ -10,7 +14,7 @@ const BW = 128, BH = 264, BR = 26, CAR_R = 1.7;
 const INK = 0xffd4ae, GREEN = 0x3DDC97, AMBER = 0xF0954D;
 const DEAD = {x: -32, z: -66, r: 24};
 const SPAWN = {x: 0, z: 120};
-const TOWER_TOP = new THREE.Vector3(0, 28, -100);
+const TOWER_TOP = new THREE.Vector3(0, 21.7, -100);
 
 const PLACES = [
   {id: 'tower', x: 0,   z: -100, r: 13, name: 'Signal'},
@@ -142,7 +146,7 @@ export async function createWorld(renderer, RG){
   }
 
   const addSolid = (x, z, r, h = 50) => solids.push({x, z, r, h});
-  const {plan: bc, nearRoad} = createCity({
+  const {nearRoad} = createCity({
     scene, camera, scale: S, width: BW, depth: BH, dead: DEAD,
     outline, rnd: mulberry(19), canvas, tex, addSolid, tickers, lite, segDist
   });
@@ -232,13 +236,11 @@ export async function createWorld(renderer, RG){
   {
     const g = new THREE.Group(); g.position.set(0, 0, -100);
     g.add(chip(9, 9, 2, label('Signal', 'RF · the way out', ICON.tower)));
-    const lat = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 3.4, 20, 4, 6, true), new THREE.MeshBasicMaterial({color: 0xb63d2d, wireframe: true, toneMapped: false}));
-    lat.position.y = 12.25; lat.rotation.y = Math.PI / 4; g.add(lat);
-    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 6, 16), MAT.cream); mast.position.y = 25; g.add(mast);
+    signalTower(g);
     tipMat = new THREE.MeshBasicMaterial({color: GREEN, toneMapped: false});
-    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.45, 24, 16), tipMat); tip.position.y = 28.2; g.add(tip);
-    tipGlow = sprite(GREEN, 7, 0.9); tipGlow.position.y = 28.2; g.add(tipGlow);
-    const waves = [0, 1, 2].map(() => { const l = ring(1, GREEN, 0); l.position.y = 26; g.add(l); return l; });
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.45, 24, 16), tipMat); tip.position.y = 21.7; g.add(tip);
+    tipGlow = sprite(GREEN, 7, 0.9); tipGlow.position.y = 21.7; g.add(tipGlow);
+    const waves = [0, 1, 2].map(() => { const l = ring(1, GREEN, 0); l.position.y = 20; g.add(l); return l; });
     scene.add(g); addSolid(0, -100, 4.8, 30);
     const isl = new THREE.Mesh(new RoundedBoxGeometry(30, 0.7, 6.4, 2, 0.32), MAT.glass); isl.position.set(0, 0.35, -122.5); scene.add(isl);
     const cam = sprite(0x2A6B55, 2.2, 0.9); cam.position.set(9, 0.9, -122.5); scene.add(cam);
@@ -327,15 +329,11 @@ export async function createWorld(renderer, RG){
   {
     const g = new THREE.Group(); g.position.set(32, 0, -66);
     g.add(chip(9, 9, 2, label('Sentinel', 'API watch · Gemini', ICON.se)));
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 6, 28), MAT.cream); post.position.y = 5.2; g.add(post);
-    const head = new THREE.Group(); head.position.y = 8.3; g.add(head);
-    const dish = new THREE.Mesh(new THREE.SphereGeometry(3.2, 28, 9, 0, Math.PI * 2, 0, 0.95), std(0xEDEAE2, 0.4, 0.2, {side: THREE.DoubleSide}));
-    dish.rotation.x = Math.PI * 0.68; head.add(dish);
-    const feed = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 3, 12), MAT.cream); feed.rotation.x = Math.PI * 0.18; feed.position.set(0, 0.6, -1.2); head.add(feed);
-    const fg = sprite(GREEN, 2.6, 0.9); fg.position.set(0, 1.9, -2.2); head.add(fg);
+    g.userData.observatory = true;
+    const track = observatory(g,sprite);
     const pings = [0, 1].map(() => { const l = ring(1, GREEN, 0); l.position.y = 0.15; g.add(l); return l; });
     scene.add(g); addSolid(32, -66, 5.6, 2.25); addSolid(32, -66, 0.9, 12);
-    tickers.push((dt, T) => { head.rotation.y = T * 0.9; pings.forEach((l, i) => { const k = (T * 0.4 + i * 0.5) % 1, s = 4 + k * 14; l.scale.set(s, 1, s); l.material.opacity = (1 - k) * 0.7; }); });
+    tickers.push((dt, T) => { track(reduced ? 0 : T); pings.forEach((l, i) => { const k = (T * 0.4 + i * 0.5) % 1, s = 4 + k * 14; l.scale.set(s, 1, s); l.material.opacity = (1 - k) * 0.7; }); });
     floorText('Sentinel', 'APIs watched. Tests drafted.', 32, -54, 20);
   }
 
@@ -574,7 +572,11 @@ export async function createWorld(renderer, RG){
   const landmarks = scene.children.slice(firstLandmark).filter(obj => !records.some(r => r.g === obj));
   tickers.push(() => {
     const limit = scene.fog.far + 8;
-    for (const obj of landmarks) obj.visible = camera.position.distanceToSquared(obj.position) < limit * limit;
+    for (const obj of landmarks){
+      // The portrait fort shot crosses the dish directly behind the viewpoint.
+      const obstructs = obj.userData.observatory && vista?.id==='amer' && portrait && !garageOpen;
+      obj.visible = !obstructs && camera.position.distanceToSquared(obj.position) < limit * limit;
+    }
   });
 
   /* Knock over the stack on the approach bridge. */
@@ -621,6 +623,8 @@ export async function createWorld(renderer, RG){
   } catch {}
   addEventListener('pagehide', savePosition);
 
+  const clearSight = sceneryCutaway(scene);
+  const updateTrees = treeShadows(renderer,scene,sun,lite,reduced);
   const carRoot = new THREE.Group(), body = new THREE.Group();
   carRoot.add(body);
   const RIDES = [
@@ -637,7 +641,7 @@ export async function createWorld(renderer, RG){
   const [pc, px] = canvas(128, 48); px.fillStyle = '#0A0B0E'; px.fillRect(0, 0, 128, 48); px.fillStyle = '#F0954D'; px.font = '700 30px "Menlo", monospace'; px.textAlign = 'center'; px.fillText('RG 01', 64, 34);
   const plateMat = new THREE.MeshBasicMaterial({map: tex(pc), toneMapped: false});
   let antMat = new THREE.MeshBasicMaterial({color: GREEN, toneMapped: false}), antGlow = null, hoverGlow = null, wheelR = 0.55;
-  const wheels = [];
+  const wheels = [], tailLights = [];
   let rideVer = 0, builtRide;
   const luggage = std(0xAE4926, 0.8, 0), bedroll = std(0x1A7570, 0.85, 0);
   const strap = std(0x543025, 0.7, 0), tyreTread = std(0x282129, 0.9, 0);
@@ -648,6 +652,10 @@ export async function createWorld(renderer, RG){
     [-sx, sx].forEach(x => {
       bxm(0.5, 0.22, 0.1, lampM, x, y, zf);
       const lg = sprite(0xFFE6C0, 1.8, 0.8); lg.position.set(x, y, zf - 0.14); body.add(lg);
+      const light = sprite(0xff3722,1.55,.16);
+      light.position.set(x,style.ride === 'rover' ? 1.32 : y,zb+.16);
+      body.add(light);
+      tailLights.push(light);
       if (style.ride !== 'rover') bxm(0.45, 0.18, 0.1, tailM, x, y, zb);
     });
   }
@@ -696,7 +704,7 @@ export async function createWorld(renderer, RG){
     body.traverse(dispose); body.clear();
     wheels.forEach(w => { w.pivot.traverse(dispose); carRoot.remove(w.pivot); });
     owned.forEach(g => g.dispose());
-    wheels.length = 0;
+    wheels.length = tailLights.length = 0;
     hoverGlow = null; body.position.y = 0;
     let wpos = [];
     if (style.ride === 'racer'){
@@ -704,6 +712,11 @@ export async function createWorld(renderer, RG){
       rb(0.34, 0.64, 4.62, 0.1, trimMat, -0.42, 0.8, 0); rb(0.34, 0.64, 4.62, 0.1, trimMat, 0.42, 0.8, 0);
       rb(1.7, 0.5, 1.6, 0.24, MAT.glass, 0, 1.3, 0.4);
       bxm(2.6, 0.1, 0.6, MAT.dark, 0, 1.6, 2.05); bxm(0.12, 0.45, 0.12, MAT.dark, -0.8, 1.35, 2.05); bxm(0.12, 0.45, 0.12, MAT.dark, 0.8, 1.35, 2.05);
+      bxm(2.62,.1,.48,MAT.dark,0,.49,-2.12);
+      for (const sign of [-1,1]){
+        bxm(.08,.32,.7,trimMat,sign*1.29,1.63,2.05);
+        rb(.36,.22,.24,.05,MAT.dark,sign*.82,.5,2.23);
+      }
       lamps(0.85, -2.31, 2.31, 0.8); antenna(-0.95, 1.1, 1.7, 0.9); plate(0.62, 2.31);
       wheelR = 0.5; wpos = [[-1.3, -1.5, 1], [1.3, -1.5, 1], [-1.35, 1.5, 0], [1.35, 1.5, 0]];
     } else if (style.ride === 'truck'){
@@ -713,6 +726,13 @@ export async function createWorld(renderer, RG){
       bxm(2.82, 0.16, 4.82, trimMat, 0, 1.2, 0);
       [-1.32, 1.32].forEach(x => bxm(0.14, 0.5, 2.6, MAT.dark, x, 2.1, 1.0));
       bxm(1.6, 0.18, 0.3, lampM, 0, 3.24, -1.6);
+      rb(2.68,.49,.13,.055,shellMat,0,2.08,2.32);
+      bxm(2.82,.09,.2,trimMat,0,2.35,2.32);
+      bxm(2.13,.54,.1,cabGlass,0,2.66,-.39);
+      for(const sign of [-1,1]){
+        bxm(.1,.64,1.22,cabGlass,sign*1.28,2.65,-1.31);
+        bxm(.17,.1,2.65,trimMat,sign*1.32,2.36,1);
+      }
       lamps(1.55, -2.42, 2.42, 0.95); antenna(-1.1, 3.15, -0.6, 1.5); plate(1.15, 2.42);
       wheelR = 0.8; wpos = [[-1.55, -1.6, 1], [1.55, -1.6, 1], [-1.55, 1.6, 0], [1.55, 1.6, 0]];
     } else if (style.ride === 'hover'){
@@ -721,6 +741,10 @@ export async function createWorld(renderer, RG){
       const can = new THREE.Mesh(new THREE.SphereGeometry(1.05, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), MAT.glass); can.scale.set(1, 0.8, 1.4); can.position.set(0, 2.05, 0.3); body.add(can);
       [-1.25, 1.25].forEach(x => bxm(0.12, 0.6, 1.2, MAT.dark, x, 2.2, 1.6));
       hoverGlow = sprite((TCOLS[style.tcol] || TCOLS[0])[1], 6, 0.75); hoverGlow.position.set(0, 0.4, 0); body.add(hoverGlow);
+      for (const sign of [-1,1]){
+        rb(.44,.35,2.46,.13,MAT.dark,sign*1.28,1.42,.18);
+        rb(.28,.12,2.38,.06,antMat,sign*1.39,1.45,.28);
+      }
       lamps(1.72, -2.12, 2.12, 0.8); antenna(-0.9, 2.05, 1.5, 1.0); plate(1.5, 2.12);
       wheelR = 0.55; wpos = [];
     } else {
@@ -740,6 +764,14 @@ export async function createWorld(renderer, RG){
         for (const z of [0.12,1.21]) bxm(0.07, 0.085, 0.29, MAT.dark, sign*1.32, 1.59, z);
         bxm(0.09, 0.61, 1.7, strap, sign<0 ? -0.61 : -0.11, 3.23, 0.47);
         bxm(0.1, 0.23, 2.26, MAT.dark, sign, 2.84, 0.55);
+      }
+      // Recessed slots, bumper guards and a pair of roof rails.
+      rb(1.48,.57,.13,.06,MAT.dark,0,1.4,-2.14);
+      for (let i=-3;i<=3;i++) bxm(.078,.46,.07,shellMat,i*.18,1.4,-2.22);
+      for(const sign of [-1,1]){
+        rb(.19,.52,.23,.06,tyreTread,sign*.78,.85,-2.19);
+        bxm(.1,.13,2.42,MAT.dark,sign*1.05,3.15,.55);
+        for(const z of [-.57,1.67]) bxm(.1,.27,.1,MAT.dark,sign*1.05,3.02,z);
       }
       bxm(2.18, 0.15, 2.34, MAT.dark, 0, 2.93, 0.55);
       rb(1.08, 0.6, 1.65, 0.13, luggage, -0.38, 3.23, 0.47);
@@ -765,6 +797,7 @@ export async function createWorld(renderer, RG){
       if (style.ride === 'rover' || style.ride === 'truck') treads(w, wheelR, tw);
       carRoot.add(pivot); wheels.push({pivot, w, front});
     });
+    carRoot.traverse(obj=>{ if(obj.isMesh && !obj.material.transparent) obj.receiveShadow=true; });
     rideVer++;
   }
   const carShadow = shadow(5, 7);
@@ -928,7 +961,7 @@ export async function createWorld(renderer, RG){
   const card = $('wdCard'), cardIc = $('wdCardIc'), cardT = $('wdCardT'), cardS = $('wdCardS'), cardA = $('wdCardA');
   const toastEl = $('wdToast'), mapUI = $('wdMapUI'), mapCv = $('wdMapCv'), mapBoard = $('wdBoard'), mini = $('wdMiniCv');
   document.documentElement.classList.toggle('coarse', coarse);
-  const [thumb, tx] = canvas(256, 528); tx.drawImage(bc, 0, 0, 256, 528);
+  const thumb = streetAtlas(BW,BH,DEAD);
   const ICONSVG = (ic) => ic.img ? `<img src="${ic.img.src}" alt="">` : ic.fold
     ? '<span class="wd-fold"><i style="background:#5B4BDB"></i><i style="background:#EEEDEA"></i><i style="background:#FFB000"></i><i style="background:#FF4A2E"></i><i style="background:#5CE1E6"></i></span>'
     : `<svg viewBox="0 0 24 24" fill="none" stroke="${ic.stroke || '#fff'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ic.path}"/></svg>`;
@@ -984,6 +1017,16 @@ export async function createWorld(renderer, RG){
     if (!id){ card.hidden = true; return; }
     let ic = ICON[id] || ICON.ways, t = '', s = '', acts = [];
     const app = APPS[id];
+    const sight = sightById[id];
+    card.classList.toggle('scenic', !!sight);
+    if (sight){
+      t = sight.name; s = sight.note;
+      ic = {tint:'#a74624',path:'M3 21h18M5 21V10h14v11M3 10h18L12 3zM10 21v-6a2 2 0 0 1 4 0v6'};
+      acts.push(act('Next sight',{primary:true,fn:()=>{
+        mission.cancelGuide();
+        goTo(sights[(sights.indexOf(sight)+1)%sights.length].id);
+      }}));
+    }
     if (app){ t = app.name; s = app.title; acts.push(act('View project', {primary:true, href:'#' + window.RGContent.slugs[id]}), act('Phone', {fn: () => RG.openApp(id)})); }
     if (id === 'fa') s = state.sent >= 3 ? 'Inspections that survive the basement.' : `No signal down here. Grab the inspections. ${3 - state.sent - state.queue} left.`;
     if (id === 'tower'){ t = 'Signal.'; s = state.queue ? 'Your queue is sending now.' : state.sent ? 'Everything you carried out arrived. Nothing lost.' : 'Anything queued in the basement sends itself once you are back in range.'; }
@@ -1012,7 +1055,7 @@ export async function createWorld(renderer, RG){
   function setHud(k, v, fn){ if (hudCache[k] !== v){ hudCache[k] = v; fn(v); } }
   function hud(){
     let tx, mode;
-    const place = state.place ? PL[state.place].name.toUpperCase() : 'JAIPUR';
+    const place = nearbySight ? nearbySight.name.toUpperCase() : state.place ? PL[state.place].name.toUpperCase() : 'JAIPUR';
     if (state.syncing > 0){ tx = `SYNCING ${state.syncN} → 0`; mode = 'sync'; }
     else if (state.queue){ tx = `${state.queue} QUEUED · NO SIGNAL`; mode = 'wait'; }
     else { tx = place + ' · ' + (state.bars === 0 ? 'NO SIGNAL' : state.sent ? 'SYNCED' : state.bars >= 3 ? '5G' : 'LTE'); mode = state.bars ? 'ok' : 'wait'; }
@@ -1026,48 +1069,109 @@ export async function createWorld(renderer, RG){
 
   /* minimap and map */
   const mx = mini ? mini.getContext('2d') : null, mapX = mapCv.getContext('2d');
-  mapCv.width = 256; mapCv.height = 528;
+  mapCv.width = thumb.width; mapCv.height = thumb.height;
   function drawMap(x, w, h, big){
     x.drawImage(thumb, 0, 0, w, h);
-    x.fillStyle = 'rgba(2,8,6,.35)'; x.fillRect(0, 0, w, h);
-    const sx = w / BW, sz = h / BH;
-    if (!big) PLACES.forEach(p => { x.fillStyle = found.has(p.id) ? '#3DDC97' : 'rgba(243,241,235,.55)'; x.beginPath(); x.arc((p.x + BW / 2) * sx, (p.z + BH / 2) * sz, big ? 5 : 2.4, 0, 7); x.fill(); });
+    x.save();
+    x.scale(w/BW,h/BH);
+    x.translate(BW/2,BH/2);
+    if (!big) for (const p of PLACES){
+      x.fillStyle = found.has(p.id) ? '#54e0ae' : '#fff4df';
+      x.beginPath(); x.arc(p.x,p.z,2.4,0,7); x.fill();
+    }
+    if (!big){
+      x.fillStyle='#ffbd59';
+      for (const p of sights) x.fillRect(p.x-3,p.z-3,6,6);
+    }
+    if (target && waypoints.length){
+      x.strokeStyle='#4be6d5';x.lineWidth=2;
+      x.beginPath();x.moveTo(car.x,car.z);
+      for(const p of waypoints) x.lineTo(p.x,p.z);
+      x.stroke();
+    }
     if (mission.target){
       const [gx,gz] = mission.target;
-      x.strokeStyle = '#ffdf53'; x.lineWidth = 2;
-      x.beginPath(); x.arc((gx + BW/2)*sx,(gz + BH/2)*sz,big?10:5,0,7); x.stroke();
+      x.strokeStyle = '#ffdc50'; x.lineWidth = 1.5;
+      x.beginPath(); x.arc(gx,gz,big?9:5,0,7); x.stroke();
     }
-    const cx = (car.x + BW / 2) * sx, cz = (car.z + BH / 2) * sz;
-    x.save(); x.translate(cx, cz); x.rotate(-car.a);
-    x.fillStyle = '#F0954D'; x.beginPath(); x.moveTo(0, -(big ? 9 : 5)); x.lineTo(big ? 6 : 3.5, big ? 6 : 3.5); x.lineTo(-(big ? 6 : 3.5), big ? 6 : 3.5); x.closePath(); x.fill();
-    x.restore();
+    if (big){
+      // Keep the marker visible above stops without blocking clicks.
+      const marker = $('mapCar');
+      marker.style.left = (50+100*car.x/BW)+'%';
+      marker.style.top = (50+100*car.z/BH)+'%';
+      marker.style.transform = 'translate(-50%,-50%) rotate('+(-car.a)+'rad)';
+      x.restore();
+      return;
+    }
+    x.translate(car.x,car.z); x.rotate(-car.a);
+    x.fillStyle = '#ff923c'; x.strokeStyle='#fff5cf'; x.lineWidth=1;
+    x.beginPath(); x.moveTo(0,-6); x.lineTo(4.7,5); x.lineTo(0,3); x.lineTo(-4.7,5); x.closePath();
+    x.fill(); x.stroke(); x.restore();
   }
-  PLACES.forEach(p => {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'wd-pin';
-    b.style.left = ((p.x + BW / 2) / BW * 100) + '%'; b.style.top = ((p.z + BH / 2) / BH * 100) + '%';
-    b.innerHTML = '<i></i>'; b.appendChild(document.createTextNode(p.name)); b.dataset.id = p.id;
-    b.addEventListener('click', () => { closeMap(); mission.cancelGuide(); goTo(p.id); });
-    mapBoard.appendChild(b);
+  const visitedSights = new Set();
+  try {
+    for (const id of JSON.parse(localStorage.getItem('rg-sights')||'[]')) if (sightById[id]) visitedSights.add(id);
+  } catch {}
+  let nearbySight = null, vista = null;
+  function mapList(landmarks){
+    mapBoard.classList.toggle('show-sights',landmarks);
+    $('destinations').hidden = landmarks;
+    $('landmarks').hidden = !landmarks;
+    for (const b of mapUI.querySelectorAll('.atlas-switch button')){
+      b.setAttribute('aria-pressed',String(!$(b.getAttribute('aria-controls')).hidden));
+    }
+    const count = landmarks ? [visitedSights.size,sights.length] : [found.size,PLACES.length];
+    $('mapCount').textContent = count.join(' / ')+' visited';
+    $('mapHint').textContent = landmarks ? 'Choose a landmark for a scenic drive.' : 'Choose a stop to auto-drive there.';
+  }
+  for(const b of mapUI.querySelectorAll('.atlas-switch button')){
+    b.onclick=()=>mapList(b.getAttribute('aria-controls')==='landmarks');
+  }
+  [...PLACES,...sights].forEach((p,i) => {
+    const scenic = !!sightById[p.id];
+    const label = scenic ? String.fromCharCode(65+i-PLACES.length) : i+1;
+    const pin = document.createElement('button');
+    pin.type='button'; pin.className='wd-pin'; pin.dataset.id=p.id;
+    pin.style.left = ((p.x + BW / 2) / BW * 100) + '%';
+    pin.style.top = ((p.z + BH / 2) / BH * 100) + '%';
+    pin.textContent=label; pin.title=p.name; pin.classList.toggle('sight',scenic);
+    const item=document.createElement('button');
+    item.type='button'; item.dataset.id=p.id;
+    const badge=document.createElement('b'); badge.textContent=label;
+    item.append(badge,p.name);
+    const select=() => { closeMap(); mission.cancelGuide(); goTo(p.id); };
+    pin.onclick=item.onclick=select;
+    for(const button of [item,pin]){
+      const other=button===item?pin:item;
+      button.onpointerenter=button.onfocus=()=>other.classList.add('highlight');
+      button.onpointerleave=button.onblur=()=>other.classList.remove('highlight');
+    }
+    mapBoard.append(pin); $(scenic?'landmarks':'destinations').append(item);
   });
   let mapOpen = false;
   function openMap(){
     mapOpen = true; menu(false); mapUI.hidden = false;
     $('replayMissions').hidden = !mission.finished;
-    $('mapHint').hidden = mission.finished;
-    mapBoard.querySelectorAll('.wd-pin').forEach(b => {
-      const visited = found.has(b.dataset.id);
-      b.classList.toggle('got', visited);
-      b.setAttribute('aria-label', b.textContent + (visited ? ', visited' : ', unvisited'));
-    });
-    drawMap(mapX, 256, 528, true);
-    mapBoard.querySelector('.wd-pin')?.focus();
+    mapList(!!nearbySight || !!sightById[target?.id]);
+    for(const b of mapUI.querySelectorAll('[data-id]')){
+      const place = PL[b.dataset.id] || sightById[b.dataset.id];
+      const visited = (sightById[place.id] ? visitedSights : found).has(place.id);
+      b.classList.toggle('got',visited);
+      b.classList.remove('highlight');
+      b.setAttribute('aria-label', place.name + (visited ? ', visited' : ', unvisited'));
+    }
+    drawMap(mapX, mapCv.width, mapCv.height, true);
+    mapUI.querySelector('[data-wdclose]').focus({preventScroll:true});
   }
   $('replayMissions').onclick = () => {
     closeMap(); respawn(); mission.replay();
     RG.setSignal(false);
     $('guide').focus();
   };
-  function closeMap(){ mapOpen = false; mapUI.hidden = true; }
+  function closeMap(){
+    if (mapOpen) wd.focus({preventScroll:true});
+    mapOpen = false; mapUI.hidden = true;
+  }
   $('wdMapBtn').addEventListener('click', e => { e.currentTarget.blur(); openMap(); });
   if (mini) $('wdMini').addEventListener('click', e => { e.currentTarget.blur(); openMap(); });
   mapUI.addEventListener('click', e => { if (e.target === mapUI || e.target.closest('[data-wdclose]')) closeMap(); });
@@ -1123,6 +1227,7 @@ export async function createWorld(renderer, RG){
   const plan = createNavigator(BW, BH, sdBoard, solids, CAR_R);
   let waypoints = [];
   function setTarget(x, z, id){
+    vista = null;
     const d = sdBoard(x, z);
     if (d > -3){ const [nx, nz] = gradBoard(x, z); x -= nx * (d + 3); z -= nz * (d + 3); }
     waypoints = plan(car, {x, z});
@@ -1138,7 +1243,12 @@ export async function createWorld(renderer, RG){
       ci:[-32,-15], hr:[32,-29], ways:[0,4], cr:[-32,48],
       store:[0,54], rp:[32,47], nr:[-32,77], mail:[32,89]
     };
-    if (PL[id]) setTarget(...approaches[id], id);
+    const sight = sightById[id];
+    if (sight){
+      overview=false; refreshCamera();
+      setTarget(sight.x,sight.z,id);
+      toast('Driving to '+sight.name,1900,true);
+    } else if (PL[id]) setTarget(...approaches[id], id);
   }
   /* the stick */
   const joyEl = $('wdJoy'), knob = joyEl.querySelector('i');
@@ -1182,7 +1292,7 @@ export async function createWorld(renderer, RG){
   }
   function relocate(x, z, a){
     Object.assign(car, {x,z,a,vx:0,vz:0,vf:0,y:0,vy:0,acc:0,turn:0,floor:0,slip:0});
-    prevX = x; prevZ = z; target = null; marker.visible = false;
+    prevX = x; prevZ = z; vista = null; target = null; marker.visible = false;
     sus.y = sus.v = shake = 0; camYaw = a; cameraCut = true;
     ribPts.length = 0; savePosition();
   }
@@ -1224,8 +1334,13 @@ export async function createWorld(renderer, RG){
         thr = joy.z > 0.32 ? -joy.z : joy.m;
       }
     }
+    if (thr || st || boost || drift || car.vy) vista = null;
     if (target){
-      if (!autopilot(car, waypoints, dt)){ target = null; marker.visible = false; }
+      if (!autopilot(car, waypoints, dt)){
+        vista = sightById[target.id] || null;
+        if (vista && reduced) cameraCut = true;
+        target = null; marker.visible = false;
+      }
     } else drive(car, style.ride, thr, st, boost, drift, dt);
     stuckT += dt;
     if (stuckT > 1.4){
@@ -1422,17 +1537,22 @@ export async function createWorld(renderer, RG){
       }
     }
     guide(dt);
-    if (!garageOpen) showCard(state.place, state.door);
+    nearbySight = sights.find(p=>Math.hypot(car.x-p.x,car.z-p.z)<6) || null;
+    if (nearbySight && !visitedSights.has(nearbySight.id)){
+      visitedSights.add(nearbySight.id);
+      try { localStorage.setItem('rg-sights',JSON.stringify([...visitedSights])); } catch {}
+    }
+    if (!garageOpen) showCard(nearbySight && !target ? nearbySight.id : state.place, state.door);
   }
 
   /* ---------- camera ---------- */
-  let portrait = false, overview = false, cameraCut = true, camYaw = car.a;
+  let orbitDistance = 12, reverseBlend = 0, portrait = false, overview = false, cameraCut = true, camYaw = car.a;
   const camBtn = $('wdCamera');
   function refreshCamera(){
     camBtn.setAttribute('aria-pressed', String(overview));
     camBtn.setAttribute('aria-label', overview ? 'Camera · switch to chase' : 'Camera · switch to overhead');
   }
-  camBtn.addEventListener('click', () => { overview = !overview; cameraCut = reduced; refreshCamera(); });
+  camBtn.addEventListener('click', () => { vista = null; overview = !overview; cameraCut = reduced; refreshCamera(); });
   refreshCamera();
   const camLook = new THREE.Vector3(), off = new THREE.Vector3(), want = new THREE.Vector3(), look = new THREE.Vector3();
   function stepCamera(dt){
@@ -1441,50 +1561,42 @@ export async function createWorld(renderer, RG){
     let fov = portrait ? 58 : 52;
     if (garageOpen){
       const ang = reduced ? car.a + 0.6 : T * 0.35;
-      want.set(Math.sin(ang) * 10, 4.5, Math.cos(ang) * 10);
-      look.set(car.x, car.y + 1.5, car.z);
-      fov = portrait ? 54 : 34;
+      want.set(Math.sin(ang)*orbitDistance, 1.8 + orbitDistance*.29, Math.cos(ang)*orbitDistance);
+      look.set(car.x, car.y + 1.8, car.z);
+      fov = 44;
     } else if (overview){
       want.set(0, portrait ? 50 : 35, 23);
       look.set(car.x + car.vx * 0.16, car.y * 0.75, car.z + car.vz * 0.16);
     } else {
-      camYaw += wrap(car.a - camYaw) * ease(keys.drift ? 4.5 : 7);
+      camYaw += wrap((vista ? vista.yaw : car.a) - camYaw) * ease(vista ? 3.8 : keys.drift ? 4.5 : 7);
       const x = Math.sin(camYaw), z = Math.cos(camYaw);
-      const distance = (portrait ? 17.5 : 14.6) + speed*4;
+      const distance = vista ? (portrait ? (vista.id==='amer'?35:25) : 17) : (portrait ? 17.5 : 14.6) + speed*4;
       want.set(x*distance, (portrait ? 8.2 : 6.9) + speed*1.9, z*distance);
-      const lead = car.vf < -1 ? -2 : 7.6;
+      // Keep the rear chase view through a gear change. Blend only as
+      // reverse speed builds, with a dead band while the car settles.
+      reverseBlend += (clamp((-car.vf-.6)/9,0,1) - reverseBlend) * ease(4);
+      const lead = 7.6 - 3.4 * reverseBlend;
       look.set(car.x - x*lead + car.vx*0.08, 1.65 + car.y*0.7, car.z - z*lead + car.vz*0.08);
+      if (vista){
+        // Fit the width of the buildings on tall phones without moving the
+        // camera farther back through the next row of buildings.
+        fov = portrait ? clamp(2*Math.atan(.35/camera.aspect)*180/Math.PI,70,86) : 56;
+        if (vista.id==='jal') want.y += 2.8;
+        look.set(car.x-x*16,car.y+vista.aim,car.z-z*16);
+      }
       if (!reduced) fov += speed * 2 + (keys.boost ? speed*3 : 0);
     }
     off.lerp(want, ease(garageOpen ? 5 : 10));
     camLook.lerp(look, ease(garageOpen ? 6 : 14));
-    // Keep the boom clear of tall scenery. Pull in immediately on obstruction,
-    // and ease outward after passing the building.
-    let safe = 1;
-    const lenSq = off.x*off.x + off.z*off.z || 1;
-    for (const s of solids){
-      if (s.h < 3) continue;
-      const dx = s.x - car.x, dz = s.z - car.z;
-      const t = (dx*off.x + dz*off.z)/lenSq;
-      if (t <= 0) continue;
-      const perp = dx*dx + dz*dz - t*t*lenSq;
-      const reach = (s.r + 0.6)**2 - perp;
-      if (reach <= 0) continue;
-      const edge = t - Math.sqrt(reach/lenSq);
-      if (edge < safe && s.h > car.y + 1 + edge*off.y) safe = Math.max(0.08, edge);
-    }
-    camClear = cameraCut ? safe : Math.min(safe, camClear + dt*1.4);
-    // Shorten the boom near a wall without lifting the view above the car.
-    const height = overview || garageOpen ? off.y : 3.6 + (off.y - 3.6)*camClear;
-    camera.position.set(car.x + off.x*camClear, car.y*0.78 + height, car.z + off.z*camClear);
+    camera.position.set(car.x + off.x, car.y*.84 + off.y, car.z + off.z);
     if (!reduced && shake > 0.01) camera.position.y += Math.sin(T*55)*shake*0.15;
     shake *= Math.exp(-dt * 8);
-    look.set(car.x, car.y + 1.5, car.z).lerp(camLook, camClear);
-    camera.lookAt(look);
+    camera.lookAt(camLook);
+    clearSight(camera,car);
     if (Math.abs(camera.fov - fov) > 0.05){ camera.fov += (fov - camera.fov) * ease(6); camera.updateProjectionMatrix(); }
     cameraCut = false;
   }
-  let camClear = 1;
+
 
   function placeCar(dt){
     carRoot.position.set(car.x, car.y, car.z); carRoot.rotation.y = car.a;
@@ -1505,7 +1617,13 @@ export async function createWorld(renderer, RG){
     carShadow.position.y = 0.04 - above;
     carShadow.scale.set(5,1,7);
     carShadow.material.opacity = clamp(1 - above / 10, 0.22, 1);
-    tailM.color.setHex(keys.down && car.vf > 0 ? 0xff6449 : 0xdb2016);
+    const braking = (keys.down && car.vf > 0) || car.acc < -35;
+    const reversing = car.vf < -.65;
+    tailM.color.setHex(reversing ? 0xfff6e6 : braking ? 0xff6449 : 0xdb2016);
+    for(const glow of tailLights){
+      glow.material.color.copy(tailM.color);
+      glow.material.opacity = reversing ? .48 : braking ? .9 : .14;
+    }
   }
 
   /* ---------- trails ---------- */
@@ -1559,6 +1677,20 @@ export async function createWorld(renderer, RG){
   let garageOpen = false, unlocked = found.size >= PLACES.length;
   try { if (localStorage.getItem('rg-garage') === '1') unlocked = true; } catch (e) {}
   const gUI = $('wdGarage'), gBtn = $('wdGarageBtn');
+  const musicButton = $('wdMusic');
+  function showMusic(){
+    const playing = SFX.music && !SFX.muted;
+    musicButton.setAttribute('aria-pressed', String(playing));
+    musicButton.querySelector('span').textContent = playing ? 'On' : 'Off';
+  }
+  if (window.SFX){
+    SFX.onChange(showMusic);
+    musicButton.onclick = () => {
+      if (!SFX.music || !SFX.muted) SFX.toggleMusic();
+      if (SFX.muted) SFX.setMuted(false);
+      showMusic();
+    };
+  } else musicButton.hidden = true;
   function saveStyle(){ try { localStorage.setItem('rg-style', JSON.stringify(style)); } catch (e) {} }
   function applyStyle(){
     buildRide();
@@ -1605,9 +1737,9 @@ export async function createWorld(renderer, RG){
     optRow($('gTrail'), TRAILS, 'trail', 'trail'); optRow($('gTcol'), TCOLS, 'tcol', 'tcol');
   }
   function viewOffset(){
-    const W = cv.clientWidth || innerWidth, H = cv.clientHeight || innerHeight;
     if (!garageOpen){ camera.clearViewOffset(); return; }
-    if (W >= 700) camera.setViewOffset(W, H, Math.min(200, W * 0.14), 0, W, H); else camera.setViewOffset(W, H, 0, H * 0.24, W, H);
+    orbitDistance = garageView(camera,cv,gUI.querySelector('.wd-gar-in'));
+    cameraCut = true;
   }
   function openGarage(){
     mission.cancelGuide();
@@ -1621,7 +1753,7 @@ export async function createWorld(renderer, RG){
   }
   function closeGarage(){
     if (!garageOpen) return;
-    garageOpen = false; gUI.hidden = true; viewOffset(); cameraCut = reduced;
+    garageOpen = false; gUI.hidden = true; viewOffset(); cameraCut = true;
     gBtn.focus({preventScroll:true});
   }
   gBtn.addEventListener('click', e => { e.currentTarget.blur(); openGarage(); });
@@ -1629,7 +1761,9 @@ export async function createWorld(renderer, RG){
   garageBtn(); applyStyle();
 
   /* ---------- the loop ---------- */
-  // Use only one render pass. Adapt pixel count to sustained frame time.
+  // Drop the full-screen effects first when sustained frame time rises.
+  const finish = createFinish(renderer);
+  let frames = 0;
   const BASE = Math.min(devicePixelRatio || 1, lite ? 1.5 : 2);
   const TIERS = [...new Set([BASE, 1.5, 1.25, 1, 0.85, 0.7, 0.6].filter(v => v <= BASE))];
   let bad = 0, good = 0, warm = 3, ceiling = 0, lastUp = -99;
@@ -1638,8 +1772,8 @@ export async function createWorld(renderer, RG){
   const DPR = () => TIERS[tier];
   function size(){
     const W = cv.clientWidth || innerWidth, H = cv.clientHeight || innerHeight;
-    renderer.setPixelRatio(DPR()); renderer.setSize(W, H, false); warm = Math.max(warm, 1);
-    camera.aspect = W / H; portrait = W / H < 0.85; camera.updateProjectionMatrix();
+    renderer.setPixelRatio(DPR()); renderer.setSize(W, H, false); finish.resize(!lite && DPR() >= 1 && tier <= 1); warm = Math.max(warm, 1);
+    camera.aspect = W / H; portrait = W / H < 0.85; camera.updateProjectionMatrix(); cameraCut = true;
     viewOffset();
   }
   addEventListener('resize', () => { if (running) size(); });
@@ -1652,7 +1786,7 @@ export async function createWorld(renderer, RG){
     const raw = Math.min((now - last) / 1000, 0.25); last = now;
     if (document.hidden) return;
     if (mapOpen || mission.open || RG.sheetOpen?.()){
-      if (window.SFX) SFX.engine(0, 0, false, false);
+      if (window.SFX) SFX.engine(0, 0, false, style.ride);
       return; // Hold the last frame while a panel covers the road.
     }
     const dt = Math.min(raw, 0.1);
@@ -1682,11 +1816,12 @@ export async function createWorld(renderer, RG){
     stepPool(dust, dt, 1.4); stepPool(sparks, dt, 0.8); stepTrail(dt);
     if (marker.visible){ const s = 1 + 0.25 * Math.sin(T * 6); marker.scale.set(s, 1, s); }
     placeCar(dt); stepCamera(dt); hud();
-    if (window.SFX) SFX.engine(garageOpen ? 0 : car.vf, garageOpen ? 0 : Math.abs(car.slip), !!keys.boost, style.ride === 'hover');
+    if (window.SFX) SFX.engine(garageOpen ? 0 : car.vf, garageOpen ? 0 : Math.abs(car.slip), !!keys.boost, style.ride);
     miniT += dt; if (mx && miniT > 0.12){ miniT = 0; drawMap(mx, mini.width, mini.height, false); }
     skidU.uTime.value = T;
-    renderer.setRenderTarget(null);
-    renderer.render(scene, camera);
+    updateTrees(T,lite || tier>1);
+    finish.draw(scene,camera);
+    frames++;
   }
 
   const api = {
@@ -1710,8 +1845,8 @@ export async function createWorld(renderer, RG){
     goTo, driveTo: setTarget,
     jump(x, z, a = 0){ relocate(x,z,a); },
     get pos(){ return {...car, target, drift:!!keys.drift, boost:!!keys.boost, ride:style.ride, overview}; },
-    get debug(){ return {renderer, scene, camera}; },
-    get quality(){ return {tier, dpr: DPR(), steps: TIERS.length}; },
+    get debug(){ return {renderer, scene, camera, frames}; },
+    get quality(){ return {tier, dpr: DPR(), steps: TIERS.length, effects: finish.active}; },
     get running(){ return running; }
   };
   return api;
