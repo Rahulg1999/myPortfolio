@@ -109,7 +109,7 @@ html.immersive{overflow:hidden}
   .wd-board{width:100%;max-width:360px}
   .wd-map-in p{font-size:9px}
 }
-@media(max-height:610px){
+@media(max-height:610px) and (orientation:landscape){
   .wd-keys,.wd-mini,.wd-top{display:none}
   #mission{top:6px;transform:none;left:10px;padding:5px 8px;gap:6px}
   #checkpoint{font-size:13px}

@@ -68,8 +68,13 @@
   .wd-gar-h{padding:5px}
   .wd-gar-h b{font-size:24px}
   .wd-keys{display:none}
-  .wd-side.open{background:#21172eeb;border-radius:28px;display:grid;grid-template-columns:repeat(2,48px);padding:6px}
-  .wd-side.open .wd-menu{grid-column:2;grid-row:4}
+  /* Expand into the status row so the menu stays clear of the vehicle. */
+  .wd-side.open{
+    top:3px;bottom:auto;right:50%;transform:translateX(50%);width:min(376px,calc(100% - 8px));
+    background:#21172e;display:flex;flex-direction:row-reverse;gap:0;padding:3px;border-radius:28px;
+  }
+  .wd-side.open .wd-b{flex:1;min-width:0;height:46px;min-height:46px}
+  .wd:has(.wd-side.open) :is(.wd-top,.wd-toast){visibility:hidden}
 }
 #mapCar{
   position:absolute;pointer-events:none;z-index:1;width:17px;height:21px;
@@ -113,4 +118,40 @@
   #wd .wd-card.scenic .wd-ic{display:none}
   .wd-card.scenic .wd-tx small{white-space:normal;color:#f2edf9}
   .wd-card.scenic .wd-act{padding:0 9px}
+}
+
+/* Keep the action row between the left joystick and right jump button.
+   The 72px jump button sits 90px in from the right edge on tablets. */
+@media(min-width:701px){
+  .coarse .wd-card{max-width:calc(100% - 344px)}
+}
+@media(min-width:701px) and (max-width:960px){
+  .coarse .wd-card{padding:8px;gap:8px}
+  .coarse .wd-card .wd-ic{display:none}
+  .coarse .wd-tx b{font-size:16px}
+  .coarse .wd-act{font-size:11px;padding-inline:10px}
+  .coarse .wd-act.has-i:not(.pri) .t{display:none}
+  .coarse .wd-act.has-i:not(.pri) .i{display:grid}
+  .coarse .wd-act .i svg{width:18px;height:18px}
+}
+@media(max-height:610px) and (orientation:landscape){
+  .wd-card .wd-tx b{white-space:normal;line-height:1.15}
+  .wd-card .wd-act{padding-inline:9px;letter-spacing:.04em}
+  .wd-card .wd-acts{max-width:none}
+  .wd-side.open{flex-wrap:wrap}
+}
+@media(max-width:700px) and (orientation:landscape){
+  .coarse .wd-card{max-width:calc(100% - 314px)}
+}
+/* On the shortest screens the bottom strip is too shallow even between
+   the controls. Put the destination directly below the mission instead. */
+@media(max-height:361px) and (orientation:landscape),
+      (max-width:555px) and (orientation:landscape){
+  #wd .wd-card{
+    left:10px;top:68px;bottom:auto;width:min(320px,calc(100% - 20px));
+    max-width:none;animation:none;transform:none;
+  }
+  /* keep the notification clear of the 44px menu button in the top-right corner */
+  .wd-toast{top:6px;right:62px}
+  .wd:has(.wd-toast.on) #mission{visibility:hidden}
 }
