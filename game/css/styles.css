@@ -1092,3 +1092,4 @@ body.pvpHud #eventBox{display:none}
 #mpResultBtn{width:100%;margin-top:22px}
 #mpResultBtn em{font-style:normal;color:var(--dim)}
 #mpResultBtn i{font-style:normal}
+.rail a.brand{color:var(--ice);text-decoration:none;min-height:40px}.rail a.brand:hover .bt{text-decoration:underline}

@@ -103,18 +103,6 @@ h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em;line-height:1.1}
 .hero-body p{color:var(--dim);max-width:60ch}
 .hero-body p b{color:var(--fg);font-weight:500}
 
-/* boot curtain */
-#boot{position:fixed;inset:0;z-index:100;background:var(--bg);padding:min(9vh,80px) 26px;font-size:13px;
-  animation:lift .7s cubic-bezier(.76,0,.24,1) 2.25s forwards}
-#boot div{opacity:0;animation:bootline .01s linear forwards}
-#boot div:nth-child(1){animation-delay:.15s}#boot div:nth-child(2){animation-delay:.45s}
-#boot div:nth-child(3){animation-delay:.8s}#boot div:nth-child(4){animation-delay:1.15s}
-#boot div:nth-child(5){animation-delay:1.5s}#boot div:nth-child(6){animation-delay:1.85s}
-@keyframes bootline{to{opacity:1}}
-@keyframes lift{to{transform:translateY(-101%)}}
-html:not(.js) #boot{display:none}
-@media (prefers-reduced-motion:reduce){#boot{display:none}}
-
 /* interactive shell */
 .term .out{height:248px;overflow-y:auto;padding:11px 12px;font-size:12.4px;line-height:1.66;scrollbar-width:thin}
 .term .out::-webkit-scrollbar{width:6px}
@@ -224,14 +212,6 @@ html.cur-live .tp.p3{opacity:.12}
 footer{padding:34px 0 40px;color:var(--faint);font-size:12px}
 </style>
 
-<div id="boot">
-  <div><span class="dim">[ 0.00 ]</span> fieldops kernel — booting portfolio</div>
-  <div><span class="dim">[ 0.31 ]</span> mounting local store <span class="ok">ok</span></div>
-  <div><span class="dim">[ 0.62 ]</span> flutter runtime · 4 years uptime <span class="ok">ok</span></div>
-  <div><span class="dim">[ 0.94 ]</span> loading 6 shipped products <span class="ok">ok</span></div>
-  <div><span class="dim">[ 1.26 ]</span> gemini bridge <span class="ok">ok</span></div>
-  <div><span class="amber">ready.</span> starting shell<span class="caret"></span></div>
-</div>
 
 <div id="tcur" aria-hidden="true"><span class="lb"></span></div>
 <div class="tp p3" aria-hidden="true"></div>
@@ -242,7 +222,7 @@ footer{padding:34px 0 40px;color:var(--faint);font-size:12px}
   <div class="wrap">
     <span class="dots"><i class="live"></i><span class="dim">fieldops@rahul — 80×24</span></span>
     <nav>
-      <a class="rg-top" href="../">&larr; All interfaces</a>
+      <a class="rg-top" href="../#interfaces">&larr; All interfaces</a>
       <a href="#practice">practice</a>
       <a href="#work">work</a>
       <a href="#stack">stack</a>
@@ -467,7 +447,7 @@ footer{padding:34px 0 40px;color:var(--faint);font-size:12px}
     })();
   }
   var cmd = document.querySelector('[data-type]');
-  if(cmd) setTimeout(function(){ typeInto(cmd, cmd.dataset.type, 44); }, reduce ? 0 : 2350);
+  if(cmd) setTimeout(function(){ typeInto(cmd, cmd.dataset.type, 44); }, reduce ? 0 : 100);
 
   /* ---- scramble reveal: time-based, so a throttled timer still lands ---- */
   function scrambleText(setText, target, dur){
@@ -507,7 +487,7 @@ footer{padding:34px 0 40px;color:var(--faint);font-size:12px}
   if(late){
     late.dataset.text = late.textContent;
     if(!reduce) late.textContent = '';
-    setTimeout(function(){ scramble(late, 900); }, reduce ? 0 : 3050);
+    setTimeout(function(){ scramble(late, 900); }, reduce ? 0 : 700);
   }
 
   /* section titles scramble as they arrive */
@@ -824,12 +804,10 @@ footer{padding:34px 0 40px;color:var(--faint);font-size:12px}
     ['type <span class="k">help</span>, press a chip, or just scroll — <span class="dim">the whole CV is on the page below, no commands needed.</span>', 520]
   ];
   INTRO.forEach(function(pair){
-    setTimeout(function(){ print(pair[0]); }, (reduce ? 0 : 2600) + pair[1]);
+    setTimeout(function(){ print(pair[0]); }, reduce ? 0 : 200 + pair[1]);
   });
 
   /* the boot curtain has served its purpose */
-  var bootCurtain = document.getElementById('boot');
-  if(bootCurtain) setTimeout(function(){ bootCurtain.remove(); }, reduce ? 0 : 3100);
 
   /* the caret cursor, with CRT persistence trailing it */
   if(!reduce && window.matchMedia('(hover:hover) and (pointer:fine)').matches){
@@ -934,6 +912,6 @@ footer{padding:34px 0 40px;color:var(--faint);font-size:12px}
 .rg-top:hover{opacity:1}
 @media print{.rg-back,.rg-foot,.rg-top{display:none}}
 </style>
-<div class="rg-foot"><a class="rg-back" href="../" aria-label="Back to all five interfaces">&larr; All interfaces</a></div>
+<div class="rg-foot"><a class="rg-back" href="../#interfaces" aria-label="Back to all five interfaces">&larr; All interfaces</a></div>
 </body>
 </html>

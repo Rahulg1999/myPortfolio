@@ -1,7 +1,8 @@
 # music/
 
-Your soundtrack is **folders, not a settings screen**. Drop audio files in and the game
-finds them on load.
+The portfolio uses the built-in adaptive score. To use custom music, drop
+files into these folders and press Rescan in the game. Add the attribute
+`data-custom-music` to the opening `<html>` in `game/index.html` to scan on load.
 
 ```
 music/

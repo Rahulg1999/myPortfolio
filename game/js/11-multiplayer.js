@@ -2524,7 +2524,7 @@ restoreSettings();
 /* Pull the host machine's shared profile before the menus draw their numbers, so a run
    opened on localhost and one opened on the LAN address are the same account. Remote
    players get a 403 here and simply keep their own local save. */
-pullProfile().then(changed => {
+if (document.documentElement.hasAttribute('data-profile-server')) pullProfile().then(changed => {
   if (!changed) return;
   restoreSettings();
   creditLine();
@@ -2532,8 +2532,9 @@ pullProfile().then(changed => {
   if (typeof refreshRecords === 'function') refreshRecords();
   toast('PROGRESS SYNCED · LV ' + PROFILE.level + ' · ' + PROFILE.credits.toLocaleString() + ' CR', 0x35ffc4);
 });
-// folders are the playlist — find whatever the player dropped in music/
-scanMusicLibrary();
+// The static portfolio ships the adaptive score. Rescan remains available on demand.
+if (document.documentElement.hasAttribute('data-custom-music')) scanMusicLibrary();
+else updateMusicStatus(0, 0);
 buildLoadout();
 buildRoster();
 applyHandPreview();

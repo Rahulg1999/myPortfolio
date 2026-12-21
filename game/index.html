@@ -152,10 +152,10 @@
   <div class="shell">
 
     <aside class="rail">
-      <div class="brand">
-        <span class="mark">NR</span>
-        <span class="bt">Neon&nbsp;Runner<em>build 2026.4</em></span>
-      </div>
+      <a class="brand" href="../#neon-runner" aria-label="Back to the Neon Runner project in Rahul.OS">
+        <span class="mark">←</span>
+        <span class="bt">Rahul.OS<em>Portfolio</em></span>
+      </a>
       <nav id="nav" aria-label="Main menu">
         <button class="on" data-view="home"><i></i>Home</button>
         <button data-view="deploy"><i></i>Deploy</button>
@@ -554,21 +554,8 @@
   </div>
 </div>
 
-<!-- three.js r128, with CDN fallbacks -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>if(!window.THREE)document.write('<scr'+'ipt src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/scr'+'ipt>');</script>
-<script>if(!window.THREE)document.write('<scr'+'ipt src="https://unpkg.com/three@0.128.0/build/three.min.js"><\/scr'+'ipt>');</script>
-
-<!-- If three.js could not be reached, show a message and skip loading the game. -->
-<script>
-if (!window.THREE) {
-  document.getElementById('menu').innerHTML =
-    '<div class="card"><div class="eyebrow">No connection</div><h1>Offline</h1><div class="rule"></div>' +
-    '<p class="lede">The 3D engine (three.js) loads from a CDN and could not be reached. ' +
-    'Reconnect and reload, or download three.min.js into this folder and point the script tag at it.</p></div>';
-}
-</script>
-
+<!-- This older game uses the classic Three.js API, separate from the Jaipur drive. -->
+<script src="js/vendor/three.min.js"></script>
 <!-- Game source, split by system. ORDER MATTERS: these are classic scripts that
      share one global lexical scope, and later files reference earlier ones. -->
 <script src="js/01-core.js"></script>

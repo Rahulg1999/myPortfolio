@@ -1,59 +1,15 @@
-# Design system — the hub
+# Rahul.OS design
 
-The hub (`index.html`) is built from three references in the Refero Styles
-library, each doing one job. The five inner interfaces keep their own looks;
-that difference is the point of the site. They follow `COPY.md`, not this file.
+Use Jaipur’s warm sandstone, pale sky and dark plum shadows across the illustration, navigation and interactive city. The yellow vehicle in the opening illustration leads into a playable view from behind the car. Keep the road, vehicle and upcoming landmarks visible. Reduced motion keeps that framing and removes speed-driven zoom and shake. Overhead is a manual camera option.
 
-| Reference | Mood | What it does here |
-|---|---|---|
-| **Apple iPhone 18 Pro** | Midnight hardware gallery | The dark bands: one lit device per screen, the sticky device story, metric screens |
-| **GSAP** | Animated chalkboard | The motion, `{ }` section labels, and colour used only as labels for things |
-| **teenage engineering** | Industrial catalogue | The paper bands: hairline rules, flat panels, spec tables, the store shelf |
+Bricolage Grotesque carries headings and the wordmark. DM Sans carries body text and navigation. Reserve monospace for location, telemetry and controls. The palette in `css/site.css` uses plum #291e37, paper #fff9ed and orange #ed5027. Use the darker rust for small active labels against paper.
 
-## Type — Fontshare
+Keep both primary actions visible on arrival. Visitors can scroll straight into the work. Project screenshots come from the original portfolio. Optional interfaces keep their individual visual styles.
 
-| Role | Family | Use |
-|---|---|---|
-| Display | **Clash Grotesk** 500 / 600 | Headlines, big numbers. Tracking −0.035em, line-height 0.92–1 |
-| Body | **Switzer** 300 / 400 / 500 | Everything you read. 300 for leads, 400 for body |
-| Label | **JetBrains Mono** 400 / 500 | Eyebrows, specs, status. Uppercase, +0.14em |
+## Cover illustration
 
-Fontshare serves one family per request, so each family has its own `<link>` (`clash-grotesk`, `switzer`, `jet-brains-mono`).
+The built-in image generation tool created the still cover, exported as [assets/jaipur.webp](assets/jaipur.webp). The interactive city, vehicles, road markings, buildings and physics are rendered independently in code.
 
-## Colour
+### Final image prompt
 
-Colour means one of two things, never decoration.
-
-- **Status** — `--wait` amber (queued / no signal), `--ok` green (synced).
-- **An interface** — each of the five keeps its tint: RahulOS green, Studio
-  violet, fieldops amber, Field Notes riso red, Drawing 001 cyan.
-
-Buttons are ink on paper or paper on ink. Surfaces alternate with a hard cut:
-paper band, ink band, paper band. No gradient between them.
-
-## Layout
-
-- One idea per screen: each section is at least one viewport tall and holds
-  one headline.
-- Content max-width 1240px, gutter `clamp(16px, 4vw, 48px)`.
-- Radius: 4px panels, 999px buttons, 44px device frames. Nothing in between.
-- Depth from surface shifts and 1px lines; the only real shadow is under a device.
-
-## Motion
-
-One easing everywhere: `cubic-bezier(.19, 1, .22, 1)` (a long exponential
-settle), 0.9–1.2s for reveals, 0.3–0.5s for hover.
-
-| Pattern | Where | From |
-|---|---|---|
-| Word-by-word mask reveal | Every headline with `data-split` | GSAP SplitText |
-| Sticky device, screens swap by scroll step | "No signal" story | Apple product pages |
-| Key light shifts colour with sync state | Story device glow | Apple |
-| Count-up numerals | `data-count` | Apple metric tiles |
-| Pinned horizontal scroll | "How I build" | GSAP ScrollTrigger |
-| Shots fan out on arrival | Case screens | — |
-| Marquee of the stack | Between work and proof | GSAP |
-| Scroll progress hairline | Header | — |
-
-Everything collapses to a static page under `prefers-reduced-motion`, and the
-pinned and sticky patterns fall back to plain vertical flow below 900px.
+> Create an original ultra-wide 2:1 landscape illustration, polished stylised 3D indie driving game cover art for a website background. No typography or UI. Layout is critical. The LEFT 47% is almost entirely light, clear, pale cream apricot negative space, open warm morning sky and distant pale atmospheric haze, down to 78% height, for dark text to be added later. All detailed elements clustered on RIGHT HALF and along very bottom edge. Seamless single landscape. Scene on right: a charismatic golden-yellow little boxy offroad rally SUV with black chunky tires, roof rack with luggage, spare wheel, crisp highlights, seen large from REAR three-quarter view on lower RIGHT centered at x74%, y74%, pointing away toward the center on a winding elevated slate asphalt road with white dashed lines, sandstone guardrail, dust puffs. Behind it rises a marvelous miniature Pink City of Jaipur, Rajasthan, layered ornate coral-pink Hawa Mahal-like palace façade with many delicate arches, cream edging and domed chhatris, palm trees, cypress, lively teal greenery, flags, electric poles, a slender radio mast, distant lavender Aravalli hills and a fort. Coral and cream striped hot air balloon floating at 60% x and 27% y. Tiny birds. Top 12% of image clear sky. Sky is luminous apricot cream on left into pastel clear light blue upper right, wispy sculpted ivory clouds. Full bleed. Art direction: premium collectible toy diorama, very tactile matte low-poly faceted forms, sophisticated detailed bevels, warm directional sunlight and cool dark plum shadows, cinematic depth, joyous and inviting, beautiful composition, distinctive shapes, vibrant yet harmonious color, high quality Blender render. No text, no logo, no watermarks, no people, no characters, no frames. Keep everything important on right, left blank pale warm soft sunlight.

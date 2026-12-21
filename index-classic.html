@@ -633,30 +633,6 @@ html:not(.js) .five-keys{display:none}
 }
 
 
-/* ============ boot: the site loads the way the apps sync ============ */
-#boot{position:fixed;inset:0;z-index:900;display:grid;place-items:center;background:#090A0E;color:#F3F1EB;
-  clip-path:inset(0 0 0 0);transition:clip-path .95s cubic-bezier(.76,0,.24,1),opacity .45s ease .45s}
-html:not(.js) #boot{display:none}
-#boot.gone{clip-path:inset(0 0 100% 0);opacity:0;pointer-events:none}
-.boot-in{width:min(430px,84vw);font-family:var(--mono)}
-.boot-lbl{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:#8E8A80;margin:0 0 24px}
-.boot-rows{border-top:1px solid rgba(243,241,235,.13)}
-.boot-row{display:flex;align-items:center;gap:12px;padding:12px 0;font-size:11px;letter-spacing:.07em;
-  color:#938F86;border-bottom:1px solid rgba(243,241,235,.13);
-  transition:color .45s ease}
-.boot-row i{width:7px;height:7px;border-radius:50%;background:#E0803C;flex:0 0 auto;
-  transition:background .45s ease,box-shadow .45s ease}
-.boot-row em{margin-left:auto;font-style:normal;font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:#65625B}
-.boot-row.ok{color:#F3F1EB}
-.boot-row.ok i{background:#0E8F63;box-shadow:0 0 0 4px rgba(14,143,99,.22)}
-.boot-row.ok em{color:#0E8F63}
-.boot-foot{margin:20px 0 0;font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:#8E8A80}
-.boot-foot b{color:#F3F1EB;font-weight:500;font-variant-numeric:tabular-nums}
-.boot-bar{height:1px;background:rgba(243,241,235,.13);margin-top:16px}
-.boot-bar i{display:block;height:100%;width:0;background:#F3F1EB;
-  transition:width .55s cubic-bezier(.3,.8,.3,1)}
-@media (prefers-reduced-motion:reduce){#boot,.boot-bar i,.boot-row,.boot-row i{transition-duration:.01ms}}
-
 /* ==================== THE STAGE — a lit room the device sits in ==================== */
 .stage{
   --sp:0;                                   /* scroll progress out of the stage, 0 → 1 */
@@ -791,84 +767,6 @@ html:not(.js) #boot{display:none}
 .rig-cap{font-size:17px}
 </style>
 
-<div id="boot">
-  <div class="boot-in">
-    <p class="boot-lbl">Rahul Gupta · syncing</p>
-    <div class="boot-rows">
-      <span class="boot-row" data-k="type"><i></i>Typefaces<em>queued</em></span>
-      <span class="boot-row" data-k="screens"><i></i>Shipped screens<em>queued</em></span>
-      <span class="boot-row" data-k="stage"><i></i>Stage<em>queued</em></span>
-      <span class="boot-row" data-k="device"><i></i>Device model<em>queued</em></span>
-    </div>
-    <p class="boot-foot"><b id="bootN">4</b> held on device <span id="bootSig">· waiting for signal</span></p>
-    <div class="boot-bar"><i id="bootBar"></i></div>
-  </div>
-</div>
-<script>
-/* Nothing here is faked: each row drains when that thing has actually arrived,
-   and the whole queue gives up and lets you in after 5s regardless. */
-(function(){
-  var boot = document.getElementById('boot');
-  if(!boot) return;
-  var rows = {}, total = 0, n = 0;
-  boot.querySelectorAll('.boot-row').forEach(function(r){ rows[r.dataset.k] = r; total++; });
-  var bar = document.getElementById('bootBar'),
-      num = document.getElementById('bootN'),
-      sig = document.getElementById('bootSig');
-  var slow = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var t0 = Date.now(), ended = false;
-
-  function done(k){
-    var r = rows[k];
-    if(!r || r.classList.contains('ok')) return;
-    r.classList.add('ok');
-    r.querySelector('em').textContent = 'drained';
-    n++; num.textContent = String(total - n);
-    bar.style.width = (n / total * 100) + '%';
-    if(n >= total) finish();
-  }
-  function finish(){
-    if(ended) return;
-    ended = true;
-    sig.textContent = '\u00b7 signal found';
-    bar.style.width = '100%';
-    var hold = slow ? 0 : Math.max(0, 760 - (Date.now() - t0));
-    setTimeout(function(){
-      sig.textContent = '\u00b7 synced';
-      setTimeout(function(){
-        boot.classList.add('gone');
-        document.dispatchEvent(new Event('bootdone'));
-        setTimeout(function(){ if(boot.parentNode) boot.parentNode.removeChild(boot); }, 1200);
-      }, slow ? 0 : 300);
-    }, hold);
-  }
-  function all(){ Object.keys(rows).forEach(done); }
-
-  (document.fonts ? document.fonts.ready : Promise.resolve()).then(function(){ done('type'); });
-
-  var shot = document.getElementById('stagePoster');
-  if(shot && shot.decode) shot.decode().then(function(){ done('screens'); }, function(){ done('screens'); });
-  else if(shot && shot.complete) done('screens');
-  else if(shot) shot.addEventListener('load', function(){ done('screens'); });
-  else done('screens');
-
-  addEventListener('load', function(){
-    done('stage');
-    /* the model only loads on a pointer-fine desktop; elsewhere the row is moot */
-    var stage = document.getElementById('stage');
-    if(!stage || stage.classList.contains('lit')) return done('device');
-    var mo = new MutationObserver(function(){
-      if(stage.classList.contains('lit')){ mo.disconnect(); done('device'); }
-    });
-    mo.observe(stage, {attributes:true, attributeFilter:['class']});
-    setTimeout(function(){ mo.disconnect(); done('device'); }, 2600);
-  });
-
-  /* never hold the door shut */
-  setTimeout(all, 5000);
-})();
-</script>
-
 <div id="ring" aria-hidden="true"><span class="cross"></span><span class="tile"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="lb"></span></div>
 <div class="ghost g3" aria-hidden="true"></div>
 <div class="ghost g2" aria-hidden="true"></div>
@@ -885,7 +783,7 @@ html:not(.js) #boot{display:none}
 
 <header class="top dark" id="topbar">
   <div class="hold">
-    <a class="nm" href="#top">Rahul Gupta</a>
+    <a class="nm" href="./#home">← Rahul.OS</a>
     <span class="rgt">
       <a class="lk" href="#work">Work</a>
       <a class="lk" href="#versions">Five ways in</a>
@@ -1284,8 +1182,7 @@ html:not(.js) #boot{display:none}
       setTimeout(function(){ l.classList.add('go'); }, 90 + i*120);
     });
   }
-  if(document.getElementById('boot')) document.addEventListener('bootdone', revealHead);
-  else (document.fonts ? document.fonts.ready : Promise.resolve()).then(revealHead);
+  revealHead();
 
   if('IntersectionObserver' in window){
     var io = new IntersectionObserver(function(en){

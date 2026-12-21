@@ -1,0 +1,113 @@
+// Project stories and headings are readable without scripting. The same metadata
+// and artwork drive the phone, in-world cards, galleries and store listings.
+(() => {
+  const root = document.querySelector('.pro');
+  const { apps, slugs, published } = window.RGContent;
+  const viewer = root.querySelector('.p-viewer');
+  const interfaces = root.querySelector('#interfaces');
+  function showInterfaces() {
+    if (location.hash === '#interfaces') {
+      interfaces.open = true;
+      interfaces.scrollIntoView({block: 'nearest'});
+    }
+    if (viewer.open) viewer.close();
+  }
+  window.addEventListener('hashchange', showInterfaces);
+  showInterfaces();
+
+  function storeLinks(name, links) {
+    return links.map(([store, href, icon]) =>
+      `<a href="${href}" target="_blank" rel="noopener noreferrer" aria-label="${name} on ${store}">
+        <img width="16" height="16" alt="" src="assets/brands/${icon}.svg">${store}
+      </a>`
+    ).join('');
+  }
+
+  root.querySelector('.p-listings').innerHTML = published.map(({app, name, links}) =>
+    `<div><a href="#${slugs[app]}">
+       <img width="36" height="36" alt="" src="${apps[app].icon}">${name}
+     </a>${storeLinks(name, links)}</div>`
+  ).join('');
+
+  let active, index;
+  function showShot(i) {
+    const n = active.shots.length;
+    index = (i + n) % n;
+    const image = viewer.querySelector('img');
+    image.src = active.shots[index];
+    image.alt = active.captions[index];
+    viewer.querySelector('strong').textContent = active.name + ' · ' + (index + 1) + ' / ' + n;
+    viewer.querySelector('span').textContent = image.alt;
+  }
+  viewer.addEventListener('click', e => {
+    if (e.target.hasAttribute('data-step')) showShot(index + Number(e.target.dataset.step));
+    else if (e.target === viewer) viewer.close();
+  });
+  viewer.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') showShot(index + 1);
+    if (e.key === 'ArrowLeft') showShot(index - 1);
+  });
+  const slide = viewer.querySelector('img');
+  let startX;
+  slide.addEventListener('pointerdown', event => {
+    if (event.isPrimary) {
+      slide.setPointerCapture(event.pointerId);
+      startX = event.clientX;
+    }
+  });
+  slide.addEventListener('pointerup', event => {
+    if (!event.isPrimary || !slide.hasPointerCapture(event.pointerId)) return;
+    const delta = event.clientX - startX;
+    if (Math.abs(delta) > 46) showShot(index + (delta < 0 ? 1 : -1));
+  });
+
+  root.querySelectorAll('[data-project]').forEach(article => {
+    const app = apps[article.dataset.project];
+    const stack = `<small>${app.chips.join(' · ')}</small>`;
+    if (!app.icon) {
+      article.insertAdjacentHTML('beforeend', stack);
+      return;
+    }
+
+    const title = article.querySelector('h3');
+    title.insertAdjacentHTML('afterbegin', `<img width="50" height="50" src="${app.icon}" alt="">`);
+    title.insertAdjacentHTML('afterend', `<strong>${app.kick}</strong>`);
+    const links = article.querySelector('.p-actions');
+    links.insertAdjacentHTML('beforebegin', stack);
+    links.insertAdjacentHTML('beforeend', storeLinks(app.name, app.links));
+
+    if (app.shots) {
+      const gallery = article.querySelector('.p-gallery');
+      gallery.innerHTML = `<button type="button" aria-haspopup="dialog" aria-label="View ${app.shots.length} screens from ${app.name}">
+        <img loading="lazy" width="540" height="1206" src="${app.shots[1]}" alt="${app.captions[1]}">
+        <img loading="lazy" width="540" height="1206" src="${app.shots[0]}" alt="${app.captions[0]}">
+        <span>View ${app.shots.length} screens <i aria-hidden="true">↗</i></span>
+      </button>`;
+      gallery.querySelector('button').onclick = () => {
+        active = app;
+        showShot(0);
+        viewer.showModal();
+      };
+    }
+  });
+
+  // Simulation only. Never read or ask for real attendance or biometric data.
+  const clock = root.querySelector('.p-ticket button');
+  const time = root.querySelector('.p-ticket strong');
+  const states = [
+    ['08:59', 'No signal', 'Simulate clock-in'],
+    ['09:00', 'Saved on this phone', 'Restore signal'],
+    ['09:00', 'Synced to dashboard', 'Reset demo']
+  ];
+  const status = document.createElement('div');
+  status.className = 'p-receipt';
+  status.role = 'status';
+  status.textContent = states[0][1];
+  clock.before(status);
+  let phase = 0;
+  clock.onclick = () => {
+    phase = (phase + 1) % states.length;
+    clock.classList.toggle('p-done', phase === 2);
+    [time.textContent, status.textContent, clock.textContent] = states[phase];
+  };
+})();

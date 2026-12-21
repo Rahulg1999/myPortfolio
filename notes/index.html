@@ -87,27 +87,6 @@ h1,h2,h3{margin:0;font-family:var(--display);font-weight:800;line-height:.92;let
   html{scroll-behavior:auto}
 }
 
-/* ============ press loader: two ink plates register, then the sheet lifts ============ */
-#press{position:fixed;inset:0;z-index:100;background:var(--paper);display:grid;place-items:center;
-  animation:sheet .8s cubic-bezier(.76,0,.24,1) 2.05s forwards}
-#press .plates{position:relative;width:190px;height:190px}
-#press .plates i{position:absolute;inset:0;margin:auto;width:118px;height:118px;border-radius:50%;mix-blend-mode:var(--blend)}
-#press .plates i.k1{background:var(--orange);animation:reg1 1.5s cubic-bezier(.3,.8,.3,1) forwards}
-#press .plates i.k2{background:var(--blue);animation:reg2 1.5s cubic-bezier(.3,.8,.3,1) .12s forwards}
-@keyframes reg1{from{transform:translate(-84px,-30px) scale(.7)}to{transform:translate(-22px,0) scale(1)}}
-@keyframes reg2{from{transform:translate(84px,34px) scale(.7)}to{transform:translate(22px,0) scale(1)}}
-@keyframes sheet{to{transform:translateY(-101%)}}
-#press .reg{position:absolute;width:26px;height:26px}
-#press .reg::before,#press .reg::after{content:"";position:absolute;background:var(--ink)}
-#press .reg::before{left:50%;top:0;bottom:0;width:1px}
-#press .reg::after{top:50%;left:0;right:0;height:1px}
-#press .reg.tl{left:16px;top:16px}#press .reg.br{right:16px;bottom:16px}
-#press .cap{position:absolute;left:0;right:0;bottom:34px;text-align:center}
-#press .cap b{display:block;font-family:var(--display);font-weight:800;font-size:clamp(26px,5vw,46px);text-transform:uppercase;letter-spacing:-.035em}
-#press .cap span{font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-faint)}
-html:not(.js) #press{display:none}
-@media (prefers-reduced-motion:reduce){#press{display:none}}
-
 /* the pointer is an ink dot that overprints, trailing wet ink */
 @media (hover:hover) and (pointer:fine){
   html.cur-on,html.cur-on *{cursor:none!important}
@@ -239,11 +218,6 @@ html.cur-live .wet.w2{opacity:.3}
 footer{padding:56px 0 42px;font-family:var(--mono);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint)}
 </style>
 
-<div id="press">
-  <span class="reg tl"></span><span class="reg br"></span>
-  <span class="plates"><i class="k1"></i><i class="k2"></i></span>
-  <span class="cap"><b>Field Notes</b><span>Registering plates · 2 inks</span></span>
-</div>
 
 <div id="ink" aria-hidden="true"><span class="lb">Read</span></div>
 <div class="wet w2" aria-hidden="true"></div>
@@ -253,7 +227,7 @@ footer{padding:56px 0 42px;font-family:var(--mono);font-size:11.5px;letter-spaci
   <div class="hold">
     <span class="mono">Rahul Gupta — Mobile Lead</span>
     <nav>
-      <a class="rg-top" href="../">&larr; All interfaces</a>
+      <a class="rg-top" href="../#interfaces">&larr; All interfaces</a>
       <a href="#practice">Practice</a>
       <a href="#work">Work</a>
       <a href="#index">Index</a>
@@ -505,8 +479,6 @@ footer{padding:56px 0 42px;font-family:var(--mono);font-size:11.5px;letter-spaci
   }
 
   /* clear the press once the sheet has lifted */
-  var press = document.getElementById('press');
-  if(press) setTimeout(function(){ press.remove(); }, reduce ? 0 : 3000);
 
   /* the ink-dot pointer, with wet ink trailing it */
   if(!reduce && window.matchMedia('(hover:hover) and (pointer:fine)').matches){
@@ -575,6 +547,6 @@ footer{padding:56px 0 42px;font-family:var(--mono);font-size:11.5px;letter-spaci
 .rg-top:hover{opacity:1}
 @media print{.rg-back,.rg-foot,.rg-top{display:none}}
 </style>
-<div class="rg-foot"><a class="rg-back" href="../" aria-label="Back to all five interfaces">&larr; All interfaces</a></div>
+<div class="rg-foot"><a class="rg-back" href="../#interfaces" aria-label="Back to all five interfaces">&larr; All interfaces</a></div>
 </body>
 </html>

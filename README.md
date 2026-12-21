@@ -1,62 +1,43 @@
-# Rahul Gupta — portfolio
+# Rahul.OS
 
-One portfolio, five interfaces. Static HTML: no build step, no dependencies,
-no server-side code. Every page is a single self-contained file.
+Rahul Gupta’s portfolio is a static site. Serve the repository root over HTTP so the browser can load JavaScript modules. Netlify can publish the root directory without a build command.
 
-## Structure
+    python3 -m http.server 8173 --bind 127.0.0.1
 
-    index.html          the hub — links to all five
-    os/index.html       RahulOS — the portfolio as a phone, 4 switchable themes
-    studio/index.html   Studio — preloader, magnetic cursor, drag gallery
-    fieldops/index.html fieldops — a terminal you can type into
-    notes/index.html    Field Notes — riso print, oversized type
-    drawing/index.html  Drawing 001 — a CAD sheet with three live drawings
-    assets/             favicons, app icons, brand marks, real screenshots, 3D models
-    COPY.md             how every line on the site is written — read before editing copy
-    DESIGN.md           the hub's design system: references, type, colour, motion
-    robots.txt
-    .nojekyll           tells GitHub Pages to serve the folder as-is
+Open [the local preview](http://127.0.0.1:8173/).
 
-## Deploy
+## Visitor paths
 
-Everything is static, so any host works. Pick one:
+- View portfolio leads to the professional read. Use `#about`, `#experience`, `#projects`, `#firearrest` and `#contact` for direct links. The résumé is in [assets](assets/Rahul-Gupta-CV.pdf).
+- Explore my world opens `#world`. Only this route loads Three.js and the city. Portfolio returns to the previous reading position. The logo goes home.
+- Open phone leads to `#phone`. Individual apps also have links, such as `#phone/fa`. The app gallery and the phone share data from `js/content.js`.
+- More ways to view my work opens `#interfaces`. The older OS, Studio, fieldops, Field Notes, Drawing and Classic pages remain available. Neon Runner lives in `game/`.
 
-**Netlify (drag and drop)**
-Go to app.netlify.com/drop and drag this whole folder onto the page. Done.
+## Driving
 
-**Vercel**
+Use WASD or the arrows to steer, accelerate, brake and reverse. Space jumps, Shift boosts, E drifts, M opens the map, G opens the garage and R resets the car and camera. On touch screens the joystick and action buttons stay on screen. The three-dot menu contains the camera, map and reset controls.
 
-    npx vercel deploy --prod
+Choose Auto-drive to follow the next objective. Steering takes control back. Pick a map pin for a detour. Camera switches between the chase view and overhead. Sound starts muted on a first visit.
 
-**GitHub Pages**
+The game demonstrates offline queueing, retrying after a lost acknowledgement, and shipping a build. All three are local simulations. No inspection data is sent anywhere. Progress, paint, discoveries, parking position and the best sync time are saved in this browser when storage is available. Replay missions appears in the map after the third mission and keeps discoveries and records.
 
-    git init && git add . && git commit -m "Portfolio"
-    git branch -M main
-    git remote add origin git@github.com:Rahulg1999/<repo>.git
-    git push -u origin main
+## Maintenance
 
-Then in the repo: Settings -> Pages -> Deploy from branch -> main -> / (root).
+- Edit professional copy in `index.html`. Keep store URLs, screenshots and app details in `js/content.js`. The FireArrest launcher icon came from the original Android project.
+- `js/site.js` manages navigation, activation and fallback. `js/drive.js`, `js/city.js`, `js/world.js` and `js/missions.js` handle vehicle physics, city rendering, world interactions and progression.
+- The main page uses local fonts and Three.js r160. Neon Runner uses its own compatible r128. Licenses are in `assets/fonts`, `js/vendor` and `game/js/vendor`. Some older views use external fonts or scripts.
+- Neon Runner uses local saves and the built-in score. Only enable `data-profile-server` on its html element when hosting with a compatible private profile service. [Custom music instructions](game/music/README.md).
+- See [the plan and QA notes](PROJECT_PLAN.md) and [art direction](DESIGN.md).
 
-**Any Apache/nginx/cPanel host**
-Upload the contents of this folder to your web root (`public_html`, `www`,
-or wherever the host serves from). No configuration needed — the folder
-structure gives you clean URLs (`/os/`, `/fieldops/`) automatically.
+## Regression checks
 
-## After you have a domain
+With the preview running and Google Chrome installed, run these commands from the repository root. Test dependencies and screenshots stay outside the site.
 
-Two things worth adding once the URL is known:
+    npm install --prefix /tmp/rahul-os-qa playwright@1.66.1
+    NODE_PATH=/tmp/rahul-os-qa/node_modules node tests/journeys.cjs
 
-1. In each page's `<head>`, add `<meta property="og:url" content="https://yourdomain.com/...">`
-   and an `og:image` so links unfurl nicely in WhatsApp and LinkedIn.
-2. Point `rahulgupta.dev` (or whichever domain) at the host and enable HTTPS —
-   every host above does this for free.
+Set `URL` for a different preview and `OUTPUT` for another screenshot directory. The default is `/tmp/rahul-os`. Append one or more scenario names to select specific checks.
 
-## Notes
+    NODE_PATH=/tmp/rahul-os-qa/node_modules node tests/journeys.cjs driving mobile phone
 
-- The hub's type comes from Fontshare (Clash Grotesk, Switzer, JetBrains Mono),
-  one `<link>` per family because the API only serves the first family in a
-  combined request. The five inner pages still load their own Google Fonts.
-- The FireArrest launcher icon came from your own repo
-  (`android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png`).
-- Every page respects `prefers-reduced-motion` and `prefers-color-scheme`.
-- Each of the five carries a "All interfaces" link back to the hub, bottom left.
+Use the desktop and mobile screenshots to inspect camera framing, touch targets and card placement. Timings are samples from the test browser.
