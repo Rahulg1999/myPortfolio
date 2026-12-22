@@ -62,12 +62,13 @@ const groups = {
   },
   async weapons(b) {
     const p = await open(b, {}, true); const S = f => p.evaluate(f);
-    /* the tenth kite opens the slingshot, mid-run, and the results screen says so */
-    await S(() => { __run.save.cuts = 9; __run.ui.menu(); }); assert.equal(await p.textContent('#armsWhat'), 'Popper');
-    const found = await S(() => { const g = __run.game; __run.app.start(__run.LEVELS[0]); const f = g.frame; g.frame = () => {}; let t = 0; while (t < 60 && !g.finished) { const i = g.bot.drive(1 / 120, {}); if (g.hitstop > 0) g.hitstop -= 1 / 120; g.step(1 / 120, i); t += 1 / 120; } g.frame = f; return [g.finished, g.found.join()]; }); assert.deepEqual(found, [true, 'gulel']);
-    await p.waitForTimeout(1100); assert.match(await p.textContent('#resGun'), /New weapon: Gulel/); await p.click('#resGun'); assert.equal(await p.textContent('#gName'), 'Gulel');
+    /* three guns from the start; the fifteenth kite opens the water gun, mid-run, and the results screen says so */
+    await p.click('#arms'); for (const k of ['gulel', 'chakri', 'popper']) { await p.click(`#gunStrip [data-k=${k}]`); assert.ok(await p.isVisible('#gRun')); } assert.equal(await p.locator('#gunStrip [data-shut]').count(), 2); await p.click('#gunsBack');
+    await S(() => { __run.save.cuts = 14; __run.ui.menu(); }); assert.equal(await p.textContent('#armsWhat'), 'Popper');
+    const found = await S(() => { const g = __run.game; __run.app.start(__run.LEVELS[0]); const f = g.frame; g.frame = () => {}; let t = 0; while (t < 60 && !g.finished) { const i = g.bot.drive(1 / 120, {}); if (g.hitstop > 0) g.hitstop -= 1 / 120; g.step(1 / 120, i); t += 1 / 120; } g.frame = f; return [g.finished, g.found.join()]; }); assert.deepEqual(found, [true, 'pichkari']);
+    await p.waitForTimeout(1100); assert.match(await p.textContent('#resGun'), /New weapon: Pichkari/); await p.click('#resGun'); assert.equal(await p.textContent('#gName'), 'Pichkari');
     /* locked ones say what they need and are not carried */
-    await p.click('#gunStrip [data-k=sutli]'); assert.match(await p.textContent('#gNeed'), /Cut \d+ more kites/); assert.ok(!await p.isVisible('#gRun')); assert.equal(await S(() => __run.save.gun), 'gulel'); await p.click('#gunStrip [data-k=gulel]'); await p.click('#gRun'); await p.waitForTimeout(300); assert.equal(await p.textContent('#gunName'), 'Gulel'); await S(() => __run.app.pause()); await p.click('#quit'); await p.reload(); await p.waitForSelector('body[data-screen=menu]'); assert.equal(await p.textContent('#armsWhat'), 'Gulel', 'the choice is saved'); await p.context().close();
+    await p.click('#gunStrip [data-k=sutli]'); assert.match(await p.textContent('#gNeed'), /Cut \d+ more kites/); assert.ok(!await p.isVisible('#gRun')); assert.equal(await S(() => __run.save.gun), 'pichkari'); await p.click('#gunStrip [data-k=gulel]'); await p.click('#gRun'); await p.waitForTimeout(300); assert.equal(await p.textContent('#gunName'), 'Gulel'); await S(() => __run.app.pause()); await p.click('#quit'); await p.reload(); await p.waitForSelector('body[data-screen=menu]'); assert.equal(await p.textContent('#armsWhat'), 'Gulel', 'the choice is saved'); await p.context().close();
     /* every gun can finish a level and beat the boss */
     await Promise.all([['gulel', 'chakri'], ['pichkari', 'sutli']].map(async set => { const q = await open(b, { viewport: { width: 480, height: 270 } }, true); for (const k of set) { await q.evaluate(k => { __run.opt.all = true; __run.save.gun = k; }, k); for (const id of ['chandpole', 'nahargarh']) { const r = await simulate(q, id, 0, 90); assert.ok(r.finished, k + ' could not finish ' + id); } } }));
   },
