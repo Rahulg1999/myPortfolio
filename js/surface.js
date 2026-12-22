@@ -348,7 +348,7 @@ export function createSurface({renderer,scene,camera,sun,hemi,rim,width,depth,li
       mirror?.dispose();
       mirror = new THREE.WebGLRenderTarget(w,h,{colorSpace:THREE.SRGBColorSpace});
       uniforms.uReflection.value = mirror.texture;
-      uniforms.uMirror.value = 1; skip = 0;
+      uniforms.uMirror.value = 1; skip = 1; // Fill the new texture before skipping distant frames.
     }
     // Far away, refresh every other frame.
     if (camera.position.distanceTo(spot)>52 && (skip^=1)) return;

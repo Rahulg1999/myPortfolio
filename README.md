@@ -21,6 +21,10 @@ Choose Auto-drive to follow the next objective. Steering takes control back. Pic
 
 Choose **Map → Landmarks** to visit Hawa Mahal, Jantar Mantar, Amber Fort and Jal Mahal. Auto-drive turns the camera towards each landmark on arrival. Use **Next sight** to continue the loop or steer to take back control. The stylised route uses the game's street grid. The four sightseeing stamps are saved separately from the 12 portfolio stops and garage unlocks.
 
+Open **Garage → Graphics** with G or the driving menu. **Auto** adjusts the resolution to the measured frame rate and recovers detail after a slowdown. **Max** locks the highest supported resolution and enables bloom and contact shading on WebGL 2. The garage shows render resolution, FPS and effects status. **Show FPS** adds a counter on larger screens. Choices are saved in this browser.
+
+Use [Max](http://127.0.0.1:8173/?quality=max#world) or [Auto](http://127.0.0.1:8173/?quality=auto#world) for a temporary preview. The older `?pin#world` link also selects Max. Choosing a mode in the garage replaces the link override. Max can run slower. It uses up to 2× display density and 6 million pixels. Touch devices and systems reporting four or fewer logical processors keep the lighter scene and a 3.6 million pixel budget.
+
 Sound starts muted. Turn on **Sound** for the engine, road, skids and music. **Garage → Driving music** lets you keep the vehicle effects while turning the score off. Each vehicle has its own Web Audio engine profile. The stereo loop is composed locally once on demand.
 
 The game demonstrates offline queueing, retrying after a lost acknowledgement, and shipping a build. All three are local simulations. No inspection data is sent anywhere. Progress, paint, discoveries, parking position and the best sync time are saved in this browser when storage is available. Replay missions appears in the map after the third mission and keeps discoveries and records.
@@ -44,11 +48,12 @@ The game demonstrates offline queueing, retrying after a lost acknowledgement, a
 
 With the preview running and Google Chrome installed, run these commands from the repository root. Test dependencies and screenshots stay outside the site.
 
+    node tests/quality.mjs
     npm install --prefix /tmp/rahul-os-qa playwright@1.66.1
     NODE_PATH=/tmp/rahul-os-qa/node_modules node tests/journeys.cjs
 
 Set `URL` for a different preview and `OUTPUT` for another screenshot directory. The default is `/tmp/rahul-os`. Append one or more scenario names to select specific checks.
 
-    NODE_PATH=/tmp/rahul-os-qa/node_modules node tests/journeys.cjs driving mobile phone landmarks
+    NODE_PATH=/tmp/rahul-os-qa/node_modules node tests/journeys.cjs driving mobile phone landmarks graphics
 
 Use the desktop and mobile screenshots to inspect camera framing, touch targets and card placement. Timings are samples from the test browser.

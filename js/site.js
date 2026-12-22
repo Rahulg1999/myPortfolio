@@ -49,12 +49,13 @@
   let picture = null;
   function startPicture(){
     const box = $('wdLoad'), text = $('wdStage'), canvas = $('wdBuild');
-    let finish, view = null, worker = null, last = 0;
+    let finish, stopped = false, view = null, worker = null, last = 0;
     const done = new Promise(resolve => finish = resolve);
     const size = () => ({w:box.clientWidth || innerWidth, h:box.clientHeight || innerHeight, dpr:Math.min(devicePixelRatio || 1,2)});
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const queue = [];
     const send = m => {
+      if (stopped) return;
       if (worker) worker.postMessage(m);
       else if (view) { if (m.stage) view.stage(m.stage,m.label); else { canvas.width = m.w*m.dpr; canvas.height = m.h*m.dpr; view.size(m.w,m.h,m.dpr); } }
       else queue.push(m);
@@ -69,6 +70,7 @@
         worker.postMessage({canvas:surface,still,font:new URL('assets/fonts/dm-sans.woff2',location.href).href,...size()},[surface]);
       } catch { worker = null; finish(); }
     } else import('./blueprint.js').then(({createScene}) => {
+      if (stopped) return;
       view = createScene(canvas.getContext('2d')); view.still(still);
       send(size()); queue.forEach(send);
       const loop = now => { if (!view) return; if (view.frame(now)) finish(); last = requestAnimationFrame(loop); };
@@ -77,12 +79,19 @@
     box.classList.add('drawing');
     return {
       stage(value,label){ if (label) text.textContent = label; send({stage:value,label}); },
+      stop(){
+        stopped = true;
+        removeEventListener('resize',resize);
+        worker?.terminate();
+        cancelAnimationFrame(last);
+        view = null;
+        finish();
+      },
       async end(){
         this.stage(1,'Ready to drive');
         await Promise.race([done,new Promise(r => setTimeout(r,4000))]);
         $('wd').classList.add('built');
-        removeEventListener('resize',resize);
-        setTimeout(() => { worker?.postMessage({stop:1}); cancelAnimationFrame(last); view = null; },1000);
+        setTimeout(() => this.stop(),1000);
       }
     };
   }
@@ -100,6 +109,7 @@
     catch (error) { renderer.dispose(); throw error; }
   }
   function fallback(){
+    picture?.stop();
     if (location.hash !== '#world') return;
     $('unsupported').hidden = false;
     $('wd').hidden = $('gl').hidden = $('os').hidden = true;
@@ -127,6 +137,10 @@
     const wasImmersive = root.classList.contains('immersive');
     closeMenu(); showBar(false);
     $('unsupported').hidden = true;
+    if (!world && picture && !$('wd').classList.contains('built')) {
+      picture.stop();
+      $('wdLoad').classList.remove('drawing');
+    }
     if (!world && RG.worldApi?.running) RG.worldApi.pause();
     // A hash-only switch keeps the reading position, including midway through a case.
     if (event?.type === 'hashchange' && !wasImmersive && (world || phone)) {
@@ -163,7 +177,8 @@
         RG.worldApi.start();
         if (first && picture){
           // Let the first frames compile and draw behind the picture.
-          while (RG.worldApi.running && RG.worldApi.debug.frames < 3) await new Promise(r => setTimeout(r,60));
+          const deadline = performance.now() + 5000;
+          while (RG.worldApi.running && RG.worldApi.debug.frames < 3 && performance.now() < deadline) await new Promise(r => setTimeout(r,60));
           await picture.end();
           if(location.hash !== '#world') return;
         }

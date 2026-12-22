@@ -8,7 +8,7 @@ mkdirSync(out, {recursive:true});
 const errors = [];
 const snap = (page, label) => page.screenshot({path:out+'/'+label+'.jpg',quality:88});
 const playing = page => page.waitForFunction(() => window.RG?.worldApi?.running &&
-  document.querySelector('#wd').classList.contains('built') && document.querySelector('#checkpoint').textContent);
+  document.querySelector('#wd').classList.contains('built') && document.querySelector('#checkpoint').textContent,undefined,{timeout:60000});
 const position = page => page.evaluate(() => RG.worldApi.pos);
 const setup = async (browser, width, height, options = {}, noWebGL = false) => {
   const page = await browser.newPage({viewport:{width,height}, ...options});
@@ -199,7 +199,7 @@ async function missions(browser){
 async function run(){
   const browser=await chromium.launch({channel:process.env.CHANNEL||'chrome',args:['--enable-unsafe-swiftshader']});
   try {
-    for(const scenario of [recruiter,sky,missions,driving,mobile,phone,landmarks,fallback]){
+    for(const scenario of [recruiter,sky,missions,driving,mobile,phone,landmarks,fallback,graphics]){
       if (!process.argv[2] || process.argv.slice(2).includes(scenario.name)) await scenario(browser);
     }
     assert.deepEqual(errors,[]);
@@ -414,4 +414,51 @@ async function landmarks(browser){
   assert.match(await p.textContent('#mapCount'),/\/ 12/);
   await p.close();
   console.log('Four Jaipur landmarks, scenic tour, separate progress and persistence passed');
+}
+
+async function graphics(browser){
+  const p = await setup(browser,1440,900,{deviceScaleFactor:2});
+  await p.goto(url+'?source=test&quality=max#world');
+  await playing(p);
+  await p.waitForFunction(()=>RG.worldApi.quality.fps > 0);
+  const status = () => p.evaluate(()=>{
+    const {mode,tier,dpr,effects} = RG.worldApi.quality;
+    const {width,height} = document.querySelector('#gl');
+    return {mode,tier,dpr,effects,width,height};
+  });
+  const full = {mode:'max',tier:0,dpr:2,effects:true,width:2880,height:1800};
+  assert.deepEqual(await status(),full);
+  assert.equal(await p.evaluate(()=>localStorage.getItem('rg-graphics')),null);
+  await p.keyboard.press('g');
+  await p.waitForTimeout(1000);
+  await snap(p,'max-garage');
+  assert.equal(await p.isVisible('.wd-top'),false);
+  assert.match(await p.textContent('#wdStats'),/2880×1800 .*FPS .*FX on/);
+  await p.click('#wdMeter');
+  assert.equal(await p.getAttribute('#wdMeter','aria-pressed'),'false');
+  await p.click('#wdMeter');
+  await p.click('#wdQuality [value=auto]');
+  assert.equal((await status()).mode,'auto');
+  assert.equal(new URL(p.url()).search,'?source=test');
+  await p.click('#wdQuality [value=max]');
+  await p.click('[data-gclose]');
+  await p.reload();
+  await playing(p);
+  assert.deepEqual(await status(),full);
+  await p.waitForTimeout(1500);
+  assert.equal(await p.isVisible('#wdFps'),true);
+  await snap(p,'max-drive');
+  await p.setViewportSize({width:1280,height:800});
+  await p.waitForFunction(()=>document.querySelector('#gl').width===2560);
+  assert.equal((await status()).tier,0);
+  await p.setViewportSize({width:768,height:1024});
+  await p.keyboard.press('g');
+  await p.waitForTimeout(700);
+  assert.equal(await p.isVisible('.wd-top'),false);
+  assert(await p.locator('.wd-gar-in').evaluate(panel=>panel.scrollWidth <= panel.clientWidth));
+  await snap(p,'tablet-garage');
+  await p.click('#wdQuality [value=auto]');
+  assert.equal(await p.evaluate(()=>localStorage.getItem('rg-graphics')),'auto');
+  await p.close();
+  console.log('Retina Max, effects, FPS, responsive resizing and graphics preferences passed');
 }

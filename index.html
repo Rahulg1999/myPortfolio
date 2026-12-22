@@ -436,7 +436,7 @@ granted ▌</span><span><b>fieldops</b><small>A terminal you type into.</small><
 <!-- 3 · inside the phone: the board you drive around -->
 <div class="wd" id="wd" tabindex="-1" role="region" aria-label="Jaipur drive" hidden>
   <div class="wd-top">
-    <span class="clk">9:41</span>
+    <span class="wd-clock"><span class="clk">9:41</span><span id="wdFps" hidden></span></span>
     <span class="wd-isl wait" id="wdIsl"><span class="wd-dot"></span><span id="wdIslTx">JAIPUR</span><span class="wd-prog"><i></i></span></span>
     <span class="wd-r"><span id="wdFound">0/12 found</span><span class="wd-bars" id="wdBars" data-n="2" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span>
   </div>
@@ -491,6 +491,14 @@ granted ▌</span><span><b>fieldops</b><small>A terminal you type into.</small><
   <div class="wd-garage" id="wdGarage" hidden role="dialog" aria-label="Garage">
     <div class="wd-gar-in">
       <div class="wd-gar-h"><div><b>Garage.</b><small>Find 4 places for the Hauler, all 12 for Hover.</small></div><button class="wd-b" type="button" data-gclose>Done</button></div>
+      <div class="wd-graphics">
+        <div class="wd-gl">Graphics <button id="wdMeter" type="button" aria-pressed="false">Show FPS</button></div>
+        <div class="wd-opts" id="wdQuality" role="group" aria-label="Graphics quality">
+          <button class="wd-opt" type="button" value="auto" aria-pressed="true"><b>Auto</b><small>Adapts for speed</small></button>
+          <button class="wd-opt" type="button" value="max" aria-pressed="false"><b>Max</b><small>Locks full detail</small></button>
+        </div>
+        <div id="wdStats"></div>
+      </div>
       <p class="wd-gl">Ride</p><div class="wd-opts" id="gRide"></div>
       <p class="wd-gl">Paint</p><div class="wd-sws" id="gPaint"></div>
       <button type="button" class="wd-opt" id="wdMusic" aria-label="Driving music"><b>♫ Driving music</b><span></span></button>

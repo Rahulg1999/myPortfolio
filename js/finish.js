@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 // Keep UI and the map outside the colour pass. Work in linear light, using
 // hardware sRGB conversion to store the scene in four bytes per pixel.
-export function createFinish(renderer){
+export function createFinish(renderer,lite){
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2,2));
   quad.frustumCulled = false;
   const screen = new THREE.OrthographicCamera(-1,1,1,-1,0,1);
@@ -63,13 +63,28 @@ export function createFinish(renderer){
       gl_FragColor=vec4(c+bloom*(1.-c),1.);
       #include <colorspace_fragment>
     }`);
-  let target, light;
+  // Dropping effects used to recompile the whole city for the default
+  // framebuffer. Keep the same colour pipeline and just copy the result.
+  const copy = pass(`
+    void main(){
+      gl_FragColor=texture2D(image,coord);
+      #include <colorspace_fragment>
+    }`);
+  let target, light, offscreen = !lite;
   function resize(enabled){
     const {width:w,height:h} = renderer.domElement;
-    if (enabled && target?.width===w && target.height===h) return;
+    if (enabled === !!light && target?.width===w && target.height===h) return;
     target?.dispose(); light?.dispose();
     target = light = null;
-    if (!enabled || !renderer.capabilities.isWebGL2 || w*h>3600000) return;
+    if (!renderer.capabilities.isWebGL2) return;
+    // Touch devices start directly on the canvas until effects are requested.
+    if (enabled) offscreen = true;
+    if (!offscreen) return;
+    if (!enabled){
+      target = new THREE.WebGLRenderTarget(w,h,{colorSpace:THREE.SRGBColorSpace});
+      uniforms.image.value = target.texture;
+      return;
+    }
     target = new THREE.WebGLRenderTarget(w,h,{
       colorSpace:THREE.SRGBColorSpace, samples:2, depthTexture:new THREE.DepthTexture(w,h)
     });
@@ -83,12 +98,12 @@ export function createFinish(renderer){
   }
   return {
     resize,
-    get active(){ return !!target; },
+    get active(){ return !!light; },
     // Draw into the same kind of buffer as a real frame, so shaders match.
     bind(){ renderer.setRenderTarget(target || null); },
     async warm(){
       if (!target) return;
-      for (const [material,into] of [[highlights,light],[finish,null]]){
+      for (const [material,into] of light ? [[highlights,light],[finish,null]] : [[copy,null]]){
         quad.material = material; renderer.setRenderTarget(into);
         await renderer.compileAsync(quad,screen);
       }
@@ -98,6 +113,12 @@ export function createFinish(renderer){
       renderer.setRenderTarget(target);
       renderer.render(scene,camera);
       if (!target) return;
+      if (!light){
+        renderer.setRenderTarget(null);
+        quad.material=copy;
+        renderer.render(quad,screen);
+        return;
+      }
       uniforms.clip.value.set(camera.near,camera.far);
       renderer.setRenderTarget(light);
       quad.material=highlights;

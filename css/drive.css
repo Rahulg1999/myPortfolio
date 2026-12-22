@@ -51,7 +51,7 @@
   .wd-pin{width:24px;height:24px;font-size:12px}
   .stop-list button{font-size:12px;min-height:44px;padding:4px;gap:5px}
 }
-.wd-gar-in{padding-top:24px;overscroll-behavior:contain}
+.wd-gar-in{padding-top:24px;overscroll-behavior:contain;background:#10111df2}
 .wd-gar-h{position:sticky;top:0;z-index:1;background:#10111def;border-radius:14px;padding:8px;flex:none}
 .wd-gar-in>*{flex:none}
 @media(max-height:610px) and (orientation:landscape){
@@ -158,7 +158,23 @@
 
 /* ---------- the drive fills the screen ---------- */
 html.world.immersive{--bar:0px}
-.world .sitebar{height:50px;transform:translateY(-104%);visibility:hidden;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility 0s .28s}
+.world .sitebar{
+  height:calc(50px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);
+  padding-inline:max(20px,env(safe-area-inset-left)) max(20px,env(safe-area-inset-right));
+  transform:translateY(-104%);visibility:hidden;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility 0s .28s;
+}
+/* The drive has no permanent header, so the open navigation needs its own height budget. */
+@media(max-width:880px){
+  .world #navigation{
+    max-height:calc(100dvh - 50px - env(safe-area-inset-top));overflow:auto;
+    padding-inline:max(var(--gutter),env(safe-area-inset-left)) max(var(--gutter),env(safe-area-inset-right));
+    padding-bottom:max(22px,env(safe-area-inset-bottom));
+  }
+}
+@media(max-width:880px) and (max-height:380px){
+  .world #navigation{padding-block:4px max(6px,env(safe-area-inset-bottom))}
+  .world #navigation a{font-size:16px;padding-block:10px}
+}
 .world.bar-open .sitebar{transform:none;visibility:visible;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
 .wd-site{
   position:absolute;z-index:1;top:calc(7px + env(safe-area-inset-top));left:max(clamp(10px,3vw,32px),env(safe-area-inset-left));
@@ -168,23 +184,33 @@ html.world.immersive{--bar:0px}
 .wd-site svg{width:34px;height:34px}
 .wd-site:hover{background:#493455}
 .wd-top{padding-left:calc(max(clamp(10px,3vw,32px),env(safe-area-inset-left)) + 58px)}
-.wd:has(.wd-garage:not([hidden])) .wd-site{display:none}
+.wd:has(.wd-garage:not([hidden])) :is(.wd-site,.wd-top){display:none}
 @media(max-width:700px){
   #mission{top:calc(59px + env(safe-area-inset-top))}
   .wd-card{top:calc(136px + env(safe-area-inset-top))}
-  .wd-toast{left:62px}
+  .wd-toast{left:62px;top:calc(4px + env(safe-area-inset-top))}
 }
 @media(max-width:700px) and (orientation:portrait){
   #wd .wd-card.scenic{top:calc(126px + env(safe-area-inset-top))}
   .wd-side.open{top:calc(3px + env(safe-area-inset-top))}
+  .wd-map{padding-block:max(4px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-bottom))}
 }
 @media(max-height:610px) and (orientation:landscape){
   .wd-site{top:8px;left:max(10px,env(safe-area-inset-left))}
-  #mission{top:6px;left:calc(max(10px,env(safe-area-inset-left)) + 52px);max-width:calc(100% - 128px)}
+  .wd-side,.wd-side.open{right:max(10px,env(safe-area-inset-right))}
+  #mission{
+    top:6px;left:calc(max(10px,env(safe-area-inset-left)) + 52px);
+    max-width:calc(100% - 108px - max(10px,env(safe-area-inset-left)) - max(10px,env(safe-area-inset-right)));
+  }
+  .wd-toast{top:72px;left:auto;right:max(10px,env(safe-area-inset-right))}
+  .wd-map{padding-inline:max(5px,env(safe-area-inset-left)) max(5px,env(safe-area-inset-right))}
+  .wd-gar-in{padding-right:max(12px,env(safe-area-inset-right))}
   .wd-card{top:auto}
 }
 @media(max-height:361px) and (orientation:landscape),(max-width:555px) and (orientation:landscape){
-  #wd .wd-card{top:68px}
+  #wd .wd-card{top:68px;left:max(10px,env(safe-area-inset-left))}
+  .wd-toast{top:6px;left:calc(max(10px,env(safe-area-inset-left)) + 52px);right:calc(max(10px,env(safe-area-inset-right)) + 52px)}
+  .wd:has(.wd-side.open) .wd-toast{visibility:hidden}
 }
 /* Eight round buttons do not fit one row on the narrowest phones. */
 @media(max-width:372px) and (orientation:portrait){
@@ -200,4 +226,21 @@ html.world.immersive{--bar:0px}
 @media(min-width:701px) and (max-width:1079px) and (min-height:611px),
       (min-width:1080px) and (min-height:611px) and (max-height:644px){
   .wd-toast{top:152px}
+}
+/* Keep the mission off the joystick on large touch tablets. */
+@media(min-width:1080px) and (min-height:645px){
+  .coarse #mission{left:50%;top:calc(59px + env(safe-area-inset-top));bottom:auto;transform:translateX(-50%)}
+  .coarse .wd-toast{top:calc(152px + env(safe-area-inset-top))}
+}
+
+/* Graphics and live performance readout */
+.wd-graphics .wd-gl{display:flex;align-items:center;justify-content:space-between;margin:0 0 4px}
+#wdQuality{grid-template-columns:1fr 1fr}
+#wdMeter{border-radius:20px;padding:7px 12px;color:var(--soft);border:1px solid #ffffff35;font:500 12px var(--mono)}
+#wdMeter[aria-pressed=true]{color:var(--ok);background:#3ddc971c;border-color:currentColor}
+#wdStats,#wdFps{font:500 11px var(--mono);white-space:nowrap}
+#wdStats{margin-top:8px;color:var(--soft)}
+.wd-clock:has(#wdFps:not([hidden])) .clk{display:none}
+@media(max-width:760px),(max-height:610px){
+  .wd-clock,#wdMeter{display:none}
 }

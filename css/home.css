@@ -163,6 +163,7 @@
   #home{padding-inline:10px}
   .hero-links a{font-size:13px;padding:0 10px}
   #inspectUI,.inspecting #inspectUI{right:-12%;font-size:13px}
+  #inspectUI[aria-expanded=true] svg{display:none}
   .floating-logo{left:-12%}
   .locale i{width:16px}
 }

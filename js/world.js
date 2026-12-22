@@ -1,4 +1,5 @@
 import {treeShadows} from './wind.js';
+import {graphicsControls, graphicsProfile} from './quality.js';
 import {createFinish} from './finish.js';
 import {signalTower, observatory} from './landmarks.js';
 import {streetAtlas, sights, sightById} from './atlas.js';
@@ -1750,7 +1751,8 @@ export async function createWorld(renderer, RG){
     for (const key in keys) keys[key] = false;
     card.hidden = true; cardKey = ''; target = null; marker.visible = false; closeMap();
     renderGarage(); viewOffset();
-    const f = gUI.querySelector('[aria-pressed="true"]'); if (f) f.focus({preventScroll: true});
+    gUI.querySelector('.wd-gar-in').scrollTop = 0;
+    const f = gUI.querySelector('#wdQuality [aria-pressed="true"]'); if (f) f.focus({preventScroll: true});
   }
   function closeGarage(){
     if (!garageOpen) return;
@@ -1764,51 +1766,60 @@ export async function createWorld(renderer, RG){
   await stage(.92, 'Starting the engine');
 
   /* ---------- the loop ---------- */
-  // Drop the full-screen effects first when sustained frame time rises.
-  const finish = createFinish(renderer);
-  let frames = 0;
-  const BASE = Math.min(devicePixelRatio || 1, lite ? 1.5 : 2);
-  const TIERS = [...new Set([BASE, 1.5, 1.25, 1, 0.85, 0.7, 0.6].filter(v => v <= BASE))];
-  let bad = 0, good = 0, warm = 3, ceiling = 0, lastUp = -99;
-  const PIN = /[?&]pin\b/.test(location.search);   /* for screenshots: hold full quality */
-  let tier = Math.max(0, TIERS.findIndex(d => d <= 1.5 + 1e-6)), running = false, raf = 0, last = 0, T = 0, probeT = 0, probeN = 0, probeSlow = 0, miniT = 0, accumulator = 0;
-  const DPR = () => TIERS[tier];
-  function size(){
+  const finish = createFinish(renderer,lite);
+  const controls = graphicsControls(() => size());
+  let frames = 0, running = false, raf = 0, last = 0, T = 0, miniT = 0, accumulator = 0;
+  let profile, width, height, density, nextDraw = 0, fps, sampleStart = 0, sampleFrames = 0;
+
+  function buffer(preview = false){
+    // Compile and upload geometry in small batches with the same shader variants
+    // as the first frame. Avoid resolving a full Retina buffer for every batch.
+    const ratio = preview ? Math.min(profile.dpr, 320 / Math.max(width,height)) : profile.dpr;
+    renderer.setDrawingBufferSize(width,height,ratio);
+    finish.resize(profile.effects);
+    fps = undefined;
+    sampleStart = 0;
+    controls.update(cv,finish.active,fps);
+  }
+  function size(preview = false){
     const W = cv.clientWidth || innerWidth, H = cv.clientHeight || innerHeight;
-    renderer.setPixelRatio(DPR()); renderer.setSize(W, H, false); finish.resize(!lite && DPR() >= 1 && tier <= 1); warm = Math.max(warm, 1);
+    const moved = width !== W || height !== H;
+    if (moved || density !== devicePixelRatio || profile.mode !== controls.mode){
+      width = W; height = H; density = devicePixelRatio;
+      profile = graphicsProfile(controls.mode,lite,W,H,density || 1);
+    }
+    buffer(preview);
+    if (!moved && running && !garageOpen) return;
     camera.aspect = W / H; portrait = W / H < 0.85; camera.updateProjectionMatrix(); cameraCut = true;
     viewOffset();
   }
+  function resetClock(){
+    last = nextDraw = sampleStart = 0;
+    profile?.reset();
+  }
   addEventListener('resize', () => { if (running) size(); });
-  const hz = {n: 0, t: 0, d: [], cap: false, skip: false};
+  document.addEventListener('visibilitychange', resetClock);
   function frame(now){
     raf = requestAnimationFrame(frame);
-    /* on 120 Hz and faster screens, draw every other frame: half the GPU work, still 60 fps */
-    if (hz.n < 40){ hz.d.push(now - hz.t); hz.t = now; hz.n++; if (hz.n === 40){ hz.d.sort((a, b) => a - b); hz.cap = hz.d[20] < 10; } }
-    if (hz.cap && (hz.skip = !hz.skip)) return;
-    const raw = Math.min((now - last) / 1000, 0.25); last = now;
     if (document.hidden) return;
+    // Schedule from elapsed time so a display switching from 120 to 60 Hz
+    // doesn't leave us drawing every other frame at 30 fps.
+    if (now + 1 < nextDraw) return;
+    nextDraw = Math.max(now - 1000/60, nextDraw) + 1000/60;
     if (mapOpen || mission.open || RG.sheetOpen?.()){
       if (window.SFX) SFX.engine(0, 0, false, style.ride);
+      if (last) resetClock();
       return; // Hold the last frame while a panel covers the road.
     }
+    const raw = last ? (now - last) / 1000 : 0;
+    last = now;
     const dt = Math.min(raw, 0.1);
-    if (warm > 0) warm -= raw;   /* ignore the hitches right after starting or resizing */
-    else { probeT += raw; probeN++; if (raw > 1 / 45) probeSlow++; }
-    // Far too slow to drive: drop straight to the lightest step.
-    if (!PIN && probeT > .9 && probeT / probeN > .085 && tier < TIERS.length - 1){
-      tier = TIERS.length - 1; ceiling = Math.max(0, tier - 1); bad = good = 0; size(); probeT = probeN = probeSlow = 0;
-    }
-    if (probeT > 2){
-      const f = probeSlow / probeN;
-      if (!PIN && f > 0.35){
-        good = 0;
-        if (++bad >= 2 && tier < TIERS.length - 1){ if (T - lastUp < 12) ceiling = tier + 1; tier++; bad = 0; size(); }
-      } else if (!PIN && f < 0.04){
-        bad = 0;
-        if (++good >= 4 && tier > ceiling){ tier--; lastUp = T; good = 0; size(); }
-      } else { bad = Math.max(0, bad - 1); good = 0; }
-      probeT = probeN = probeSlow = 0;
+    if (!garageOpen && profile.sample(raw)) buffer();
+    if (!sampleStart){ sampleStart = now; sampleFrames = frames; }
+    if (now - sampleStart >= 1000){
+      fps = Math.round(1000 * (frames - sampleFrames) / (now - sampleStart));
+      controls.update(cv,finish.active,fps);
+      sampleStart = now; sampleFrames = frames;
     }
     T += dt;
     if (!garageOpen){
@@ -1826,7 +1837,7 @@ export async function createWorld(renderer, RG){
     if (window.SFX) SFX.engine(garageOpen ? 0 : car.vf, garageOpen ? 0 : Math.abs(car.slip), !!keys.boost, style.ride);
     miniT += dt; if (mx && miniT > 0.12){ miniT = 0; drawMap(mx, mini.width, mini.height, false); }
     skidU.uTime.value = T;
-    updateTrees(T,lite || tier>1);
+    updateTrees(T,lite || profile.tier>1);
     surface.update(dt,T,car,finish.active);
     finish.draw(scene,camera);
     frames++;
@@ -1838,7 +1849,7 @@ export async function createWorld(renderer, RG){
   async function warmUp(){
     const rest = () => new Promise(r => setTimeout(r));
     renderer.debug.checkShaderErrors = /[?&]debug\b/.test(location.search);
-    size(); placeCar(0); stepCamera(0);
+    size(true); placeCar(0); stepCamera(0);
     await stage(.93, 'Mixing the paints');
     finish.bind();
     await Promise.race([renderer.compileAsync(scene,camera), new Promise(r => setTimeout(r,25000))]);
@@ -1885,7 +1896,7 @@ export async function createWorld(renderer, RG){
       let dark = false; try { dark = localStorage.getItem('rg-night') === '1'; } catch {}
       setNight(dark, true);
       if (window.SFX) SFX.engineOn();
-      last = performance.now(); raf = requestAnimationFrame(frame);
+      last = nextDraw = sampleStart = 0; raf = requestAnimationFrame(frame);
       requestAnimationFrame(() => wd.classList.add('ready'));
     },
     pause(){
@@ -1903,7 +1914,7 @@ export async function createWorld(renderer, RG){
     get pos(){ return {...car, target, drift:!!keys.drift, boost:!!keys.boost, ride:style.ride, overview}; },
     get debug(){ return {renderer, scene, camera, frames, mirror:surface.mirror}; },
     get night(){ return surface.night; },
-    get quality(){ return {tier, dpr: DPR(), steps: TIERS.length, effects: finish.active}; },
+    get quality(){ return {mode:profile.mode, tier:profile.tier, dpr:profile.dpr, steps:profile.steps, effects:finish.active, fps}; },
     get running(){ return running; }
   };
   return api;
