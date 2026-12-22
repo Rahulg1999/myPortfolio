@@ -84,6 +84,16 @@ export function createFinish(renderer){
   return {
     resize,
     get active(){ return !!target; },
+    // Draw into the same kind of buffer as a real frame, so shaders match.
+    bind(){ renderer.setRenderTarget(target || null); },
+    async warm(){
+      if (!target) return;
+      for (const [material,into] of [[highlights,light],[finish,null]]){
+        quad.material = material; renderer.setRenderTarget(into);
+        await renderer.compileAsync(quad,screen);
+      }
+      renderer.setRenderTarget(null);
+    },
     draw(scene,camera){
       renderer.setRenderTarget(target);
       renderer.render(scene,camera);

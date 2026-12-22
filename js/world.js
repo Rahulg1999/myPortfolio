@@ -1795,6 +1795,10 @@ export async function createWorld(renderer, RG){
     const dt = Math.min(raw, 0.1);
     if (warm > 0) warm -= raw;   /* ignore the hitches right after starting or resizing */
     else { probeT += raw; probeN++; if (raw > 1 / 45) probeSlow++; }
+    // Far too slow to drive: drop straight to the lightest step.
+    if (!PIN && probeT > .9 && probeT / probeN > .085 && tier < TIERS.length - 1){
+      tier = TIERS.length - 1; ceiling = Math.max(0, tier - 1); bad = good = 0; size(); probeT = probeN = probeSlow = 0;
+    }
     if (probeT > 2){
       const f = probeSlow / probeN;
       if (!PIN && f > 0.35){
@@ -1827,6 +1831,52 @@ export async function createWorld(renderer, RG){
     finish.draw(scene,camera);
     frames++;
   }
+
+  // Compile every shader in the background, then draw the city a few objects
+  // at a time. Doing it all in the first frame froze the page long enough for
+  // the browser to offer to close it.
+  async function warmUp(){
+    const rest = () => new Promise(r => setTimeout(r));
+    renderer.debug.checkShaderErrors = /[?&]debug\b/.test(location.search);
+    size(); placeCar(0); stepCamera(0);
+    await stage(.93, 'Mixing the paints');
+    finish.bind();
+    await Promise.race([renderer.compileAsync(scene,camera), new Promise(r => setTimeout(r,25000))]);
+    await finish.warm();
+    await stage(.95, 'Painting the walls');
+    const parts = [], groups = [];
+    scene.traverse(o => {
+      if (o.isLight || o === scene) return;
+      if (o.isMesh || o.isPoints || o.isLine || o.isSprite) parts.push([o,o.visible,o.frustumCulled]);
+      else groups.push([o,o.visible]);
+    });
+    const nested = new Set(parts.map(p => p[0]).filter(o => o.children.length));
+    groups.forEach(([o]) => { o.visible = true; });
+    // A mesh with children has to stay visible for them to draw.
+    parts.forEach(([o]) => { o.visible = nested.has(o); o.frustumCulled = false; });
+    renderer.shadowMap.needsUpdate = false;
+    for (let i = 0, count = 1; i < parts.length;){
+      const slice = parts.slice(i,i+count), from = performance.now();
+      slice.forEach(([o]) => { o.visible = true; });
+      finish.bind(); renderer.render(scene,camera);
+      slice.forEach(([o]) => { o.visible = nested.has(o); });
+      i += count;
+      const took = performance.now()-from;
+      count = Math.max(1,Math.min(60, took < 12 ? count*2 : took > 40 ? count>>1 : count));
+      RG.stage?.(.95+.045*i/parts.length);
+      await rest();
+    }
+    // Tree shadows use their own shaders, so give them a slice each as well.
+    for (const [o] of parts) if (o.castShadow){
+      o.visible = true; renderer.shadowMap.needsUpdate = true;
+      finish.bind(); renderer.render(scene,camera);
+      o.visible = nested.has(o); await rest();
+    }
+    parts.forEach(([o,visible,culled]) => { o.visible = visible; o.frustumCulled = culled; });
+    groups.forEach(([o,visible]) => { o.visible = visible; });
+    renderer.setRenderTarget(null);
+  }
+  await warmUp();
 
   const api = {
     start(){
