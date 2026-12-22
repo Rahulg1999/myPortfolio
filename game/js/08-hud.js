@@ -108,7 +108,7 @@ function syncHUD() {
   }
   txt(hud.score, 'score', P.score.toLocaleString());
   txt(hud.kills, 'kills', String(P.kills).padStart(2, '0'));
-  txt(hud.remain, 'remain', String(enemies.length + spawnQueue.length).padStart(2, '0'));
+  txt(hud.remain, 'remain', String(enemies.length + spawnQueue.length + (pendingBoss || BOSS.active ? 1 : 0)).padStart(2, '0'));
   sty(hud.dash, 'dash', 'transform', 'scaleX(' + (Math.round((1 - P.dashCool / P.dashMax) * 50) / 50) + ')');
   if (hc.ads !== P.ads) { hc.ads = P.ads; $('adsLabel').classList.toggle('on', P.ads); }
   txt(hud.wpn, 'wpn', W().name);
@@ -213,7 +213,9 @@ function die() {
     if (!P.respawning) mpSelfDown(mpRecentAttacker());
     return;
   }
+  if (state !== 'play') return;
   state = 'dead';
+  releaseControls();
   exitLock();
   sfx.lose();
   $('endEyebrow').textContent = 'Contract failed';
@@ -224,7 +226,9 @@ function die() {
   showEnd(settleRun(false));
 }
 function win() {
+  if (state !== 'play') return;
   state = 'win';
+  releaseControls();
   exitLock();
   sfx.win();
   $('endEyebrow').textContent = 'Contract closed';
@@ -281,9 +285,23 @@ function showEnd(payout) {
   $('end').classList.add('show');
 }
 
+function releaseControls() {
+  for (const key in keys) keys[key] = false;
+  qWheelArmed = false;
+  closeWheel(false);
+  breakAds();
+  P.jumpBuf = 0;
+  if (MP.sbFull) { MP.sbFull = false; renderScoreboard(); }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && !mpInMatch()) pause();
+  clock.getDelta();
+  resetPerformance();
+});
 function pause() {
   if (state !== 'play') return;
   state = 'pause';
+  releaseControls();
   exitLock();
   refreshPause();
   $('pause').classList.add('show');
@@ -292,6 +310,7 @@ let lockAsk = 0;
 
 function resume() {
   $('pause').classList.remove('show');
+  resetPerformance();
   state = 'play';
   requestLock();
 }
@@ -824,7 +843,7 @@ function update(dt) {
   if (P.noDmg > Math.max(1.2, 6 - rec * 0.4) && P.hp < P.maxHp) P.hp = Math.min(P.maxHp, P.hp + 11 * (1 + rec * 0.08) * dt);
 
   if (P.burstLeft > 0 && P.fireCool <= 0) { P.burstLeft--; shootOnce(); }
-  else if (keys.fire && (W().auto || keys.fireEdge)) shoot();
+  else if (keys.fireEdge || (keys.fire && W().auto)) shoot();
   keys.fireEdge = false;
   P.meleeT = Math.max(0, P.meleeT - dt);
   P.nadeCool = Math.max(0, P.nadeCool - dt);
@@ -1072,6 +1091,10 @@ function update(dt) {
   gl3.color.copy(C(W().tint));
 
   /* --- waves --- */
+  if (pendingBoss && !mpInMatch() && (pendingBoss.delay -= dt) <= 0) {
+    spawnBoss(pendingBoss.tier);
+    pendingBoss = null;
+  }
   if (mpInMatch()) { /* deathmatch: no PvE waves */ }
   else if (spawnQueue.length) {
     spawnCool -= dt;
@@ -1079,7 +1102,7 @@ function update(dt) {
       spawnEnemy(spawnQueue.pop(), findSpawn());
       spawnCool = Math.max(0.4, 1.5 - wave * 0.08) * diffMul().spawnInt;
     }
-  } else if (enemies.length === 0 && !BOSS.active) {
+  } else if (enemies.length === 0 && !BOSS.active && !pendingBoss) {
     waveTimer -= dt;
     if (waveTimer <= 0) {
       if (wave >= EXTRACT_WAVE && !extraction) {
@@ -1295,6 +1318,7 @@ function update(dt) {
   for (let i = pickups.length - 1; i >= 0; i--) {
     const p = pickups[i];
     p.t += dt; p.life -= dt;
+    if (p.life <= 0) { despawnPickup(p); pickups.splice(i, 1); continue; }
     if (p.pulseT > 0) p.pulseT -= dt;
     p.g.rotation.y += dt * 1.8;
     p.g.position.y = floorAt(p.g.position.x, p.g.position.z) + 1.0 + Math.sin(p.t * 2.6) * 0.18;

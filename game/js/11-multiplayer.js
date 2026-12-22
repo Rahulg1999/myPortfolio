@@ -2068,7 +2068,11 @@ function applyPerk() {
   P.magMul = 1 + U.reserve * 0.15;
   P.speedMul = 1; P.reloadMul = 1; P.lootMul = 1;
   if (perk === 'scavenger') { P.lootMul = 1.9; grantMod(null); }
-  if (perk === 'gunslinger') { P.reloadMul = 0.65; grantWeapon('scatter'); switchWeapon('pulse'); }
+  if (perk === 'gunslinger') {
+    P.reloadMul = 0.65;
+    const free = P.slots.indexOf(null);
+    if (free >= 0 && !P.owned.scatter) { P.slots[free] = 'scatter'; P.owned.scatter = true; }
+  }
   if (perk === 'bulwark') { P.maxHp += 40; P.shield = 40; }
   if (perk === 'phantom') { P.dashMax *= 0.5; P.speedMul = 1.15; }
   P.hp = P.maxHp;
@@ -2552,7 +2556,7 @@ function exitLock() {
   if (document.exitPointerLock) { try { document.exitPointerLock(); } catch (err) {} }
 }
 function requestLock() {
-  if (embedded || !document.body.requestPointerLock) return;
+  if (matchMedia('(pointer: coarse)').matches || embedded || !document.body.requestPointerLock) return;
   const now = performance.now();
   if (now - lockAsk < 600) return;
   lockAsk = now;

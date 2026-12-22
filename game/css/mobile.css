@@ -97,3 +97,95 @@
   .rail .brand .mark { width: 26px; height: 26px; font-size: 10px; }
   #menu .stage { padding: 12px 16px; }
 }
+
+/* Give the menu a single scroll area below a reachable navigation rail. */
+@media (max-width:820px), (max-height:620px) {
+  #menu .shell{min-width:0;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);height:calc(100dvh - 20px)}
+  #menu .rail{flex-direction:row;align-items:center;gap:10px;padding:6px 10px;min-width:0}
+  #menu .brand{margin:0;flex:none}
+  #menu #nav{flex-direction:row;min-width:0;overflow-x:auto}
+  #menu #nav button{white-space:nowrap;min-height:24px}
+  #menu .railFoot,#menu .navSep{display:none}
+  #menu .stage{padding:16px}
+  #menu .tick{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:14px;margin-top:18px}
+  #menu .tick b{font-size:14px;overflow-wrap:anywhere}
+  #menu .cardGrid.wide{grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}
+  #pause .tiles,#pause .lbl,#pause .row{margin-top:10px!important}
+  .panel .card .row{bottom:0;background:#060911}
+}
+@media (max-width:480px) {
+  #menu .brand .bt{display:none}
+  #menu .stage{padding:16px 12px}
+  #menu .set,#pause .set{gap:6px;grid-template-columns:minmax(0,1fr) auto 30px}
+}
+@media (min-width:540px) and (max-height:470px) {
+  #menu .homeGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #menu .field input,#menu .field select{min-width:0;letter-spacing:.04em}
+}
+
+/* Keep both thumb zones clear. The radar sits below the health readout and
+   the weapon readout stays next to Pause, with no controls over either. */
+body.tcoarse{
+  --edge-l:max(10px,env(safe-area-inset-left));
+  --edge-r:max(10px,env(safe-area-inset-right));
+  --edge-t:max(8px,env(safe-area-inset-top));
+}
+body.tcoarse #tui,body.tcoarse #hud{
+  inset:var(--edge-t) var(--edge-r) env(safe-area-inset-bottom) var(--edge-l);
+}
+body.tcoarse #tui .btn{font-size:10px;background:rgba(4,9,20,.66);touch-action:none}
+body.tcoarse #tui .btn:is(.on,.held){border-color:var(--ice);background:#7fe4ff;color:#04060b}
+body.tcoarse #tui .pause{top:0;right:0}
+body.tcoarse #tui .fire{border-color:var(--ice);font-size:13px;box-shadow:inset 0 0 16px #3df5ff45}
+body.tcoarse #tui :is(.duck,.dash,.optic){left:166px;bottom:34px;width:50px;height:50px}
+body.tcoarse #tui .dash{bottom:94px}
+body.tcoarse #tui .optic{bottom:154px}
+body.tcoarse #strip{top:0;gap:10px;padding:5px 12px;transform:translateX(-50%)}
+body.tcoarse #strip .unit b{font-size:16px}
+body.tcoarse #strip .unit em{letter-spacing:.12em}
+body.tcoarse #objective{top:46px;font-size:10px;letter-spacing:.07em}
+body.tcoarse #toast{top:70px;width:48%;text-align:center}
+body.tcoarse #toast div{font-size:10px;letter-spacing:.08em;padding:3px 6px;background:#050910bc}
+body.tcoarse #toast div:nth-last-child(n+3){display:none}
+body.tcoarse #bossBar,body.tcoarse #eventBox{top:68px}
+body.tcoarse #hud:has(#eventBox.on,#bossBar[style*="block"]) #toast{display:none}
+body.tcoarse #vitals,body.tcoarse #weapon{
+  top:0;bottom:auto;transform:none;width:112px;padding:8px 10px;
+  background:rgba(4,7,14,.74);border:1px solid #7fe4ff40;opacity:var(--ho);
+}
+body.tcoarse #vitals{left:0}
+body.tcoarse .vHead b,body.tcoarse #ammoRow b{font-size:22px}
+body.tcoarse #hpBar{height:5px;margin-top:5px}
+body.tcoarse #dashWrap{margin-top:6px}
+body.tcoarse #dashFill{width:46px}
+body.tcoarse #weapon{right:52px}
+body.tcoarse #wpnName{font-size:9px;letter-spacing:.04em;white-space:nowrap}
+body.tcoarse #reloadRing{right:44px;bottom:5px}
+body.tcoarse #radarCluster{left:0;right:auto;top:64px;transform:none;width:100px}
+body.tcoarse #minimapWrap,body.tcoarse #minimap{width:100px;height:100px}
+body.tcoarse :is(#wpnSub,#pips,#slots,#adsLabel,#scopeChip,#stanceChip,#nadeRow,#abilityBox,#chips,
+  #radarFoot,#miniLegend,#miniLabel,#contractHud,#proxLabel){display:none!important}
+body.touching #takePrompt{
+  pointer-events:auto;cursor:pointer;top:auto;bottom:18px;transform:translateX(-50%);
+  width:max-content;max-width:36vw;white-space:normal;text-align:center;
+  padding:12px;font-size:11px;letter-spacing:.06em;
+}
+body.touching #takePrompt :is(b,em){display:none}
+@media (max-height:520px), (max-width:740px) {
+  body.tcoarse #tui :is(.duck,.dash,.optic){width:44px;height:44px;left:118px;bottom:12px}
+  body.tcoarse #tui .dash{bottom:62px}
+  body.tcoarse #tui .optic{bottom:112px}
+  body.tcoarse #tui .stick{left:4px;bottom:14px;width:104px;height:104px}
+  body.tcoarse #tui .hint{display:none}
+  body.tcoarse #strip :is(#unitClock,#unitMap,#sepClock,#sepHostiles){display:none}
+  body.tcoarse #objective{font-size:9px;left:18%;right:18%}
+  body.tcoarse #toast{top:74px}
+  body.tcoarse #eventBox{width:46%;padding:4px 6px}
+  body.tcoarse #minimapWrap,body.tcoarse #minimap{width:min(94px,26vh);height:min(94px,26vh)}
+}
+@media (prefers-reduced-motion:reduce){body.tcoarse #trot .ph{animation:none}}
+@media (max-width:680px) {
+  body.tcoarse #objective{left:22%;right:30%}
+  body.tcoarse #toast{top:80px}
+  body.tcoarse #bossBar,body.tcoarse #eventBox{top:80px}
+}

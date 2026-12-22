@@ -5,7 +5,7 @@
    touches no game logic: movement writes the same `keys.KeyW/A/S/D` flags the
    keyboard handler writes, look nudges `P.yaw` / `P.pitch` exactly like the mouse
    handler does, and the action buttons dispatch real keydown/keyup events so
-   jump buffering, the weapon wheel and reload behave identically.
+   jump buffering, crouching and reload behave identically.
 --------------------------------------------------------------------------- */
 (function () {
   var started = false;
@@ -76,10 +76,10 @@
     '#trot span{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.6;line-height:1.7}',
     '#trot button{margin-top:22px;background:#3DF5FF;color:#04060B;border:0;border-radius:4px;',
     'padding:13px 20px;font:inherit;font-size:11px;letter-spacing:.14em;text-transform:uppercase}',
-    '#tfs{position:fixed;left:12px;top:12px;z-index:120;display:none;background:rgba(10,14,20,.5);',
+    '#tfs{background:rgba(10,14,20,.5);',
     'border:1px solid rgba(255,255,255,.25);color:#dff6ff;border-radius:8px;padding:9px 12px;',
     'font-family:ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase}',
-    'body.tcoarse #tfs{display:block}'
+    '#tfs[hidden]{display:none}'
   ].join('');
   document.head.appendChild(css);
 
@@ -87,6 +87,9 @@
   ui.id = 'tui';
   ui.innerHTML =
     '<div class="stick" id="tStick"><div class="knob" id="tKnob"></div></div>' +
+    '<div class="btn dash" data-act="dash">Dash</div>' +
+    '<div class="btn duck" data-act="duck">Duck</div>' +
+    '<div class="btn optic" data-act="optic">Optic</div>' +
     '<div class="btn fire" data-act="fire">Fire</div>' +
     '<div class="btn jump" data-act="jump">Jump</div>' +
     '<div class="btn ads"  data-act="ads">ADS</div>' +
@@ -109,7 +112,15 @@
 
   var fsBtn = document.createElement('button');
   fsBtn.id = 'tfs'; fsBtn.type = 'button'; fsBtn.textContent = 'Fullscreen';
-  document.body.appendChild(fsBtn);
+  document.querySelector('#v-home .row').appendChild(fsBtn);
+  var fsAvailable = document.fullscreenEnabled || document.webkitFullscreenEnabled;
+  fsBtn.hidden = !fsAvailable;
+  document.getElementById('tGoFs').hidden = !fsAvailable;
+  function syncFullscreen() {
+    fsBtn.hidden = !fsAvailable || !!(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+  document.addEventListener('fullscreenchange', syncFullscreen);
+  document.addEventListener('webkitfullscreenchange', syncFullscreen);
 
   function goFullscreen() {
     var el = document.documentElement;
@@ -125,26 +136,22 @@
   }
   fsBtn.addEventListener('click', goFullscreen);
   document.getElementById('tGoFs').addEventListener('click', goFullscreen);
-  /* any tap that starts a run also asks for fullscreen + landscape */
-  document.addEventListener('click', function (e) {
-    var t = e.target.closest && e.target.closest('#play, #deployBtn, [data-view="deploy"]');
-    if (t) goFullscreen();
-  }, true);
-
+  // Pause exactly once on rotation. Keep the prompt until landscape returns.
   var portraitPaused = false;
   function orientationCheck() {
-    var portrait = (window.matchMedia && matchMedia('(orientation: portrait)').matches) || innerHeight > innerWidth;
-    var playing = (typeof state !== 'undefined') && (state === 'play');
-    rot.classList.toggle('on', portrait && playing);
-    if (portrait && playing && !portraitPaused) { portraitPaused = true; tap('Escape'); }
-    if (!portrait) portraitPaused = false;
+    var portrait = innerHeight > innerWidth;
+    if (portrait && state === 'play') {
+      portraitPaused = true;
+      pause();
+    }
+    if (!portrait || state !== 'pause') portraitPaused = false;
+    rot.classList.toggle('on', portraitPaused);
   }
   addEventListener('resize', orientationCheck);
   addEventListener('orientationchange', orientationCheck);
 
   function key(code, down) {
     document.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code: code, bubbles: true }));
-    dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code: code, bubbles: true }));
   }
   function tap(code, hold) {
     key(code, true);
@@ -172,6 +179,7 @@
   }
   stick.addEventListener('touchstart', function (e) {
     var t = e.changedTouches[0], r = stick.getBoundingClientRect();
+    R = (r.width - knob.offsetWidth) / 2;
     stickId = t.identifier; sx = r.left + r.width / 2; sy = r.top + r.height / 2;
     moveFrom(t.clientX - sx, t.clientY - sy);
     e.preventDefault();
@@ -197,7 +205,7 @@
       if (t.identifier === lookId) {
         var dx = t.clientX - lx, dy = t.clientY - ly;
         lx = t.clientX; ly = t.clientY;
-        var s = (CFG.sens || 0.0022) * 1.5 * (P.ads ? (OPT.adsSens || 0.7) : 1);
+        var s = CFG.sens * 1.5 * (P.ads ? OPT.adsSens * SC().sens : 1);
         P.yaw -= dx * s;
         P.pitch = Math.max(-1.5, Math.min(1.5, P.pitch - dy * s * (OPT.invertY ? -1 : 1)));
         e.preventDefault();
@@ -215,6 +223,13 @@
   document.addEventListener('touchend', endTouch, { passive: true });
   document.addEventListener('touchcancel', endTouch, { passive: true });
 
+  // The offer text is refreshed every frame, so handle the tap on its container.
+  document.getElementById('takePrompt').addEventListener('touchstart', function(e) {
+    if (state !== 'play') return;
+    e.preventDefault(); e.stopPropagation();
+    takeOfferedWeapon();
+  }, {passive:false});
+
   /* ---- action buttons ---- */
   ui.querySelectorAll('.btn').forEach(function (b) {
     var act = b.dataset.act;
@@ -223,7 +238,10 @@
       b.classList.add('held');
       if (act === 'fire') { keys.fire = true; keys.fireEdge = true; }
       else if (act === 'jump') { key('Space', true); }
-      else if (act === 'swap') { key('KeyQ', true); }
+      else if (act === 'swap') cycleWeapon();
+      else if (act === 'dash') tap('KeyE');
+      else if (act === 'duck') tap('KeyC');
+      else if (act === 'optic') tap('KeyV');
       else if (act === 'ads') {
         P.ads = !P.ads;
         document.body.classList.toggle('ads', P.ads);
@@ -234,25 +252,45 @@
       else if (act === 'abil') tap('KeyF');
       else if (act === 'pause') tap('Escape');
     }, { passive: false });
-    b.addEventListener('touchend', function (e) {
-      e.preventDefault(); e.stopPropagation();
+    function release(e) {
+      if (e.targetTouches.length) return;
+      if (e.cancelable) e.preventDefault();
+      e.stopPropagation();
       b.classList.remove('held');
       if (act === 'fire') keys.fire = false;
       else if (act === 'jump') key('Space', false);
-      else if (act === 'swap') key('KeyQ', false);
-    }, { passive: false });
+    }
+    b.addEventListener('touchend', release, {passive:false});
+    b.addEventListener('touchcancel', release, {passive:false});
   });
 
   /* ---- show the pad only while a run is live ---- */
+  var ads = ui.querySelector('.ads'), duck = ui.querySelector('.duck');
+  var nade = ui.querySelector('.nade'), skill = ui.querySelector('.abil');
+  function resetPad() {
+    clearMove();
+    keys.fire = keys.fireEdge = keys.Space = false;
+    stickId = lookId = null;
+    ui.querySelectorAll('.held').forEach(function (b) { b.classList.remove('held'); });
+  }
+  addEventListener('blur', resetPad);
   var wasOn = false;
   (function watch() {
     var on = (typeof state !== 'undefined') && state === 'play';
+    if (on) {
+      ads.classList.toggle('on', P.ads);
+      duck.classList.toggle('on', P.crouchLock);
+      var count = 'G ×' + P.nades;
+      if (nade.textContent !== count) nade.textContent = count;
+      var ready = P.abilityCool > 0 ? Math.ceil(P.abilityCool) + 's' : 'Skill';
+      if (skill.textContent !== ready) skill.textContent = ready;
+    }
     if (on !== wasOn) {
       wasOn = on;
       ui.classList.toggle('on', on);
       document.body.classList.toggle('touching', on);
       orientationCheck();
-      if (!on) { clearMove(); keys.fire = false; stickId = lookId = null; }
+      if (!on) resetPad();
     }
     requestAnimationFrame(watch);
   })();

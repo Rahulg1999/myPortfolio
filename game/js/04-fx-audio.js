@@ -155,7 +155,7 @@ function initAudio() {
   const Ctx = window.AudioContext || window.webkitAudioContext;
   if (!Ctx) return;
   AC = new Ctx();
-  master = AC.createGain(); master.gain.value = 0.5; master.connect(AC.destination);
+  master = AC.createGain(); master.gain.value = OPT.volume; master.connect(AC.destination);
   const len = AC.sampleRate * 2;
   noiseBuf = AC.createBuffer(1, len, AC.sampleRate);
   const d = noiseBuf.getChannelData(0);
@@ -164,7 +164,7 @@ function initAudio() {
   // rain bed
   const src = AC.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
   const hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900;
-  rainGain = AC.createGain(); rainGain.gain.value = 0.05;
+  rainGain = AC.createGain(); rainGain.gain.value = OPT.ambience ? 0.05 : 0;
   src.connect(hp); hp.connect(rainGain); rainGain.connect(master); src.start();
   // sub drone
   musicGain = AC.createGain(); musicGain.gain.value = 0.0; musicGain.connect(master);

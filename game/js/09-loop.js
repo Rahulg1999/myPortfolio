@@ -23,6 +23,7 @@ function render() {
 
   // 1 — planar reflection of the wet street
   if (CFG.quality === 'high') {
+    const wasRaining = rain.visible;
     ground.visible = false; rain.visible = false;
     reflCam.projectionMatrix.copy(camera.projectionMatrix);
     reflCam.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
@@ -31,7 +32,7 @@ function render() {
     renderer.setRenderTarget(rtRefl);
     renderer.clear(true, true, false);
     renderer.render(scene, reflCam);
-    ground.visible = true; rain.visible = true;
+    ground.visible = true; rain.visible = wasRaining;
   }
 
   // 2 — world
@@ -44,7 +45,21 @@ function render() {
   vmCam.aspect = camera.aspect; vmCam.updateProjectionMatrix();
   renderer.render(vmScene, vmCam);
 
-  // 4 — bloom, two octaves
+  // Skip the entire blur chain if the player has disabled bloom.
+  if (matFinal.uniforms.bloom.value > 0) renderBloom(w,h);
+
+  // 5 — grade
+  matFinal.uniforms.tD.value = rtScene.texture;
+  matFinal.uniforms.tB.value = rtA.texture;
+  matFinal.uniforms.tW.value = rtC.texture;
+  matFinal.uniforms.time.value = time;
+  matFinal.uniforms.hurt.value = hurtFlash;
+  matFinal.uniforms.speed.value = clamp(Math.hypot(P.vel.x, P.vel.z) / 46, 0, 1) * (P.dashT > 0 ? 1 : 0.25);
+  matFinal.uniforms.res.value.set(w, h);
+  blit(matFinal, null);
+}
+
+function renderBloom(w,h) {
   matBright.uniforms.tD.value = rtScene.texture;
   blit(matBright, rtA);
   const iters = CFG.quality === 'high' ? 2 : 1;
@@ -59,24 +74,44 @@ function render() {
     matBlur.uniforms.tD.value = rtC.texture; matBlur.uniforms.dir.value.set(1, 0); blit(matBlur, rtD);
     matBlur.uniforms.tD.value = rtD.texture; matBlur.uniforms.dir.value.set(0, 1); blit(matBlur, rtC);
   }
-
-  // 5 — grade
-  matFinal.uniforms.tD.value = rtScene.texture;
-  matFinal.uniforms.tB.value = rtA.texture;
-  matFinal.uniforms.tW.value = rtC.texture;
-  matFinal.uniforms.time.value = time;
-  matFinal.uniforms.hurt.value = hurtFlash;
-  matFinal.uniforms.speed.value = clamp(Math.hypot(P.vel.x, P.vel.z) / 46, 0, 1) * (P.dashT > 0 ? 1 : 0.25);
-  matFinal.uniforms.res.value.set(w, h);
-  blit(matFinal, null);
 }
 
 const clock = new T.Clock();
 let frameMs = 16.7, scaleCool = 3, perfOn = false, perfCool = 0, perfFrames = 0, frameErrors = 0;
 const perfEl = $('perf');
 
-function loop() {
+let nextMenuFrame = 0, scaleWindow = 0, slowFrames = 0, fastFrames = 0, samples = 0;
+function resetPerformance() {
+  frameMs = 16.7;
+  scaleWindow = slowFrames = fastFrames = samples = 0;
+  scaleCool = 2;
+}
+function adaptResolution(raw) {
+  if (!OPT.adaptive || raw <= 0) return;
+  if (scaleCool > 0) { scaleCool -= raw; return; }
+  // Look for sustained pressure. On a 60 Hz display a 13 ms average
+  // is unreachable, so the previous controller could never recover.
+  scaleWindow += Math.min(raw,.1);
+  samples++;
+  if (raw > 1/30 + .002) slowFrames++;
+  if (raw < 1/48) fastFrames++;
+  if (scaleWindow < 2) return;
+  const previous = renderScale;
+  if (slowFrames / samples > .3) renderScale = Math.max(.6, renderScale - .1);
+  else if (fastFrames / samples > .9) renderScale = Math.min(1, renderScale + .1);
+  if (previous !== renderScale) {
+    applyScale();
+    scaleCool = previous > renderScale ? 3 : 6;
+  }
+  scaleWindow = slowFrames = fastFrames = samples = 0;
+}
+
+function loop(now = performance.now()) {
   requestAnimationFrame(loop);
+  if (document.hidden) return;
+  // A menu only needs a drifting backdrop. Free up the GPU between frames.
+  if (state !== 'play' && now < nextMenuFrame) return;
+  nextMenuFrame = now + 1000 / 24;
   const raw = clock.getDelta();
   let dt = Math.min(raw, 0.05);
   // the wheel slows time rather than pausing it — a free pause would be abusable in PvP
@@ -85,14 +120,7 @@ function loop() {
 
   // Resolution follows the frame budget: drop pixels before dropping frames.
   frameMs = frameMs * 0.92 + Math.min(raw * 1000, 90) * 0.08;
-  scaleCool -= dt;
-  if (state === 'play' && OPT.adaptive && scaleCool <= 0) {
-    if (frameMs > 21 && renderScale > 0.6) {
-      renderScale = Math.max(0.6, renderScale - 0.12); applyScale(); scaleCool = 2.5; frameMs = 16.7;
-    } else if (frameMs < 13 && renderScale < 1) {
-      renderScale = Math.min(1, renderScale + 0.12); applyScale(); scaleCool = 4; frameMs = 16.7;
-    }
-  }
+  if (state === 'play') adaptResolution(raw);
 
   try {
     update(dt);
@@ -109,7 +137,7 @@ function loop() {
     if (perfCool <= 0) {
       const r = renderer.info.render;
       perfEl.textContent = Math.round(1000 / frameMs) + ' fps · ' + r.calls + ' calls · '
-        + (r.triangles / 1000).toFixed(0) + 'k tris · ' + Math.round(renderScale * 100) + '% res';
+        + (r.triangles / 1000).toFixed(0) + 'k tris · ' + renderer.domElement.width + '×' + renderer.domElement.height;
       perfCool = 0.3;
     }
   }
@@ -151,8 +179,14 @@ function warmUp() {
 
 /* ---------- resize & adaptive resolution ---------- */
 function applyScale() {
-  renderer.setPixelRatio(basePR * renderScale);
+  basePR = Math.min(devicePixelRatio || 1, CFG.quality === 'high' ? (OPT.adaptive ? 1.6 : 2) : 1,
+    Math.sqrt((OPT.adaptive ? 3600000 : 6000000) / (innerWidth * innerHeight)));
+  const ratio = basePR * renderScale;
+  if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
   renderer.setSize(innerWidth, innerHeight);
+  const readout = $('renderSize');
+  if (readout) readout.textContent = renderer.domElement.width + ' × ' + renderer.domElement.height
+    + (OPT.adaptive ? ' · Auto' : ' · Fixed');
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   makeTargets();
@@ -175,32 +209,31 @@ function resetGame() {
   enemies.slice().forEach(despawnEnemy); enemies.length = 0;
   shots.slice().forEach(despawnShot); shots.length = 0;
   pickups.slice().forEach(despawnPickup); pickups.length = 0;
+  releaseControls();
+  resetPerformance();
+  pendingBoss = null;
+  pickupOffer = null;
+  $('takePrompt').style.display = 'none';
+  Object.assign(P, {burstLeft:0, fireCool:0, meleeT:0, iFrames:0, respawning:false,
+    jumpBuf:0, jumpHeld:false, coyote:0, bob:0, noDmg:0, bandoT:0, magMul:1});
   P.hp = 100; P.shield = 0; P.reloading = 0; P.reloadPhase = 0; P.ads = false; document.body.classList.remove('ads');
   P.optics = { iron: 1 }; P.lootOptics = {}; P.scope = 'iron'; P.scopeSway = 0; P.aim = 0;
   applyOwnedOptics();   // Armoury-issued optics are fitted from the drop
   P.nades = grenadeMax() + (owned('kit_cache') ? 1 : 0); P.nadeCool = 0;
   if (owned('kit_harness')) P.shield = Math.max(P.shield, 40);   // Assault Harness
   document.body.classList.remove('tube');
-handsRig.position.set(0, 0, 0); handsRig.rotation.set(0, 0, 0);
-poseHands();
-P.dashCool = 0; P.dashT = 0;
+  handsRig.position.set(0, 0, 0); handsRig.rotation.set(0, 0, 0);
+  P.dashCool = 0; P.dashT = 0;
   P.buffs.overdrive = 0; P.buffs.focus = 0;
-  P.owned = { pulse: true };
   P.ammoIn = {};
   P.mods = {};
-  P.slots = loadout.slice(0, slotCount());   // PvP carries primary + secondary only
-  P.slotIdx = 0;
+  P.slots = loadout.slice(0, slotCount());
+  if (!P.slots.some(Boolean)) P.slots[0] = 'pulse';
+  P.slotIdx = P.slots.findIndex(Boolean);
+  P.weapon = P.slots[P.slotIdx];
+  applyIntegralOptic(null, P.weapon);
   P.owned = {};
-  P.slots.forEach(k => { if (k) { P.owned[k] = true; P.ammoIn[k] = magSize(k); } });
-  // Forward Cache tops every carried magazine, not just the one in hand
-  if (owned('kit_cache')) P.slots.forEach(k => { if (k) P.ammoIn[k] = magSize(k); });
-  P.weapon = P.slots[0] || 'pulse';
-  applyIntegralOptic(null, P.weapon);   // start scoped if you dropped in with a sniper
-  P.owned[P.weapon] = true;
-  P.mag = magSize(P.weapon); P.ammo = P.mag;
-  for (const k in gunModels) gunModels[k].visible = (k === P.weapon);
-  muzzleFlash.position.z = GUNS[P.weapon].muzz;
-  buildSlotHUD();
+  P.slots.forEach(k => { if (k) P.owned[k] = true; });
   P.vy = 0; P.grounded = true;
   if (BOSS.active) { BOSS.active.m.g.visible = false; BOSS.active.m.blob.visible = false; BOSS.active = null; }
   $('bossBar').style.display = 'none';
@@ -210,15 +243,20 @@ P.dashCool = 0; P.dashT = 0;
   renderMods();
   applyPerk();
   applyCharacter();
+  P.hp = P.maxHp;
+  P.slots.forEach(k => { if (k) P.ammoIn[k] = magSize(k); });
+  P.mag = P.ammo = P.ammoIn[P.weapon];
+  buildSlotHUD();
+  poseHands();
   if (sentry) { sentry.life = 0; sentry.g.visible = false; }
   document.body.classList.remove('ability');
   const sp = MAPS[currentMap].spawn;
   camera.position.set(sp[0], 0, sp[1]);
   P.feetY = floorAt(sp[0], sp[1]);
   camera.position.y = P.feetY + EYE_STAND;
-  for (const k in gunModels) gunModels[k].visible = (k === 'pulse');
-  muzzleFlash.position.z = GUNS.pulse.muzz;
-  MAG_HOME.set(0, GUNS.pulse.magY || -0.08, GUNS.pulse.magZ || 0.035);
+  for (const k in gunModels) gunModels[k].visible = k === P.weapon;
+  muzzleFlash.position.z = W().muzz;
+  MAG_HOME.set(0, W().magY || -0.08, W().magZ || 0.035);
   magProp.position.copy(MAG_HOME);
   magProp.visible = false;
   lastDayPhase = '';
@@ -230,12 +268,14 @@ P.dashCool = 0; P.dashT = 0;
   // handling state is per-run: never start a fresh run mid-spray or stuck in a crouch
   P.bloom = 0; P.sprayIdx = 0; P.sprayT = 9; P.crouchF = 0; P.crouchLock = false;
   P.vel.set(0, 0, 0);
-  camera.position.set(0, EYE_STAND, 26);
+  camera.rotation.set(0,0,0);
+  camera.fov = CFG.fov; camera.updateProjectionMatrix();
   wave = 0; waveTimer = 0; spawnQueue = [];
   extraction = false; padGroup.visible = false;
   hurtFlash = 0; shakeAmt = 0;
   hud.reload.style.opacity = 0;
   hud.toast.innerHTML = '';
+  lastObjective = '';
   setObjective('Clear ' + EXTRACT_WAVE + ' waves, then extract — or push to ' + DEEP_WAVE + ' · ' + MAPS[currentMap].name);
   syncPlayerNameUI();
   buildPips();
@@ -254,7 +294,7 @@ function startGame() {
   resetRunStats();
   initAudio();
   if (AC && AC.state === 'suspended') AC.resume();
-  if (musicGain) musicGain.gain.setTargetAtTime(0.7, AC.currentTime, 2.0);
+  if (musicGain) musicGain.gain.setTargetAtTime(OPT.ambience ? 0.7 : 0, AC.currentTime, 2.0);
 
   setPlayerName($('playerName').value);
   if (playerName !== DEFAULT_NAME) toast('CALLSIGN LOCKED · ' + playerName, 0x7fe4ff);
@@ -285,7 +325,7 @@ $('resumeNav').addEventListener('click', () => {
   pausedRun = false;
   $('resumeNav').style.display = 'none';
   $('menu').classList.remove('show');
-  $('pause').classList.add('show');
+  resume();
 });
 $('quit').addEventListener('click', () => {
   /* Abandoning a live match has to tell the room: if we started it the round ends for

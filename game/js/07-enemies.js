@@ -110,7 +110,7 @@ function makeEnemy(type) {
     shellMat: shell, plateMat: plate, glowMat: glow, color: t.color, colL: colL,
     maxHp: t.hp, speed: t.speed, dmg: t.dmg, range: t.range, score: t.score,
     coreR: 0.40 * t.scale, hitR: 0.95 * t.scale,
-    standoff: t.standoff, tellMax: t.tell, lungeSpeed: t.lungeSpeed,
+    standoff: t.standoff, tellMax: t.tell, lungeSpeed: t.lungeSpeed, spread: t.spread || 0,
     lungeDir: new T.Vector3(), y: 1.5 * t.scale
   };
 }
@@ -245,7 +245,7 @@ addEventListener('beforeunload', () => { clearTimeout(MP.reconnectT); if (MP.ws)
 /* ---------- pickups & power-ups ---------- */
 const pickups = [];
 const PU = {
-  hp:        { col: 0x35ffc4, label: '+30 INTEGRITY', shape: 'gem', radarShape: 'circle', radarSize: 3.2, cat: 'supply' },
+  hp:        { col: 0x35ffc4, label: '+40 INTEGRITY', shape: 'gem', radarShape: 'circle', radarSize: 3.2, cat: 'supply' },
   ammo:      { col: 0x7fe4ff, label: 'AMMO RESUPPLY', shape: 'box', radarShape: 'circle', radarSize: 3.2, cat: 'supply' },
   overdrive: { col: 0xffb347, label: 'OVERDRIVE · 9s', shape: 'gem', radarShape: 'circle', radarSize: 3.2, cat: 'supply' },
   barrier:   { col: 0x7fe4ff, label: 'BARRIER · 80', shape: 'gem', radarShape: 'circle', radarSize: 3.2, cat: 'supply' },
@@ -260,7 +260,6 @@ const PU = {
 };
 // one crate entry per weapon, built from the arsenal so new guns need no extra wiring
 for (const k in GUNS) {
-  if (k === 'pulse') continue;
   PU[k] = { col: GUNS[k].tint, label: GUNS[k].name.toUpperCase() + ' ACQUIRED',
             shape: 'crate', radarShape: 'square', radarSize: 4.8, cat: 'weapon' };
 }
@@ -363,13 +362,15 @@ function collect(p) {
   switch (p.kind) {
     case 'hp': P.hp = Math.min(P.maxHp, P.hp + 40 * P.charHeal); break;
     case 'ammo':
-      P.ammo = P.mag; P.ammoIn[P.weapon] = P.ammo;
-      for (const k in P.owned) P.ammoIn[k] = GUNS[k].mag;
-      P.reloading = 0; hud.reload.style.opacity = 0; syncHUD.lastAmmo = -1; break;
-    case 'overdrive': P.buffs.overdrive = 9; break;
+      for (const k in P.owned) P.ammoIn[k] = magSize(k);
+      P.ammo = P.mag;
+      P.reloading = P.reloadPhase = 0;
+      magProp.visible = false;
+      hud.reload.style.opacity = 0; syncHUD.lastAmmo = -1; break;
+    case 'overdrive': P.buffs.overdrive = Math.max(P.buffs.overdrive, 9); break;
     case 'barrier': P.shield = 80; break;
     case 'focus': P.buffs.focus = 7; break;
-    case 'modcrate':
+    case 'modcrate': grantMod(p.modId); break;
     case 'scope_reflex': case 'scope_tac': case 'scope_long': {
       const id = p.kind.slice(6);
       P.optics[id] = 1;
@@ -386,7 +387,9 @@ function collect(p) {
       break;
     default: grantWeapon(p.kind); break;
   }
-  if (POWERS.indexOf(p.kind) >= 0 || p.kind === 'salvage' || p.kind === 'prototype' || p.kind === 'modcrate') sfx.power(); else sfx.pickup();
+  // grantMod already plays the upgrade sound for mod and salvage pickups.
+  if (POWERS.includes(p.kind)) sfx.power();
+  else if (def.cat !== 'mod') sfx.pickup();
   if (p.kind !== 'salvage' && p.kind !== 'modcrate' && p.kind !== 'prototype') toast(def.label, def.col);
   spark(p.g.position, def.col, 18, tmpV.set(0, 1, 0), 6, 0.45, 0.055);
   p.life = 0;
@@ -897,6 +900,7 @@ function waveComp(n) {
   return { seeker: 13 + k * 2, gunner: 7 + k, brute: 4 + Math.floor(k / 2) };
 }
 function isBossWave(n) { return n % EXTRACT_WAVE === 0; }
+let pendingBoss = null;
 function startWave() {
   wave++;
   // a wave counts as clean if integrity never dropped below half during it
@@ -922,7 +926,7 @@ function startWave() {
     const tier = bossTierFor(wave);
     const cut = tier === 'sovereign' ? 12 : 8;
     spawnQueue = spawnQueue.slice(0, Math.max(4, spawnQueue.length - cut));
-    setTimeout(() => { if (state === 'play') spawnBoss(tier); }, 2200);
+    pendingBoss = {tier, delay:2.2};
   }
   toast('WAVE ' + wave + ' — ' + spawnQueue.length + ' HOSTILES', 0xff2f7a);
   if (wave === EXTRACT_WAVE + 1) toast('PRESSURE EASING — RESUPPLY', 0x35ffc4);   // the breather

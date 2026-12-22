@@ -45,7 +45,6 @@ function updateAbility(dt) {
   if (P.abilityT > 0) {
     P.abilityT = Math.max(0, P.abilityT - dt);
     if (P.ability === 'triage') P.hp = Math.min(P.maxHp, P.hp + 14 * dt);
-    if (P.ability === 'phase' && keys.fire) P.abilityT = 0;      // firing breaks stealth
     if (P.abilityT === 0) {
       document.body.classList.remove('ability');
       toast(CH().ability.name.toUpperCase() + ' ENDED', 0x5c6b8c);
@@ -57,6 +56,13 @@ function updateAbility(dt) {
 const ABIL = {
   on: id => P.abilityT > 0 && P.ability === id
 };
+// Only an actual attack breaks stealth. A dry trigger or a reload shouldn't.
+function breakPhase() {
+  if (!ABIL.on('phase')) return;
+  P.abilityT = 0;
+  document.body.classList.remove('ability');
+  toast('PHASE ENDED', 0x5c6b8c);
+}
 
 /* ---------- engineer sentry ---------- */
 let sentry = null;
@@ -82,7 +88,9 @@ function deploySentry() {
   }
   camera.getWorldDirection(tmpV);
   tmpV.y = 0; tmpV.normalize();
-  const px = camera.position.x + tmpV.x * 2.2, pz = camera.position.z + tmpV.z * 2.2;
+  // Stop short of cover so a deployment never lands on the roof ahead.
+  const reach = castWall(camera.position, tmpV, 2.8) ? Math.max(0, wallHit.d - 0.6) : 2.2;
+  const px = camera.position.x + tmpV.x * reach, pz = camera.position.z + tmpV.z * reach;
   sentry.g.position.set(px, floorAt(px, pz) + 0.11, pz);
   sentry.g.visible = true;
   sentry.life = CH().ability.dur;
@@ -96,21 +104,25 @@ function updateSentry(dt) {
     spark(sentry.g.position, 0xffd9a0, 14, tmpV2.set(0, 1, 0), 5, 0.4, 0.05);
     return;
   }
-  // acquire the nearest hostile in range and put rounds into it
+  // Keep tracking between volleys, but only raycast when ready to fire.
+  sentry.cool -= dt;
+  if (sentry.cool > 0) return;
+  const from = sentry.g.position;
   let best = null, bd = 34;
   for (let i = 0; i < enemies.length; i++) {
-    const d = enemies[i].g.position.distanceTo(sentry.g.position);
-    if (d < bd) { bd = d; best = enemies[i]; }
+    const to = enemies[i].g.position;
+    const d = to.distanceTo(from);
+    if (d < bd && navLOS(from.x, from.y + 0.66, from.z, to.x, to.y, to.z)) {
+      bd = d; best = enemies[i];
+    }
   }
+  sentry.cool = best ? 0.22 : 0.1;
   if (!best) return;
   sentry.head.lookAt(best.g.position);
-  sentry.cool -= dt;
-  if (sentry.cool <= 0) {
-    sentry.cool = 0.22;
-    damageEnemy(best, 0.85, best.g.position, false);
-    tracer(sentry.g.position.clone().setY(sentry.g.position.y + 0.66), best.g.position, C(0xffd9a0), 1);
-    tone(880, 620, 0.05, 'square', 0.05);
-  }
+  sentry.head.rotateY(Math.PI); // the model's barrel points down local -Z
+  damageEnemy(best, 0.85, best.g.position, false);
+  tracer(tmpV.copy(from).setY(from.y + 0.66), best.g.position, C(0xffd9a0), 1);
+  tone(880, 620, 0.05, 'square', 0.05);
 }
 
 /* ---------- player ---------- */
@@ -161,6 +173,8 @@ document.addEventListener('pointerlockchange', () => {
   if (!locked && state === 'play' && !embedded) pause();
 });
 addEventListener('keydown', e => {
+  if (state !== 'play' || e.target?.matches?.('input, textarea, select, [contenteditable]')) return;
+  if (e.code === 'Space') e.preventDefault();
   keys[e.code] = true;
   /* Jump buffering: remember the press for a moment so a jump entered a few frames before
      landing still fires on touchdown, instead of being swallowed. Standard platformer
@@ -188,6 +202,7 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => {
   keys[e.code] = false;
+  if (state !== 'play') return;
   if (e.code === 'Tab' && MP.sbFull) { MP.sbFull = false; renderScoreboard(); }
   if (e.code === 'KeyQ') {
     // released before the hold threshold: treat it as the old quick-swap
@@ -196,10 +211,16 @@ addEventListener('keyup', e => {
     qWheelArmed = false;
   }
 });
-addEventListener('keydown', e => { if (e.code === 'Space') e.preventDefault(); }, { passive: false });
-addEventListener('mousedown', e => { if (e.button === 0) { keys.fire = true; keys.fireEdge = true; } if (e.button === 2 && state === 'play') { P.ads = true; document.body.classList.add('ads'); } });
-addEventListener('mouseup', e => { if (e.button === 0) keys.fire = false; if (e.button === 2) { P.ads = false; document.body.classList.remove('ads'); } });
-addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('mousedown', e => {
+  if (state !== 'play' || WHEEL.open || e.target?.closest?.('button, input, a')) return;
+  if (e.button === 0) { keys.fire = true; keys.fireEdge = true; }
+  if (e.button === 2) { P.ads = true; document.body.classList.add('ads'); }
+});
+addEventListener('mouseup', e => {
+  if (e.button === 0) keys.fire = false;
+  if (e.button === 2) { P.ads = false; document.body.classList.remove('ads'); }
+});
+addEventListener('contextmenu', e => { if (state === 'play') e.preventDefault(); });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
 const STEP = 1.3;                              // max ledge you can walk up without jumping
@@ -299,6 +320,7 @@ function falloff(w, dist) {
 
 /* ---- melee: a swept arc in front of you, not a hitscan ray ---- */
 function meleeSwing(w) {
+  breakPhase();
   P.fireCool = w.rate * modRate();
   P.meleeT = MELEE_DUR;
   sfx.dash();
@@ -312,9 +334,13 @@ function meleeSwing(w) {
     if (d > w.range + e.hitR) continue;
     tmpV.normalize();
     if (tmpV.dot(baseDir) < Math.cos(w.arc * 0.5)) continue;   // outside the swing arc
-    damageEnemy(e, w.dmg * modDmg(), e.g.position, false);
+    if (castWall(camera.position, tmpV, d)) continue;
+    // The hit effects reuse tmpV. Keep the swing direction for knockback.
+    const dx = tmpV.x, dz = tmpV.z;
+    const crit = ABIL.on('mark');
+    damageEnemy(e, w.dmg * modDmg() * (crit ? 2 * P.charCrit : 1), e.g.position, crit);
     if (w.knock && !e.dead) {
-      slide(e.g.position, tmpV.x * w.knock * 0.1, tmpV.z * w.knock * 0.1, 1.0, e.g.position.y - 0.5);
+      slide(e.g.position, dx * w.knock * 0.1, dz * w.knock * 0.1, 1.0, e.g.position.y - 0.5);
     }
     hits++;
   }
@@ -339,7 +365,13 @@ function meleeSwing(w) {
   }
   for (let i = 0; i < barrels.length; i++) {
     const b = barrels[i];
-    if (b.live && Math.hypot(b.x - camera.position.x, b.z - camera.position.z) < w.range) popBarrel(b, 0);
+    if (!b.live) continue;
+    tmpV.copy(b.mesh.position).sub(camera.position);
+    const d = tmpV.length();
+    if (d > w.range || tmpV.normalize().dot(baseDir) < Math.cos(w.arc * 0.5)) continue;
+    if (castWall(camera.position, tmpV, d) && wallHit.b !== b.blocker) continue;
+    popBarrel(b, 0);
+    hits++;
   }
   if (!hits) {
     endPt.copy(camera.position).addScaledVector(baseDir, w.range * 0.8);
@@ -371,7 +403,8 @@ const GRENADE_BASE = 2;
 function grenadeMax() { return GRENADE_BASE + (PROFILE.upgrades.ordnance || 0); }
 const GRENADE_CD = 0.9;
 function throwGrenade() {
-  if (state !== 'play' || P.nades <= 0 || P.nadeCool > 0 || P.reloading > 0) return;
+  if (state !== 'play' || P.respawning || P.nades <= 0 || P.nadeCool > 0 || P.reloading > 0) return;
+  breakPhase();
   P.nades--;
   P.nadeCool = GRENADE_CD;
   camera.getWorldDirection(baseDir);
@@ -559,6 +592,7 @@ function grantMod(id) {
   P.mods[id] = true;
   P.mag = magSize(P.weapon);
   P.ammo = Math.min(P.mag, P.ammo + (MODS[id] === MODS.extended ? 10 : 0));
+  P.ammoIn[P.weapon] = P.ammo;
   buildPips(); syncHUD.lastAmmo = -1;
   toast(MODS[id].name.toUpperCase() + ' · ' + MODS[id].desc, MODS[id].col);
   sfx.power();
@@ -600,12 +634,16 @@ function applyIntegralOptic(from, to) {
   if (!P.optics[P.scope]) P.scope = next || 'iron';
   else if (next) P.scope = next;
 }
-function switchWeapon(w) {
-  if (state !== 'play' || !P.owned[w] || w === P.weapon || P.dashT > 0) return;
+function switchWeapon(w, pickup = false) {
+  if (state !== 'play' || !P.owned[w] || w === P.weapon || (P.dashT > 0 && !pickup)) return;
   breakAds();
   applyIntegralOptic(P.weapon, w);
   P.ammoIn[P.weapon] = P.ammo;
   P.weapon = w;
+  P.slotIdx = P.slots.indexOf(w);
+  P.burstLeft = P.meleeT = P.reloadPhase = 0;
+  P.bloom = P.sprayIdx = 0;
+  P.sprayT = 9;
   P.mag = magSize(w);
   P.ammo = Math.min(P.ammoIn[w], P.mag);
   P.reloading = 0;
@@ -641,7 +679,6 @@ function slotLabel(i) {
 function selectSlot(i) {
   if (i >= slotCount()) return;                 // slot 3 does not exist in PvP
   if (!P.slots[i]) return;
-  P.slotIdx = i;
   switchWeapon(P.slots[i]);
 }
 /* ---------- opt-in weapon pickups ----------
@@ -657,7 +694,7 @@ function wantsPrompt(key) {
   return slot < 0;                       // PvE: only ask when it would overwrite a gun
 }
 function takeOfferedWeapon() {
-  if (state !== 'play' || !pickupOffer) return;
+  if (state !== 'play' || !pickupOffer || pickupOffer.life <= 0 || !pickups.includes(pickupOffer)) return;
   const p = pickupOffer;
   pickupOffer = null;
   const el = $('takePrompt'); if (el) el.style.display = 'none';
@@ -679,8 +716,7 @@ function takeWeapon(key) {
   P.owned[key] = true;
   P.ammoIn[key] = magSize(key);
   if (dropped) { delete P.owned[dropped]; toast('DROPPED ' + GUNS[dropped].name.toUpperCase(), 0x5c6b8c); }
-  P.slotIdx = slot;
-  switchWeapon(key);
+  switchWeapon(key, true);
   buildSlotHUD();
 }
 function grantWeapon(w) { takeWeapon(w); return; }
@@ -693,6 +729,7 @@ function grantWeaponLegacy(w) {
 function reload() {
   if (state !== 'play' || P.respawning || P.reloading > 0 || P.ammo === P.mag || W().melee) return;
   P.reloadMax = W().reload * P.reloadMul;
+  P.burstLeft = 0;
   P.reloading = P.reloadMax;
   P.reloadPhase = 0;
   const w = W();
@@ -711,26 +748,27 @@ function dash() {
     spark(tmpV.copy(camera.position).addScaledVector(fwd, -0.5).setY(rand(0.4, 2.0)), 0x7fe4ff, 1, tmpV2.set(0, 0, 0), 4, 0.35, 0.05);
 }
 
-function shootOnce() {                 // a burst follow-up: same path, no trigger gate
-  const w = W();
-  if (w.burst) { const keep = P.burstLeft; shoot(); P.burstLeft = keep; }
-  else shoot();
+function shootOnce() {
+  // The update loop already decremented burstLeft. Don't start another
+  // burst on the final shot, or fire it from a newly equipped weapon.
+  if (W().burst) shoot(true);
 }
-function shoot() {
+function shoot(followUp = false) {
   const w = W();
   if (state !== 'play' || P.respawning || P.fireCool > 0 || P.reloading > 0) return;
   if (w.melee) { meleeSwing(w); return; }
   if (P.ammo <= 0) { sfx.dry(); reload(); return; }
   const over = P.buffs.overdrive > 0;
   if (!over) { P.ammo--; P.ammoIn[P.weapon] = P.ammo; }
-  if (w.burst && P.burstLeft <= 0) P.burstLeft = w.burst - 1;
+  if (w.burst && !followUp) P.burstLeft = over ? w.burst - 1 : Math.min(w.burst - 1, P.ammo);
   P.fireCool = (w.burst && P.burstLeft <= 0 ? w.burstGap : w.rate) * (over ? 0.45 : 1) * modRate()
     * (ABIL.on('breach') ? 0.65 : 1) * pvpTune(P.weapon).rate;
   if (typeof RUNSTAT !== 'undefined') RUNSTAT.shots++;
   sfx[w.sound]();
   // tell the room we fired — the only thing that reveals us on an opponent's radar
   if (typeof mpCompetitive === 'function' && mpCompetitive()) mpSend({ t: 'event', e: { k: 'fire' } });
-  if (ABIL.on('phase')) P.abilityT = 0;                 // firing breaks Phase
+  breakPhase();
+  const cone = aimCone(w); // Match the pre-shot reticle. This shot heats the next one.
   /* Recoil: a learnable pattern, damped by ADS, by crouching, and by the Handling
      upgrade. It kicks the CAMERA, and the camera is what the next shot is fired down,
      so pulling against it works exactly the way it does in CS or CoD — this is not a
@@ -765,7 +803,6 @@ function shoot() {
   if (aimRight.lengthSq() < 1e-8) aimRight.set(1, 0, 0);   // straight up or down
   aimRight.normalize();
   aimUp.crossVectors(aimRight, baseDir).normalize();
-  const cone = aimCone(w);
   muzzleWorldPos(origin);   // tracers leave the visible muzzle at any FOV / ADS state
   if (w.lob) { lobGrenade(w, coneDir(baseDir, cone)); return; }
   const beamCol = over ? C(0xffb347) : C(w.tint);
@@ -815,7 +852,8 @@ function shoot() {
         const h = list[k];
         if (h.e.dead) continue;
         endPt.copy(o).addScaledVector(fwd, h.t);
-        damageEnemy(h.e, w.dmg * modDmg() * falloff(w, h.t) * (h.perp < h.e.coreR ? 2 : 1), endPt, h.perp < h.e.coreR);
+        const crit = h.perp < h.e.coreR || ABIL.on('mark');
+        damageEnemy(h.e, w.dmg * modDmg() * falloff(w, h.t) * (crit ? 2 * P.charCrit : 1), endPt, crit);
         if (w.pierceMax && k + 1 >= w.pierceMax) break;
       }
       if (wallOk) {
