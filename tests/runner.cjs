@@ -1,4 +1,4 @@
-// Neon Runner. Usage: node tests/runner.cjs [levels|endless|input|touch|menus] with the site served on URL.
+// Neon Runner. Usage: node tests/runner.cjs [levels|endless|input|touch|phone|menus] with the site served on URL.
 // "levels" and "endless" step the simulation directly through the game's own test player, so a full run takes seconds.
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
@@ -49,9 +49,20 @@ const groups = {
     await T('touchStart', [{ x: 90, y: 245, id: 1 }, { x: 600, y: 180, id: 2 }]); await T('touchMove', [{ x: 90, y: 245, id: 1 }, { x: 660, y: 180, id: 2 }]); await p.waitForTimeout(80); assert.ok((await at()).yaw < m.yaw - .05, 'the right thumb looks'); await T('touchEnd', []);
     const j = await p.locator('[data-t=jump]').boundingBox(); await p.waitForTimeout(500); await T('touchStart', [{ x: j.x + j.width / 2, y: j.y + j.height / 2, id: 3 }]); await p.waitForTimeout(160); assert.ok((await at()).y > .3, 'Jump jumps'); await T('touchEnd', []); await p.tap('[data-t=pause]'); assert.ok(await p.isVisible('#resume'));
   },
+  /* held upright: the page turns itself, asks for full screen, and thumbs still go the right way */
+  async phone(b) {
+    const p = await open(b, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }); const c = await p.context().newCDPSession(p), T = (type, pts) => c.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
+    const view = () => p.evaluate(() => { const v = document.getElementById('view'), q = __run.game.p; return { turned: document.body.classList.contains('turned'), w: v.clientWidth, h: v.clientHeight, aspect: __run.game.ink.cam.aspect, full: !!document.fullscreenElement, x: q.x, y: q.y, z: q.z, yaw: q.yaw, state: __run.game.state }; });
+    const a = await view(); assert.ok(a.turned && a.w === 844 && a.h === 390 && a.aspect > 2, 'upright phones get a landscape game'); await p.tap('#run'); await p.waitForTimeout(800); assert.ok((await view()).full, 'Run goes full screen');
+    /* the page's left thumb is at the top of the upright screen, and "up" on the stick points right */
+    const m0 = await view(); await T('touchStart', [{ x: 90, y: 90, id: 1 }]); await T('touchMove', [{ x: 145, y: 90, id: 1 }]); await p.waitForTimeout(350); const m = await view(); assert.ok(m.z < m0.z - 1 && Math.abs(m.x - m0.x) < .5, 'the stick runs forward');
+    await T('touchStart', [{ x: 145, y: 90, id: 1 }, { x: 250, y: 560, id: 2 }]); await T('touchMove', [{ x: 145, y: 90, id: 1 }, { x: 250, y: 620, id: 2 }]); await p.waitForTimeout(80); assert.ok((await view()).yaw < m.yaw - .05, 'the right thumb looks right'); await T('touchEnd', []);
+    await p.setViewportSize({ width: 844, height: 390 }); await p.waitForTimeout(400); const l = await view(); assert.ok(!l.turned && l.w === 844 && l.aspect > 2, 'turning the phone puts the page back');
+    await p.evaluate(() => document.exitFullscreen()); await p.waitForTimeout(300); assert.equal((await view()).state, 'pause', 'leaving full screen pauses'); await p.tap('#resume'); await p.waitForTimeout(400); assert.ok((await view()).full && (await view()).state === 'play', 'Resume goes back to full screen');
+  },
   async menus(b) {
     await Promise.all([[1366, 768], [390, 844], [844, 390], [320, 568]].map(async ([width, height]) => {
-      const p = await open(b, { viewport: { width, height }, ...(width < 900 ? { hasTouch: true, isMobile: true } : {}) }); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.getElementById('menu').scrollWidth <= innerWidth), `menu overflows at ${width}`);
+      const p = await open(b, { viewport: { width, height }, ...(width < 900 ? { hasTouch: true, isMobile: true } : {}) }); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.getElementById('menu').scrollWidth <= document.body.clientWidth), `menu overflows at ${width}`);
       for (const s of ['#run', '#endless', 'header [data-open=set]', '.back']) { const r = await p.locator(s).boundingBox(); assert.ok(r.x >= 0 && r.y >= 0 && r.x + r.width <= width + 1 && r.y + r.height <= height + 1, `${s} is off screen at ${width}x${height}`); }
       await p.click('[data-open=how]'); await p.keyboard.press('Escape'); assert.ok(!await p.isVisible('#how')); await p.click('header [data-open=set]'); await p.locator('[data-k=motion]').uncheck(); await p.click('#set [data-close]'); assert.equal(await p.evaluate(() => __run.opt.motion), false);
       assert.equal(await p.evaluate(async () => (await fetch('classic/')).status), 200);

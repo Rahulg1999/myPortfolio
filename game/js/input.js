@@ -1,5 +1,6 @@
 /* Keyboard, mouse, touch and gamepad, folded into one small state each frame. */
 import { opt, clamp, isTouch } from './core.js';
+import { spot } from './stage.js';
 export class Input {
   constructor(canvas, onPause) {
     this.keys = new Set(); this.dx = this.dy = 0; this.hits = {}; this.fire = false; this.canvas = canvas; this.stick = [0, 0]; this.t = {}; this.touch = isTouch; this.onPause = onPause; this.live = false; this.pad = [];
@@ -17,11 +18,11 @@ export class Input {
   touches() {
     const S = document.getElementById('stick'), knob = S.firstElementChild, L = document.getElementById('lookpad'); let sid = null, ox = 0, oy = 0, lid = null, lx = 0, ly = 0;
     const cap = (el, e) => { try { el.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } };
-    S.addEventListener('pointerdown', e => { sid = e.pointerId; ox = e.clientX; oy = e.clientY; cap(S, e); const r = S.getBoundingClientRect(); knob.style.left = ox - r.left + 'px'; knob.style.top = oy - r.top + 'px'; });
-    S.addEventListener('pointermove', e => { if (e.pointerId !== sid) return; const dx = e.clientX - ox, dy = e.clientY - oy, l = Math.hypot(dx, dy) || 1, m = Math.min(l, 52); this.stick = [dx / l * clamp((m - 6) / 34), -dy / l * clamp((m - 6) / 34)]; knob.style.transform = `translate(${dx / l * m}px,${dy / l * m}px)`; });
+    S.addEventListener('pointerdown', e => { sid = e.pointerId; [ox, oy] = spot(e); cap(S, e); knob.style.left = ox - S.offsetLeft + 'px'; knob.style.top = oy - S.offsetTop + 'px'; });
+    S.addEventListener('pointermove', e => { if (e.pointerId !== sid) return; const [cx, cy] = spot(e), dx = cx - ox, dy = cy - oy, l = Math.hypot(dx, dy) || 1, m = Math.min(l, 52); this.stick = [dx / l * clamp((m - 6) / 34), -dy / l * clamp((m - 6) / 34)]; knob.style.transform = `translate(${dx / l * m}px,${dy / l * m}px)`; });
     const up = e => { if (e.pointerId !== sid) return; sid = null; this.stick = [0, 0]; knob.style.transform = knob.style.left = knob.style.top = ''; }; S.addEventListener('pointerup', up); S.addEventListener('pointercancel', up);
-    const look = (el) => { el.addEventListener('pointerdown', e => { lid = e.pointerId; lx = e.clientX; ly = e.clientY; cap(el, e); }); el.addEventListener('pointermove', e => { if (e.pointerId !== lid) return; this.dx += (e.clientX - lx) * 2.7; this.dy += (e.clientY - ly) * 2.3; lx = e.clientX; ly = e.clientY; }); }; look(L);
-    for (const b of document.querySelectorAll('#touch button')) { const k = b.dataset.t; b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('on'); cap(b, e); if (k === 'pause') return this.onPause(); if (k === 'swap') this.hits.swap = 1; else { this.hits[k] = true; this.t[k] = true; } lid = e.pointerId; lx = e.clientX; ly = e.clientY; }); b.addEventListener('pointermove', e => { if (e.pointerId !== lid) return; this.dx += (e.clientX - lx) * 2.7; this.dy += (e.clientY - ly) * 2.3; lx = e.clientX; ly = e.clientY; }); const off = () => { b.classList.remove('on'); this.t[k] = false; }; b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); }
+    const look = (el) => { el.addEventListener('pointerdown', e => { lid = e.pointerId; [lx, ly] = spot(e); cap(el, e); }); el.addEventListener('pointermove', e => { if (e.pointerId !== lid) return; const [cx, cy] = spot(e); this.dx += (cx - lx) * 2.7; this.dy += (cy - ly) * 2.3; lx = cx; ly = cy; }); }; look(L);
+    for (const b of document.querySelectorAll('#touch button')) { const k = b.dataset.t; b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('on'); cap(b, e); if (k === 'pause') return this.onPause(); if (k === 'swap') this.hits.swap = 1; else { this.hits[k] = true; this.t[k] = true; } lid = e.pointerId; [lx, ly] = spot(e); }); b.addEventListener('pointermove', e => { if (e.pointerId !== lid) return; const [cx, cy] = spot(e); this.dx += (cx - lx) * 2.7; this.dy += (cy - ly) * 2.3; lx = cx; ly = cy; }); const off = () => { b.classList.remove('on'); this.t[k] = false; }; b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); }
   }
   read(live) {
     const k = this.keys, on = c => k.has(c), h = this.hits; let x = (on('KeyD') || on('ArrowRight') ? 1 : 0) - (on('KeyA') || on('ArrowLeft') ? 1 : 0) + this.stick[0], y = (on('KeyW') || on('ArrowUp') ? 1 : 0) - (on('KeyS') || on('ArrowDown') ? 1 : 0) + this.stick[1]; const s = .00009 * opt.sens; let dx = this.dx * s, dy = this.dy * s * (opt.invert ? -1 : 1);

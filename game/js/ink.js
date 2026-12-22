@@ -308,7 +308,7 @@ export class Ink {
     this.resize();
   }
   resize() {
-    const w = innerWidth, h = innerHeight; const cap = { low: 1, auto: 1.5, high: 2 }[opt.quality] || 1.5;
+    const w = this.r.domElement.clientWidth || innerWidth, h = this.r.domElement.clientHeight || innerHeight; const cap = { low: 1, auto: 1.5, high: 2 }[opt.quality] || 1.5;
     this.pr = Math.min(devicePixelRatio || 1, cap) * this.scale;
     this.r.setPixelRatio(this.pr); this.r.setSize(w, h, false);
     const W = Math.max(2, Math.floor(w * this.pr)), H = Math.max(2, Math.floor(h * this.pr));

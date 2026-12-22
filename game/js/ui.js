@@ -4,6 +4,7 @@ import { save, persist, opt, fmtTime, THREADS, diyaCount, isTouch, clamp } from 
 import { play, levels, wake, score } from './sound.js';
 import { CUT_BONUS } from './game.js';
 import { GUNS } from './arms.js';
+import { canFull, standalone } from './stage.js';
 const $ = id => document.getElementById(id), MEDALS = ['Bronze', 'Silver', 'Gold', 'Neon'];
 const pop = (el, c) => { el.classList.remove(c); void el.offsetWidth; el.classList.add(c); };
 export const medalOf = l => save.best[l.id] ? l.medals.filter(m => save.best[l.id] <= m).length : 0;
@@ -14,7 +15,7 @@ export class Ui {
     document.addEventListener('click', e => { const o = e.target.closest('[data-open]'), c = e.target.closest('[data-close]'); if (o) this.open(o.dataset.open); if (c) this.close(); if (e.target.closest('button')) play('ui'); });
     $('run').onclick = () => this.start(this.pick); $('endless').onclick = () => this.start(ENDLESS); $('resume').onclick = () => this.app.resume(); $('again2').onclick = $('again').onclick = () => { this.closeAll(); this.app.restart(); }; $('quit').onclick = $('home').onclick = () => { this.closeAll(); this.app.menu(); };
     $('next').onclick = () => { const i = LEVELS.indexOf(this.res.def); this.closeAll(); if (i >= 0 && i < LEVELS.length - 1) this.start(LEVELS[i + 1]); else this.app.menu(); };
-    this.keys(); this.settings(); this.menu();
+    $('home-hint').hidden = !isTouch || canFull || standalone; this.keys(); this.settings(); this.menu();
   }
   screen(s) { document.body.dataset.screen = s; }
   start(def) { this.app.start(def); }

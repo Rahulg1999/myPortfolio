@@ -19,7 +19,7 @@ export class Game {
     this.hookGeo = (() => { const g = new Geo(); for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, b = (i + 1) / 14 * TAU; g.rod([Math.cos(a) * .62, Math.sin(a) * .62, 0], [Math.cos(b) * .62, Math.sin(b) * .62, 0], .11, C.gold, { seg: 6, keep: true }); } return g.mesh(mat).geometry; })();
     this.diyaGeo = (() => { const g = new Geo(); g.lathe(0, -.2, 0, [[.12, 0], [.36, .1], [.44, .28], [.36, .22], [0, .16]], 10, C.terra, { keep: true }); g.lathe(0, 0, 0, [[0, 0], [.13, .14], [.09, .32], [0, .56]], 8, C.gold, { style: S.glow }); return g.mesh(mat).geometry; })();
     this.ghostMat = inkMaterial({ double: true }); const gg = new Geo(); gg.tri([0, -.9, 0], [.6, .1, 0], [-.6, .1, 0], C.white, { both: true, keep: true }).tri([-.6, .1, 0], [.6, .1, 0], [0, .75, 0], C.gold, { both: true, keep: true }); this.ghost = gg.mesh(this.ghostMat); this.ghost.visible = false; this.ghost.frustumCulled = false; this.ink.scene.add(this.ghost);
-    addEventListener('resize', () => this.ink.resize());
+    new ResizeObserver(() => this.ink.resize()).observe(canvas); /* also fires when a phone turns */
   }
   /* ---------- loading ---------- */
   unload() { this.boss?.dispose(); this.boss = null; this.foes.clear(); this.fx.clear(); for (const o of [...this.props.children]) { o.material?.dispose?.(); o.traverse(q => { if (q.userData.own) q.geometry.dispose(); }); o.removeFromParent(); } if (this.level) trash(this.level.group); this.level = null; }
