@@ -16,7 +16,10 @@ export function createFinish(renderer,lite){
       void main(){ coord = uv; gl_Position = vec4(position.xy,0.,1.); }`,
     fragmentShader:`varying vec2 coord;
       uniform vec2 pixel,clip;
-      uniform sampler2D image,depths,glow;
+      uniform sampler2D image,glow;
+      // Samplers default to lowp. Phones that honour that round depth to about
+      // 16 bits, which draws horizontal contact-shadow bands across flat roads.
+      uniform highp sampler2D depths;
       `+fragmentShader
   });
   // Isolate highlights before blurring, so dark pixels never bleed over
