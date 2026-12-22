@@ -192,3 +192,36 @@
   .pro footer { flex-wrap:wrap }
   .pro .p-viewer img { height:min(68dvh, 178vw) }
 }
+
+/* Link motion stays inside each target, so nearby text never shifts. */
+#interfaces summary{list-style:none;display:flex;gap:10px;align-items:center}
+#interfaces summary::-webkit-details-marker{display:none}
+#interfaces summary::before{content:"";width:8px;height:8px;border:solid #ffd69b;border-width:0 2px 2px 0;rotate:-45deg}
+#interfaces[open] summary::before{rotate:45deg}
+#interfaces nav{overflow:clip;padding-inline:5px;margin-inline:-5px}
+@media (prefers-reduced-motion:no-preference){
+  #interfaces summary::before{transition:rotate .26s ease}
+  #interfaces[open] nav a{animation:interface-link .36s cubic-bezier(.2,.75,.24,1) backwards}
+  #interfaces nav a:nth-child(n+3){animation-delay:.05s}
+  #interfaces nav a:nth-child(n+5){animation-delay:.1s}
+  #interfaces nav a:nth-child(7){animation-delay:.14s}
+  @keyframes interface-link{from{opacity:0;translate:0 -7px}}
+  #navigation a,.pro :is(.p-actions,.p-heading,.p-listings,.p-other,footer) a:not(.p-solid){
+    background-image:linear-gradient(currentColor,currentColor);background-position:0 calc(50% + .82em);
+    background-repeat:no-repeat;background-size:0 1.5px;
+    transition:background-size .3s cubic-bezier(.22,.75,.24,1),color .2s;
+  }
+  #navigation a:is(:hover,:focus-visible),.pro :is(.p-actions,.p-heading,.p-listings,.p-other,footer) a:not(.p-solid):is(:hover,:focus-visible){
+    background-size:100% 1.5px;text-decoration:none
+  }
+  .pro .p-listings a:first-child{background-image:none}
+  .pro .p-listings a:first-child:is(:hover,:focus-visible){color:var(--brick)}
+  :is(.identity,.talk,.cv,.read,.drive) svg,.pro :is(.p-actions,.p-heading,.p-email) a span,.p-email span,.pro .p-listings img{
+    display:inline-block;transition:translate .24s ease,rotate .24s ease,scale .24s ease
+  }
+  :is(.talk,.p-email):is(:hover,:focus-visible) :is(svg,span){translate:3px -3px}
+  :is(.read,.cv):is(:hover,:focus-visible) svg,.pro :is(.p-actions,.p-heading) a:is(:hover,:focus-visible) span{translate:0 3px}
+  :is(.drive,.identity):is(:hover,:focus-visible) svg,.pro .p-listings a:is(:hover,:focus-visible) img{rotate:-6deg;scale:1.08}
+  .pro .p-solid{transition:background-color .25s,translate .25s}
+  .pro .p-solid:is(:hover,:focus-visible){translate:0 -2px}
+}

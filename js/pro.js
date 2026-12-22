@@ -5,8 +5,40 @@
   const { apps, slugs, published } = window.RGContent;
   const viewer = root.querySelector('.p-viewer');
   const interfaces = root.querySelector('#interfaces');
+  // Keep native disclosure semantics and let repeated clicks reverse in place.
+  const summary = interfaces.querySelector('summary');
+  const choices = interfaces.querySelector('nav');
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  let disclosure, closing = false;
+  interfaces.addEventListener('toggle', () => {
+    if (interfaces.open && !disclosure && location.hash !== '#interfaces')
+      choices.scrollIntoView({block:'nearest', behavior:'instant'});
+  });
+  summary.addEventListener('click', event => {
+    if (still.matches || !choices.animate) return;
+    event.preventDefault();
+    const opening = closing || !interfaces.open;
+    const height = choices.getBoundingClientRect().height;
+    const opacity = interfaces.open ? getComputedStyle(choices).opacity : 0;
+    disclosure?.cancel();
+    closing = !opening;
+    interfaces.open = true;
+    const end = opening ? choices.scrollHeight : 0;
+    disclosure = choices.animate([
+      { height: height + 'px', opacity },
+      { height: end + 'px', opacity: opening ? 1 : 0 }
+    ], { duration: opening ? 360 : 240, easing: 'cubic-bezier(.22,.75,.24,1)' });
+    disclosure.onfinish = () => {
+      interfaces.open = opening;
+      closing = false;
+      disclosure = null;
+      if (opening) choices.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    };
+  });
   function showInterfaces() {
     if (location.hash === '#interfaces') {
+      disclosure?.cancel();
+      closing = false;
       interfaces.open = true;
       interfaces.scrollIntoView({block: 'nearest'});
     }
