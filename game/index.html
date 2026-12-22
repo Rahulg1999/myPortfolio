@@ -37,19 +37,30 @@
 <!-- Touch -->
 <div id="touch" aria-hidden="true">
   <div id="stick"><i></i></div><div id="lookpad"></div>
-  <button data-t="line" class="big">Line</button><button data-t="jump" class="big">Jump</button>
-  <button data-t="dash">Dash</button><button data-t="duck">Slide</button><button data-t="swap">Swap</button><button data-t="pause" aria-label="Pause">II</button>
+  <button data-t="line" class="big"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20L15 9M12 6a5 5 0 1 1 6 6M4 20h5M4 20v-5"/></svg>Line</button><button data-t="jump" class="big"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17V4M6 10l6-6 6 6M5 21h14"/></svg>Jump</button>
+  <button data-t="dash"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5l7 7-7 7M12 5l7 7-7 7"/></svg>Dash</button><button data-t="duck"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l10 9M9 5l8 7M3 20h18M15 15h5"/></svg>Slide</button><button data-t="swap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>Swap</button><button data-t="fire"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M18 6l-2.5 2.5M8.5 15.5L6 18"/></svg>Fire</button><button data-t="pause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
 </div>
 
 <!-- Menu -->
-<main id="menu">
+<main id="menu" class="screen">
   <header><a class="back" href="../#neon-runner">← <span>Rahul’s</span> portfolio</a><nav><button data-open="how">How to play</button><button data-open="set">Settings</button></nav></header>
   <section class="title">
     <h1 aria-label="Neon Runner"><span>Neon</span><span>Runner</span></h1>
     <p id="pitch">The network is down in Jaipur. Carry the data by hand.</p>
-    <div class="cta"><button id="run" class="go"><b>Run</b><span id="runWhat">Chandpole</span></button><button id="endless" class="alt"><b>Endless</b><span id="endlessBest">Rooftops with no finish</span></button></div>
+    <div class="cta"><button id="run" class="go"><b>Run</b><span id="runWhat">Chandpole</span></button><button id="endless" class="alt"><b>Endless</b><span id="endlessBest">Rooftops with no finish</span></button><button id="arms" class="alt"><b>Weapons</b><span id="armsWhat">Popper</span></button></div>
   </section>
-  <section class="day" aria-label="Levels"><div id="levels"></div></section>
+  <section class="day" aria-label="Levels"><div id="levels" class="strip"></div></section>
+</main>
+
+<!-- Weapon room -->
+<main id="guns" class="screen">
+  <header><button id="gunsBack">← All levels</button><p class="count"><b id="cutCount">0</b> kites cut</p></header>
+  <section class="title room" aria-live="polite">
+    <p id="gKind"></p><h2 id="gName"></h2><p id="gLine"></p>
+    <dl id="gStats"></dl>
+    <div class="cta"><button id="gRun" class="go"><b>Run</b><span id="gRunWhat"></span></button><div id="gLock"><b id="gNeed"></b><i><s id="gBar"></s></i></div></div>
+  </section>
+  <section class="day" aria-label="Weapons"><div id="gunStrip" class="strip"></div></section>
 </main>
 
 <!-- Panels -->
@@ -60,6 +71,7 @@
     <li><b>Kites</b> jam the network. Each one you cut takes half a second off your time and gives a dash back.</li>
     <li><b>Relays</b> bring colour back to the city. Fall, and you restart from the last one.</li>
     <li><b>The line</b> pulls you through a kite or up to a gold ring. Both give you a fresh jump.</li>
+    <li><b>Weapons</b> open up as you cut kites. Pick one to carry before you run.</li>
     <li><b>Diyas</b> are hidden, three to a level. They pay for new line colours in Settings.</li>
   </ul>
   <p class="old" id="home-hint" hidden>On iPhone, tap Share, then Add to Home Screen, to play without the browser bars.</p>
@@ -82,6 +94,7 @@
 <section class="panel" id="result" role="dialog" aria-modal="true" aria-labelledby="resName"><div class="sheet res">
   <p id="resName"></p><h2 id="resTime"></h2><p id="resNote"></p>
   <ol id="medals"></ol><dl id="resStats"></dl>
+  <button class="alt" id="resGun" hidden><b></b><span>See it in Weapons</span></button>
   <div class="row"><button class="go" id="next"><b>Next level</b></button><button class="alt" id="again"><b>Run it again</b></button><button class="alt" id="home"><b>All levels</b></button></div>
   <p class="made">Built by Rahul Gupta. <a href="../">See the apps I ship</a></p>
 </div></section>

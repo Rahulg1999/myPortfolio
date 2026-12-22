@@ -2,7 +2,7 @@
    Every surface is flat colour in two tones, lit or shaded. The alpha channel carries a
    small id per face, and the final pass draws an ink line wherever two ids meet. */
 import * as T from 'three';
-import { clamp, opt } from './core.js';
+import { clamp, opt, save } from './core.js';
 import { atlas } from './signs.js';
 
 T.ColorManagement.enabled = false;
@@ -304,7 +304,7 @@ export class Ink {
     this.scam = new T.OrthographicCamera(-70, 70, 70, -70, 1, 420);
     this.srt = new T.WebGLRenderTarget(2048, 2048, { depthTexture: new T.DepthTexture(2048, 2048, T.UnsignedIntType), minFilter: T.NearestFilter, magFilter: T.NearestFilter });
     U.uShadow.value = this.srt.depthTexture; U.uAtlas.value = atlas();
-    this.scale = 1; this.slow = 0; this.fast = 0; this.frame = 0; this.shadowAt = new T.Vector3(1e9, 0, 0);
+    this.scale = opt.quality === 'auto' ? save.scale || 1 : 1; this.slow = 0; this.fast = 0; this.frame = 0; this.shadowAt = new T.Vector3(1e9, 0, 0); this.shadowOn = -99;
     this.resize();
   }
   resize() {
@@ -323,13 +323,15 @@ export class Ink {
     if (opt.quality !== 'auto' || dt > .2) return;
     this.slow = dt > .0225 ? this.slow + dt : Math.max(0, this.slow - dt * 2);
     this.fast = dt < .0175 ? this.fast + dt : 0;
-    if (this.slow > 1.2 && this.scale > .55) { this.scale = Math.max(.55, this.scale * .85); this.slow = this.fast = 0; this.resize(); }
-    else if (this.fast > 14 && this.scale < 1) { this.scale = Math.min(1, this.scale * 1.1); this.fast = 0; this.resize(); }
+    if (this.slow > 1.2 && this.scale > .55) { this.scale = Math.max(.55, this.scale * .85); this.slow = this.fast = 0; save.scale = this.scale; this.resize(); }
+    else if (this.fast > 14 && this.scale < 1) { this.scale = Math.min(1, this.scale * 1.1); this.fast = 0; save.scale = this.scale; this.resize(); }
   }
   shadows(focus) {
     const R = 70, texel = 2 * R / 2048 * 16; const s = U.uSun.value;
     const f = new T.Vector3(Math.round(focus.x / texel) * texel, Math.round(focus.y / texel) * texel, Math.round(focus.z / texel) * texel);
-    if (f.distanceToSquared(this.shadowAt) < 9 && this.frame % 2) return;
+    /* The city stands still: redraw when the view has moved on, and a few times a second for kites and lifts. */
+    if (f.distanceToSquared(this.shadowAt) < 100 && this.frame - this.shadowOn < (this.scale < .8 ? 6 : 4)) return;
+    this.shadowOn = this.frame;
     this.shadowAt.copy(f); const c = this.scam;
     c.position.copy(f).addScaledVector(s, 200); c.up.set(0, 1, 0); if (Math.abs(s.y) > .98) c.up.set(0, 0, 1); c.lookAt(f); c.updateMatrixWorld(); c.updateProjectionMatrix();
     U.uShadowMat.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);

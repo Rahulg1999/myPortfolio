@@ -41,7 +41,7 @@ The game demonstrates offline queueing, retrying after a lost acknowledgement, a
 - `js/wind.js` animates leaves in the vertex shader and reuses the deformation for their shadows. `js/view.js` handles camera obstructions and garage framing. `js/finish.js` adds highlight bloom and depth-based contact shading on supported WebGL 2 screens. Touch devices and low quality settings retain the baked lighting, soft tree shadows and lamp glows. Reduced motion holds foliage and water still.
 - Scroll reveals use IntersectionObserver. Navigation, keyboard focus, printing and reading without JavaScript work independently of those transitions.
 - The main page uses local fonts and Three.js r160. Neon Runner uses the same copy. Its first version uses its own compatible r128. Licenses are in `assets/fonts`, `js/vendor` and `game/classic/js/vendor`. Some older views use external fonts or scripts.
-- Neon Runner uses local saves and a built-in score made in code. Test it with `node tests/runner.cjs [levels|endless|input|touch|phone|menus]`, which needs Playwright and the site on port 8173. `game/?bot` lets the test player run a level on screen.
+- Neon Runner uses local saves and a built-in score made in code. Test it with `node tests/runner.cjs [levels|endless|input|touch|phone|weapons|buttons|menus]`, which needs Playwright and the site on port 8173. `game/?bot` lets the test player run a level on screen.
 - For the first version, only enable `data-profile-server` on its html element when hosting with a compatible private profile service. [Custom music instructions](game/classic/music/README.md).
 - See [the plan and QA notes](PROJECT_PLAN.md) and [art direction](DESIGN.md).
 

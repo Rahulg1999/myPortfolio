@@ -6,7 +6,7 @@ import { Level, C, mat, matBoth } from './kit.js';
 import { LEVELS, ENDLESS, endlessChunk, byId } from './levels.js';
 import { Player, K } from './player.js';
 import { Foes, Boss } from './foes.js';
-import { Arms } from './arms.js';
+import { Arms, BASE, GUNS } from './arms.js';
 import { Fx } from './fx.js';
 import { save, persist, opt, clamp, lerp, damp, smooth, TAU, rng } from './core.js';
 import { play, energy, score } from './sound.js';
@@ -55,7 +55,7 @@ export class Game {
     for (const f of [...this.foes.list]) if (f.z > z + 25) { for (const q of f.tail) q.removeFromParent(); this.foes.drop(f); this.foes.list.splice(this.foes.list.indexOf(f), 1); } this.hookMs = this.hookMs.filter((m, i) => { if (m.position.z > z + 25) { m.removeFromParent(); return false; } return true; }); L.hooks = L.hooks.filter(h => h.z <= z + 25); L.tips.length = 0;
   }
   reset() {
-    const L = this.level; this.time = 0; this.clock = 0; this.moving = false; this.cuts = 0; this.combo = 0; this.comboT = 0; this.bestCombo = 0; this.falls = 0; this.got = []; this.point = null; this.deadT = 0; this.endT = 0; this.finished = false; this.trail = []; this.trailT = 0; this.levelT = 0; this.shown = new Set(); this.hurtV = 0;
+    const L = this.level; this.time = 0; this.clock = 0; this.found = []; this.moving = false; this.cuts = 0; this.combo = 0; this.comboT = 0; this.bestCombo = 0; this.falls = 0; this.got = []; this.point = null; this.deadT = 0; this.endT = 0; this.finished = false; this.trail = []; this.trailT = 0; this.levelT = 0; this.shown = new Set(); this.hurtV = 0;
     L.relays.forEach((r, i) => { r.on = false; this.lit(this.relayMs[i], false); }); this.diyaMs.forEach((m, i) => m.visible = true); L.items.forEach(it => it.wait = 0); this.arms.reset(true); this.p.reset(L.start); if (L.flood) L.flood.y = L.flood.from; this.chase = 46;
     this.boss?.dispose(); this.boss = null; if (L.nodes) { L.world.boxes = L.world.boxes.filter(b => !b.boss || (b.on = false)); this.boss = new Boss(this, L.boss); this.boss.solid.boss = true; L.end.locked = true; this.endM.visible = false; }
     this.foes.clear(); for (const f of L.foes) this.foes.add(f); this.replay = !L.def.endless && opt.ghost && save.ghosts[this.def.id] || null; this.ghost.visible = false; this.ui.gun(this.arms); this.ui.hearts(3); this.ui.boss(false);
@@ -83,12 +83,12 @@ export class Game {
   }
   heading(r) { const R = this.level.route.filter(q => typeof q[0] === 'number'); let b = -1, d = 1e9; R.forEach((q, i) => { const k = Math.hypot(q[0] - r.x, (q[1] - r.y) * 2, q[2] - r.z); if (k < d) { d = k; b = i; } }); for (let i = b + 1; i < R.length; i++) if (Math.hypot(R[i][0] - r.x, R[i][2] - r.z) > 5) return Math.atan2(-(R[i][0] - r.x), -(R[i][2] - r.z)); return this.def.boss ? 0 : r.yaw || 0; }
   onKill(f, cut) {
-    this.cuts++; save.cuts++; this.combo = this.comboT > 0 ? this.combo + 1 : 1; this.comboT = 3.2; this.bestCombo = Math.max(this.bestCombo, this.combo); if (!cut) play('cut'); this.ui.cut(this.combo, cut); if (this.p.dashes < 2) this.p.dashes++; if (this.p.hp < 3) { this.p.hp++; this.ui.hearts(this.p.hp); } this.hitstop = Math.max(this.hitstop, .03);
+    this.cuts++; save.cuts++; if (!opt.all) for (const k of BASE) if (GUNS[k].need === save.cuts) { this.found.push(k); this.ui.say(GUNS[k].name + ' unlocked', 'Pick it in Weapons'); play('diya'); } this.combo = this.comboT > 0 ? this.combo + 1 : 1; this.comboT = 3.2; this.bestCombo = Math.max(this.bestCombo, this.combo); if (!cut) play('cut'); this.ui.cut(this.combo, cut); if (this.p.dashes < 2) this.p.dashes++; if (this.p.hp < 3) { this.p.hp++; this.ui.hearts(this.p.hp); } this.hitstop = Math.max(this.hitstop, .03);
   }
   onBossDown() { this.ui.boss(false); this.bossEnd = 0; this.ui.say('वो काटा!', 'The city is back online'); addWave(0, 0, 0, 900, 40, 90); }
   get shownTime() { return Math.max(0, this.clock - this.cuts * CUT_BONUS); }
   finish() {
-    if (this.finished) return; this.finished = true; this.state = 'done'; this.endT = 0; const d = this.def, id = d.id; const res = { def: d, cuts: this.cuts, falls: this.falls, combo: this.bestCombo, diyas: this.got.length, total: this.level.diyas.length };
+    if (this.finished) return; this.finished = true; this.state = 'done'; this.endT = 0; const d = this.def, id = d.id; const res = { def: d, cuts: this.cuts, falls: this.falls, combo: this.bestCombo, diyas: this.got.length, total: this.level.diyas.length, found: this.found };
     if (d.endless) { res.metres = Math.max(0, Math.round(-this.p.z + 8)); res.prev = save.endless; res.best = res.metres > save.endless; save.endless = Math.max(save.endless, res.metres); }
     else {
       const t = +this.shownTime.toFixed(2); res.time = t; res.raw = this.clock; res.prev = save.best[id]; res.best = !(save.best[id] <= t); if (!opt.assist) { if (res.best) { save.best[id] = t; if (this.trail.length < 2400) save.ghosts[id] = this.trail; } } else res.assist = true; save.cleared[id] = true; res.medal = d.medals.filter(m => t <= m).length; if (opt.assist) res.medal = 0; const had = new Set(save.diyas[id] || []); this.got.forEach(i => had.add(i)); save.diyas[id] = [...had]; res.held = had.size; play('finish'); addWave(this.p.x, this.p.y, this.p.z, 700, 4, 110);
@@ -121,11 +121,11 @@ export class Game {
       if (this.state === 'play') { p.yaw -= i.dx; p.pitch = clamp(p.pitch - i.dy, -1.5, 1.5); } this.acc = Math.min(this.acc + dt * k, .1); if (this.pend) for (const q of ['jumpHit', 'dashHit', 'lineHit', 'swap', 'gun']) i[q] ||= this.pend[q]; this.pend = null; let ran = false;
       while (this.acc >= DT) { this.acc -= DT; this.step(DT, this.bot ? this.bot.drive(DT, i) : i); i.jumpHit = i.dashHit = i.lineHit = false; i.swap = i.gun = 0; ran = true; if (this.state !== 'play') break; } if (!ran) this.pend = i; this.mx = i.dx / (.0001 + dt) * .5; this.my = i.dy / (.0001 + dt) * .5;
     } else { this.levelT += dt; L.motion?.forEach(f => f(dt, this.levelT)); }
-    for (const f of L.tick) f(dt, this.levelT); this.fx.step(dt * (k < .2 ? .2 : 1)); stepWaves(dt); this.props3(now); this.camera(dt, now); this.arms.frame(dt, (this.mx || 0) * 10, (this.my || 0) * 10);
+    for (const f of L.tick) f(dt, this.levelT); this.fx.step(dt * (k < .2 ? .2 : 1)); stepWaves(dt); this.props3(now); this.camera(dt, now); if (this.room && this.state === 'menu') this.arms.display(this.room, now, dt); else { this.arms.stow(); this.arms.frame(dt, (this.mx || 0) * 10, (this.my || 0) * 10); }
     if (L.flood) L.flood.mesh.position.y = L.flood.y; if (this.wall) this.wall.position.z = this.er ? this.chase : 60;
     const sp = Math.hypot(p.vx, p.vz, p.vy * .6); this.hurtV = damp(this.hurtV, this.state === 'play' && p.hp === 1 ? .34 : 0, 3.2, dt); F.uHurt.value = this.hurtV; const want = this.state === 'play' && opt.lines ? smooth(15, 31, sp) * (p.pull || p.dashT > 0 ? 1 : .72) : 0; F.uSpeed.value = damp(F.uSpeed.value, want, 9, dt);
     const target = p.dead && this.state === 'play' ? 0 : 1.7; this.iris = damp(this.iris ?? 1.7, target, target ? 5 : 9, dt); F.uIris.value = this.iris; if (this.state === 'play') energy(clamp(this.combo * .16 + sp / 32 + (this.boss?.awake ? .5 : 0)), sp); else energy(.2, 0);
-    U.uFeet.value.set(p.x, this.state === 'play' ? p.y : -999, p.z); const f = this.ink.cam; const v = new T.Vector3(); f.getWorldDirection(v); v.multiplyScalar(26).add(f.position); this.ink.adapt(dt); this.ink.render(v, this.state === 'play' && !p.dead);
+    U.uFeet.value.set(p.x, this.state === 'play' ? p.y : -999, p.z); const f = this.ink.cam; const v = new T.Vector3(); f.getWorldDirection(v); v.multiplyScalar(26).add(f.position); this.ink.adapt(dt); this.ink.render(v, this.state === 'play' && !p.dead || this.state === 'menu' && !!this.room);
   }
   props3(t) { this.hookMs.forEach((m, i) => { m.rotation.y = Math.sin(t * 1.4 + i) * .5; m.scale.setScalar(1 + (this.aimed?.hook && Math.abs(this.aimed.x - m.position.x) + Math.abs(this.aimed.z - m.position.z) < .1 ? .3 + Math.sin(t * 16) * .1 : 0)); }); this.diyaMs.forEach((m, i) => { m.rotation.y = t + i; m.position.y = this.level.diyas[i].y + Math.sin(t * 2 + i) * .12; }); this.itemMs.forEach((m, i) => { m.rotation.y = t * 1.6; m.position.y = this.level.items[i].y + Math.sin(t * 2.4) * .14; });
     const g = this.replay; if (g && this.state === 'play' && this.moving && g.length > 2) { const q = this.clock * 10, i = Math.floor(q); if (i < g.length - 1) { const a = g[i], b = g[i + 1], u = q - i; this.ghost.visible = true; this.ghost.position.set(lerp(a[0], b[0], u), lerp(a[1], b[1], u) + 1.3, lerp(a[2], b[2], u)); this.ghost.rotation.set(-.3, Math.atan2(this.p.x - this.ghost.position.x, this.p.z - this.ghost.position.z), Math.sin(t * 5) * .2); const near = this.ghost.position.distanceTo(this.ink.cam.position) < 3.2; if (near) this.ghost.visible = false; } else this.ghost.visible = false; } else this.ghost.visible = false; }
@@ -141,7 +141,7 @@ export class Game {
       this.menuWave = (this.menuWave || 0) - dt; if (this.menuWave <= 0 && this.curve && this.pathFor === L) { this.menuWave = 2.6; const q = this.curve.getPointAt(clamp((1 - Math.cos(this.fly * 7 / this.clen)) / 2 * .8 + .14)); addWave(q.x, q.y, q.z, 62, 1, 26); }
       /* drift over the level's own route */
       this.fly += dt * (opt.motion ? 1 : .25); const R = this.pathPts ||= []; if (this.pathFor !== L) { this.pathFor = L; this.fly = 0; R.length = 0; const src = L.route.filter(q => typeof q[0] === 'number'); (src.length > 2 ? src : [[0, 0, 8], [0, 0, -60], [0, 0, -120]]).forEach((q, i) => { if (i % 2 === 0) R.push(new T.Vector3(q[0], q[1], q[2])); }); this.curve = new T.CatmullRomCurve3(R, false, 'catmullrom', .3); this.clen = this.curve.getLength(); }
-      const len = this.clen, u = (1 - Math.cos(this.fly * 7 / len)) / 2 * .8; const a = this.curve.getPointAt(clamp(u)), b = this.curve.getPointAt(clamp(u + .16)); const side = Math.sin(this.fly * .06) * 6 + 7; c.position.set(a.x + side, a.y + 9 + Math.sin(this.fly * .1) * 2, a.z + 13); const m = new T.Matrix4().lookAt(c.position, new T.Vector3(b.x - 2, b.y + 2.5, b.z), c.up); c.quaternion.setFromRotationMatrix(m); this.fov = 56;
+      const len = this.clen, u = (1 - Math.cos(this.fly * 7 / len)) / 2 * .8; const a = this.curve.getPointAt(clamp(u)), b = this.curve.getPointAt(clamp(u + .16)); const side = Math.sin(this.fly * .06) * 6 + 7; c.position.set(a.x + side, a.y + 9 + Math.sin(this.fly * .1) * 2, a.z + 13); const m = new T.Matrix4().lookAt(c.position, new T.Vector3(b.x - 2, b.y + 2.5 + (this.lift = damp(this.lift || 0, this.room ? 26 : 0, 4, dt)), b.z), c.up); c.quaternion.setFromRotationMatrix(m); this.fov = 56;
     }
     if (Math.abs(c.fov - this.fov) > .02) { c.fov = this.fov; c.updateProjectionMatrix(); }
   }
