@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
 const { mkdirSync } = require('node:fs');
 const assert = require('node:assert/strict');
 const output = process.env.OUTPUT || '/tmp/neon-qa';
-const url = new URL('game/',process.env.URL || 'http://127.0.0.1:8173/').href;
+const url = new URL('game/classic/',process.env.URL || 'http://127.0.0.1:8173/').href;
 mkdirSync(output,{recursive:true});
 const errors = [];
 async function open(browser, options){

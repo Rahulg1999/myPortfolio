@@ -11,7 +11,7 @@ Open [the local preview](http://127.0.0.1:8173/).
 - View my work leads to the full project list. The three phone rows open examples of offline sync, on-device AI and geofencing. Inspect UI shows short Dart examples for three Flutter widgets. Use `#about`, `#experience`, `#projects`, `#firearrest` and `#contact` for direct links. The résumé is in [assets](assets/Rahul-Gupta-CV.pdf).
 - Play the game opens `#world`. Only this route loads Three.js and the city. Portfolio returns to the previous reading position. The logo goes home. The day and night switch saves the homepage preference locally.
 - Open my phone leads to `#phone`. Individual apps also have links, such as `#phone/fa`. The app gallery and the phone share data from `js/content.js`.
-- More ways to view my work opens `#interfaces`. The older OS, Studio, fieldops, Field Notes, Drawing and Classic pages remain available. Neon Runner lives in `game/`.
+- More ways to view my work opens `#interfaces`. The older OS, Studio, fieldops, Field Notes, Drawing and Classic pages remain available. Neon Runner lives in `game/`, and its first version, a wave shooter with LAN multiplayer, is kept whole in `game/classic/`.
 
 ## Driving
 
@@ -40,8 +40,9 @@ The game demonstrates offline queueing, retrying after a lost acknowledgement, a
 - The drive hides the site bar. The logo button (`#wdSite`) brings it back.
 - `js/wind.js` animates leaves in the vertex shader and reuses the deformation for their shadows. `js/view.js` handles camera obstructions and garage framing. `js/finish.js` adds highlight bloom and depth-based contact shading on supported WebGL 2 screens. Touch devices and low quality settings retain the baked lighting, soft tree shadows and lamp glows. Reduced motion holds foliage and water still.
 - Scroll reveals use IntersectionObserver. Navigation, keyboard focus, printing and reading without JavaScript work independently of those transitions.
-- The main page uses local fonts and Three.js r160. Neon Runner uses its own compatible r128. Licenses are in `assets/fonts`, `js/vendor` and `game/js/vendor`. Some older views use external fonts or scripts.
-- Neon Runner uses local saves and the built-in score. Only enable `data-profile-server` on its html element when hosting with a compatible private profile service. [Custom music instructions](game/music/README.md).
+- The main page uses local fonts and Three.js r160. Neon Runner uses the same copy. Its first version uses its own compatible r128. Licenses are in `assets/fonts`, `js/vendor` and `game/classic/js/vendor`. Some older views use external fonts or scripts.
+- Neon Runner uses local saves and a built-in score made in code. Test it with `node tests/runner.cjs [levels|endless|input|touch|menus]`, which needs Playwright and the site on port 8173. `game/?bot` lets the test player run a level on screen.
+- For the first version, only enable `data-profile-server` on its html element when hosting with a compatible private profile service. [Custom music instructions](game/classic/music/README.md).
 - See [the plan and QA notes](PROJECT_PLAN.md) and [art direction](DESIGN.md).
 
 ## Regression checks

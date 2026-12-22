@@ -144,7 +144,7 @@
       + '<span class="am-pill">Weak wifi · audio first, video catches up</span>'
       + '<div class="am-row"><span class="grow"><b>Chemistry · 4:00 PM</b><small>Up next · JEE batch</small></span></div>'
       + '<div class="am-row"><span class="grow"><b>Kinematics</b><small>Recorded · saved for offline</small></span></div></div></div>';
-    if(id === 'nr') return '<div class="ax-mock" style="--mbg:#05010A"><div class="am-neon"><small>RAIN DISTRICT</small><b>NEON<br>RUNNER</b><a href="game/">PLAY</a></div></div>';
+    if(id === 'nr') return '<div class="ax-mock" style="--mbg:#A9D6DC"><div class="am-neon"><b>Neon<br><span>Runner</span></b><a href="game/">Play</a></div></div>';
     return '';
   }
 

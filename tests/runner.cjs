@@ -1,0 +1,66 @@
+// Neon Runner. Usage: node tests/runner.cjs [levels|endless|input|touch|menus] with the site served on URL.
+// "levels" and "endless" step the simulation directly through the game's own test player, so a full run takes seconds.
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const url = new URL('game/', process.env.URL || 'http://127.0.0.1:8173/').href;
+const errors = [];
+async function open(browser, options = {}, bot = false) {
+  const c = await browser.newContext({ viewport: { width: 1366, height: 768 }, ...options });
+  const p = await c.newPage(); p.setDefaultTimeout(8000);
+  p.on('pageerror', e => { errors.push(e.message); console.error(e.stack); });
+  p.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|pointer lock/i.test(m.text())) errors.push(m.text().slice(0, 250)); });
+  p.on('response', r => { if (r.status() >= 400) errors.push(r.url()); });
+  await p.goto(url + (bot ? '?bot' : '')); await p.waitForSelector('body[data-screen=menu]', { timeout: 30000 }); return p;
+}
+const simulate = (p, id, seed, max) => p.evaluate(([id, seed, max]) => {
+  const { app, game: g, LEVELS, ENDLESS, ui, opt } = window.__run, D = 1 / 120; opt.all = true;
+  app.start(LEVELS.find(l => l.id === id) || ENDLESS); if (seed) { g.load(ENDLESS, seed); g.begin(); }
+  const frame = g.frame; g.frame = () => {}; let t = 0;
+  while (t < max && !g.finished) { const i = g.bot.drive(D, {}); if (g.hitstop > 0) g.hitstop -= D; g.step(D, i); t += D; }
+  g.frame = frame; const r = { id, seed, finished: g.finished, time: +g.shownTime.toFixed(2), falls: g.falls, cuts: g.cuts, metres: Math.round(8 - g.p.z), relays: g.level.relays.filter(r => r.on).length + '/' + g.level.relays.length };
+  g.state = 'menu'; ui.closeAll(); return r;
+}, [id, seed, max]);
+const groups = {
+  async levels(b) {
+    const ids = ['chandpole', 'bazaar', 'jalmahal', 'bagru', 'pinkline', 'stepwell', 'nahargarh'];
+    await Promise.all([ids.slice(0, 3), ids.slice(3, 5), ids.slice(5)].map(async set => { const p = await open(b, { viewport: { width: 480, height: 270 } }, true); for (const id of set) { const r = await simulate(p, id, 0, 80); console.log(JSON.stringify(r)); assert.ok(r.finished, id + ' could not be finished'); } }));
+  },
+  async endless(b) {
+    const all = (await Promise.all([[1, 4], [6, 8], [10, 12]].map(async set => { const p = await open(b, { viewport: { width: 480, height: 270 } }, true), out = []; for (const s of set) out.push(await simulate(p, 'endless', s, 50)); return out; }))).flat();
+    console.log(all.map(r => r.metres + ' m').join(', ')); assert.ok(all.filter(r => r.metres > 400).length >= 5, 'endless courses block the runner');
+  },
+  async input(b) {
+    const p = await open(b); const at = () => p.evaluate(() => { const g = __run.game, q = g.p; return { x: q.x, y: q.y, z: q.z, yaw: q.yaw, state: g.state, clock: g.clock, dashes: q.dashes, sliding: q.sliding, speed: q.speed, cuts: g.cuts }; });
+    await p.click('#run'); await p.waitForTimeout(700); assert.equal((await at()).clock, 0, 'the clock waits for the first input');
+    await p.keyboard.down('KeyW'); await p.waitForTimeout(400); const a = await at(); assert.ok(a.z < 8 && a.clock > 0, 'W runs forward');
+    await p.keyboard.press('Space'); await p.waitForTimeout(200); assert.ok((await at()).y > .5, 'Space jumps'); await p.keyboard.up('KeyW'); await p.waitForTimeout(700);
+    await p.keyboard.press('KeyR'); await p.waitForTimeout(200); assert.equal((await at()).clock, 0, 'R restarts');
+    await p.keyboard.down('KeyW'); await p.waitForTimeout(250); await p.keyboard.down('KeyC'); await p.waitForTimeout(120); assert.ok((await at()).sliding, 'C slides'); await p.keyboard.up('KeyC'); await p.keyboard.press('ShiftLeft'); await p.waitForTimeout(60); const d = await at(); assert.ok(d.dashes < 2 && d.speed > 14, 'Shift dashes'); await p.keyboard.up('KeyW');
+    /* aim at a real kite, then use the real mouse buttons */
+    const face = () => p.evaluate(() => { const g = __run.game, q = g.p, f = g.foes.list[0]; Object.assign(q, { x: 0, y: 0, z: -36, px: 0, py: 0, pz: -36, vx: 0, vz: 0 }); const c = g.foes.centre(f), h = q.head(); q.yaw = Math.atan2(-(c[0] - h[0]), -(c[2] - h[2])); q.pitch = Math.atan2(c[1] - h[1], Math.hypot(c[0] - h[0], c[2] - h[2])); });
+    await p.mouse.move(683, 384); await p.mouse.down(); for (let i = 0; i < 12 && !(await at()).cuts; i++) { await face(); await p.waitForTimeout(50); } await p.mouse.up(); const s = await at(); assert.ok(s.cuts >= 1, 'left click pops a kite');
+    await face(); await p.waitForTimeout(400); await face(); await p.mouse.click(683, 384, { button: 'right' }); await p.waitForTimeout(700); assert.ok((await at()).cuts > s.cuts, 'right click cuts with the line');
+    await p.keyboard.press('KeyP'); await p.waitForTimeout(100); const c1 = await at(); await p.waitForTimeout(250); assert.deepEqual([c1.state, (await at()).clock], ['pause', c1.clock], 'pause stops the clock'); assert.ok(await p.isVisible('#resume')); await p.click('#resume'); assert.equal((await at()).state, 'play');
+  },
+  async touch(b) {
+    const p = await open(b, { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }); await p.tap('#run'); await p.waitForTimeout(600); const c = await p.context().newCDPSession(p), T = (type, pts) => c.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
+    const at = () => p.evaluate(() => { const q = __run.game.p; return { z: q.z, y: q.y, yaw: q.yaw }; }); const a = await at();
+    await T('touchStart', [{ x: 90, y: 300, id: 1 }]); await T('touchMove', [{ x: 90, y: 245, id: 1 }]); await p.waitForTimeout(350); const m = await at(); assert.ok(m.z < a.z - 1, 'the stick runs forward');
+    await T('touchStart', [{ x: 90, y: 245, id: 1 }, { x: 600, y: 180, id: 2 }]); await T('touchMove', [{ x: 90, y: 245, id: 1 }, { x: 660, y: 180, id: 2 }]); await p.waitForTimeout(80); assert.ok((await at()).yaw < m.yaw - .05, 'the right thumb looks'); await T('touchEnd', []);
+    const j = await p.locator('[data-t=jump]').boundingBox(); await p.waitForTimeout(500); await T('touchStart', [{ x: j.x + j.width / 2, y: j.y + j.height / 2, id: 3 }]); await p.waitForTimeout(160); assert.ok((await at()).y > .3, 'Jump jumps'); await T('touchEnd', []); await p.tap('[data-t=pause]'); assert.ok(await p.isVisible('#resume'));
+  },
+  async menus(b) {
+    await Promise.all([[1366, 768], [390, 844], [844, 390], [320, 568]].map(async ([width, height]) => {
+      const p = await open(b, { viewport: { width, height }, ...(width < 900 ? { hasTouch: true, isMobile: true } : {}) }); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.getElementById('menu').scrollWidth <= innerWidth), `menu overflows at ${width}`);
+      for (const s of ['#run', '#endless', 'header [data-open=set]', '.back']) { const r = await p.locator(s).boundingBox(); assert.ok(r.x >= 0 && r.y >= 0 && r.x + r.width <= width + 1 && r.y + r.height <= height + 1, `${s} is off screen at ${width}x${height}`); }
+      await p.click('[data-open=how]'); await p.keyboard.press('Escape'); assert.ok(!await p.isVisible('#how')); await p.click('header [data-open=set]'); await p.locator('[data-k=motion]').uncheck(); await p.click('#set [data-close]'); assert.equal(await p.evaluate(() => __run.opt.motion), false);
+      assert.equal(await p.evaluate(async () => (await fetch('classic/')).status), 200);
+      await p.click('#run'); await p.waitForTimeout(400); await p.evaluate(() => { const g = __run.game, e = g.level.end; Object.assign(g.p, { x: e.x, y: e.y, z: e.z + 2, px: e.x, py: e.y, pz: e.z + 2 }); g.clock = 30; }); await p.waitForFunction(() => document.body.dataset.screen === 'done'); assert.ok(await p.isVisible('#next')); await p.waitForTimeout(1100); await p.click('#home');
+      await p.reload(); await p.waitForSelector('body[data-screen=menu]'); assert.match(await p.textContent('#levels button'), /0:[23]\d\.\d\d/, 'the best time is saved'); assert.ok(!await p.isDisabled('#run'), 'the next level opens'); await p.context().close();
+    }));
+  }
+};
+(async () => {
+  const pick = process.argv[2]; const b = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--ignore-gpu-blocklist'] });
+  try { for (const k of pick ? [pick] : Object.keys(groups)) { await groups[k](b); console.log('ok', k); } assert.deepEqual(errors, []); } finally { await b.close(); }
+})().catch(e => { console.error(String(e.message).slice(0, 700)); process.exit(1); });
