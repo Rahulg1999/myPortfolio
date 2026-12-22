@@ -21,10 +21,50 @@ const ePool = { seeker: [], gunner: [], brute: [] };
 const tmpQ = new T.Quaternion();
 const UP_AXIS = new T.Vector3(0, 1, 0);
 
+// Consolidate fixed armour, lamps and plating into one draw per material.
+// Keep the moving pieces independent so each enemy can signal its own attacks.
+function batchChassis(group, animated) {
+  const parts = new Map();
+  for (const piece of group.children.slice()) {
+    if (!piece.isMesh || animated.includes(piece)) continue;
+    piece.updateMatrix();
+    if (!parts.has(piece.material)) parts.set(piece.material, []);
+    parts.get(piece.material).push({geo:piece.geometry, matrix:piece.matrix});
+    group.remove(piece);
+  }
+  parts.forEach((list, mat) => group.add(new T.Mesh(mergeGeos(list), mat)));
+}
+
+// A closing aperture marks the attack window without covering the weak spot.
+const droneIris = new T.RingGeometry(.94, 1, 6);
+function updateDroneTell(e, dt) {
+  let charge = e.windup > 0 ? clamp(1 - e.windup / e.tellMax, 0, 1) : 0;
+  if (e.type === 'gunner') {
+    if (e.los && !ABIL.on('phase') && e.g.position.distanceToSquared(camera.position) < 46*46) {
+      charge = clamp(1 - e.cool / .65, 0, 1);
+    }
+    e.halo.scale.multiplyScalar(1 + charge);
+    e.shellMat.emissiveIntensity += charge * 1.6;
+    e.core.scale.multiplyScalar(1 + charge * .6);
+    e.glowMat.color.lerp(WHITE, charge);
+    e.kick = Math.max(0, e.kick - dt * 5);
+    e.body.position.z = -.14 * e.kick;
+  } else if (e.type === 'seeker') {
+    e.body.position.z = e.lunge > 0 ? .25 : 0;
+  }
+  e.iris.visible = charge > 0;
+  if (charge > 0) {
+    e.iris.scale.setScalar(1.1 - charge * .69);
+    e.iris.rotation.z = charge * Math.PI / 3;
+  }
+}
+
 function makeEnemy(type) {
   const t = TYPES[type];
   const g = new T.Group();
   const body = new T.Group();          // parts live here so idle motion survives lookAt
+  // Object3D.lookAt points +Z at the player. All three models face -Z.
+  body.rotation.y = Math.PI;
   g.add(body);
   const colL = C(t.color);
   const shell = new T.MeshStandardMaterial({ color: 0x101422, roughness: 0.35, metalness: 0.9, emissive: colL, emissiveIntensity: 0.35, side: T.DoubleSide });
@@ -39,24 +79,22 @@ function makeEnemy(type) {
     body.add(m);
     return m;
   };
-  const spin = [], orbit = [];
+  const spin = [];
   let core;
 
   if (type === 'seeker') {
-    /* INTERCEPTOR — a dart. Needle nose, swept delta wings, twin burners.
-       No rings, no orbiting debris: pure forward-facing arrowhead. */
-    add(new T.ConeGeometry(0.17, 1.05, 6), shell, 0, 0, -0.62, -Math.PI / 2);          // nose
-    add(new T.OctahedronGeometry(0.34, 0), shell, 0, 0, 0.02, 0, 0, 0, 0.9, 0.62, 1.7); // fuselage
-    for (const s of [-1, 1]) {
-      add(new T.BoxGeometry(0.62, 0.045, 0.40), plate, s * 0.44, -0.02, 0.16, 0, 0, s * 0.30)  // delta wing
-        .rotation.y = s * 0.42;
-      add(new T.BoxGeometry(0.05, 0.30, 0.22), plate, s * 0.70, 0.11, 0.30, 0, 0, s * 0.22);   // winglet
-      const burner = add(new T.CylinderGeometry(0.10, 0.13, 0.30, 8), shell, s * 0.20, 0, 0.55, Math.PI / 2);
-      add(new T.ConeGeometry(0.11, 0.42, 8), glow, s * 0.20, 0, 0.80, -Math.PI / 2);           // exhaust plume
-      spin.push({ m: burner, ax: 'y', sp: 6 });
+    // Faceted prow, scissor fins and luminous leading edges.
+    add(new T.OctahedronGeometry(.4), shell, 0, 0, .02, 0, 0, 0, 1, .82, 1.55);
+    for (const side of [-1, 1]) {
+      add(new T.BoxGeometry(.75,.16,.42), plate, side*.47,.11,.07,0,-side*.42,side*.35);
+      add(new T.BoxGeometry(.65,.055,.055), glow, side*.5,.1,-.12,0,-side*.42,side*.35);
+      add(new T.ConeGeometry(.17,.69,4), shell, side*.75,.35,.2,.45,0,-side*.28);
+      add(new T.ConeGeometry(.15,.65,4), plate, side*.4,-.23,-.14,-2.23,0,side*.32);
+      add(new T.CylinderGeometry(.13,.16,.40,8), plate, side*.21,0,.47,Math.PI/2);
+      add(new T.ConeGeometry(.11,.45,8), glow, side*.21,0,.86,Math.PI/2);
     }
-    core = add(new T.SphereGeometry(0.20, 10, 8), glow, 0, 0.02, -0.10, 0, 0, 0, 1.5, 0.42, 0.9); // eye slit
-    add(new T.BoxGeometry(0.30, 0.02, 0.02), glow, 0, 0.20, -0.26);
+    add(new T.CylinderGeometry(.26,.31,.23,6), plate, 0,0,-.39,Math.PI/2);
+    core = add(new T.OctahedronGeometry(.2), glow, 0,0,-.52);
   } else if (type === 'gunner') {
     /* WEAPONS PLATFORM — a flat hex hull with a turret drum and three
        downward nacelles. Wide and squat where the seeker is long and thin. */
@@ -64,6 +102,14 @@ function makeEnemy(type) {
     const collar = add(new T.CylinderGeometry(0.44, 0.50, 0.09, 6), shell, 0, 0.14, 0, 0, Math.PI / 6);
     spin.push({ m: collar, ax: 'y', sp: -0.9 });
     add(new T.CylinderGeometry(0.30, 0.34, 0.30, 12), shell, 0, 0.30, 0);                      // turret drum
+    for (const side of [-1,1]) {
+      add(new T.CylinderGeometry(.22,.24,.62,8),shell,side*.65,.02,-.12,Math.PI/2);
+      add(new T.TorusGeometry(.16,.036,4,10),glow,side*.65,.02,-.45);
+      add(new T.BoxGeometry(.07,.35,.4),plate,side*.82,.19,0,0,0,-side*.36);
+    }
+    for (let i=0; i<3; i++) {
+      add(new T.TorusGeometry(.145,.026,4,10),glow,0,.30,-.55-i*.16);
+    }
     add(new T.BoxGeometry(0.16, 0.16, 0.92), shell, 0, 0.30, -0.52);                           // barrel
     core = add(new T.CylinderGeometry(0.12, 0.14, 0.14, 10), glow, 0, 0.30, -0.96, Math.PI / 2); // muzzle
     for (let i = 0; i < 3; i++) {
@@ -71,9 +117,8 @@ function makeEnemy(type) {
       add(new T.CylinderGeometry(0.13, 0.09, 0.36, 8), plate, Math.cos(a) * 0.62, -0.18, Math.sin(a) * 0.62);
       add(new T.CircleGeometry(0.13, 10), glow, Math.cos(a) * 0.62, -0.37, Math.sin(a) * 0.62, -Math.PI / 2); // thruster wash
     }
-    const mast = add(new T.CylinderGeometry(0.02, 0.02, 0.55, 5), plate, 0.28, 0.42, 0.28);     // antenna
+    add(new T.CylinderGeometry(0.02, 0.02, 0.55, 5), plate, 0.28, 0.42, 0.28);     // antenna
     add(new T.SphereGeometry(0.05, 8, 6), glow, 0.28, 0.70, 0.28);
-    spin.push({ m: mast, ax: 'y', sp: 1.4 });
   } else {
     /* SIEGE FRAME — heavy, hunched, armoured. Four slab plates grind around a
        hip ring; a narrow visor is the only glow. Bulk where the others are open. */
@@ -83,10 +128,17 @@ function makeEnemy(type) {
       add(new T.BoxGeometry(0.46, 0.62, 0.78), plate, s * 0.74, 0.26, 0, 0, 0, s * 0.18);      // pauldron
       add(new T.BoxGeometry(0.20, 0.20, 0.62), shell, s * 0.74, -0.16, 0.02);                  // arm stub
     }
+    for (const side of [-1,1]) {
+      add(new T.BoxGeometry(.43,.68,.40),shell,side*.73,-.05,-.43,0,0,side*.14);
+      for (let i=0; i<3; i++) {
+        add(new T.BoxGeometry(.29,.055,.04),glow,side*.73,.12-i*.13,-.64,0,0,side*.14);
+      }
+      add(new T.BoxGeometry(.4,.25,.52),plate,side*.6,.61,.03,0,0,side*.31);
+    }
     add(new T.CylinderGeometry(0.86, 1.02, 0.34, 8), plate, 0, -0.44, 0);                      // hip skirt
     add(new T.CylinderGeometry(0.30, 0.44, 0.26, 8), glow, 0, -0.66, 0, 0, 0, 0, 1, 0.3, 1);   // underglow
-    core = add(new T.BoxGeometry(0.52, 0.11, 0.10), glow, 0, 0.34, -0.48);                     // visor slit
-    add(new T.BoxGeometry(0.66, 0.26, 0.16), plate, 0, 0.36, -0.42);                           // brow
+    core = add(new T.BoxGeometry(0.52, 0.11, 0.10), glow, 0, 0.23, -0.57);                     // visor slit
+    add(new T.BoxGeometry(0.66, 0.26, 0.16), plate, 0, 0.40, -0.42);                           // brow
     const hub = new T.Group();
     body.add(hub);
     for (let i = 0; i < 4; i++) {
@@ -96,9 +148,15 @@ function makeEnemy(type) {
       sl.rotation.y = -a;
       hub.add(sl);
     }
+    batchChassis(hub, []);
     spin.push({ m: hub, ax: 'y', sp: 0.75 });
   }
 
+  batchChassis(body, [core, ...spin.map(part => part.m)]);
+  const iris = new T.Mesh(droneIris, glow);
+  iris.position.z = 1.06;
+  iris.visible = false;
+  g.add(iris);
   const halo = new T.Mesh(haloGeo, haloMat);
   g.add(halo);
   g.scale.setScalar(t.scale);
@@ -106,7 +164,7 @@ function makeEnemy(type) {
   const blob = makeBlob(3.0 * t.scale);
   scene.add(blob); scene.add(g);
   return {
-    type: type, g: g, body: body, core: core, halo: halo, spin: spin, orbit: orbit, blob: blob,
+    type: type, g: g, body: body, core: core, halo: halo, spin: spin, iris: iris, blob: blob,
     shellMat: shell, plateMat: plate, glowMat: glow, color: t.color, colL: colL,
     maxHp: t.hp, speed: t.speed, dmg: t.dmg, range: t.range, score: t.score,
     coreR: 0.40 * t.scale, hitR: 0.95 * t.scale,
@@ -125,6 +183,7 @@ function spawnEnemy(type, pos) {
   e.dmg = t.dmg * d.dmg;
   e.lungeSpeed = t.lungeSpeed * d.speed;
   e.dead = false; e.flash = 0;
+  e.los = false; e.losT = 0; e.kick = 0; e.iris.visible = false;
   e.windup = 0; e.lunge = 0; e.struck = false;
   e.cool = rand(1.0, 2.4); e.phase = rand(0, 6.28);
   e.g.position.copy(pos);
@@ -218,6 +277,7 @@ function makeShot() {
   return { m: m, halo: halo, v: new T.Vector3(), life: 0, dmg: 0 };
 }
 function enemyShoot(e) {
+  e.kick = 1;
   const s = shotPool.pop() || makeShot();
   s.m.material.color.copy(e.colL);
   s.halo.material.color.copy(e.colL);
@@ -482,7 +542,12 @@ function makeBoss() {
     fin.rotation.y = -a;
   }
   // wide eye bar across the face
-  const eye = put(new T.BoxGeometry(2.4, 0.34, 0.3), hot, 0, 0.95, -2.75);
+  const eye = put(new T.BoxGeometry(2.4, 0.34, 0.3), hot, 0, 0.84, -2.95);
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4;
+    const marker = put(new T.BoxGeometry(.54,.08,.34), hot, Math.cos(a)*2.88,-.63,Math.sin(a)*2.88);
+    marker.rotation.y = -a;
+  }
   put(new T.BoxGeometry(3.0, 0.9, 0.5), armour, 0, 1.35, -2.6);              // brow
   // two gyro hoops on different axes
   const gyro1 = put(new T.TorusGeometry(4.4, 0.16, 6, 30), armour, 0, 0.2, 0, Math.PI / 2);
@@ -506,7 +571,7 @@ function makeBoss() {
     arm.add(cage);
     const core = new T.Mesh(new T.OctahedronGeometry(0.72, 0), new T.MeshBasicMaterial({ color: C(0xffb347) }));
     arm.add(core);
-    const plate = new T.Mesh(new T.SphereGeometry(1.05, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), armour);
+    const plate = new T.Mesh(new T.SphereGeometry(1.05, 12, 4, 0, Math.PI * 2, 1.18, .36), armour);
     plate.rotation.z = -Math.PI / 2;
     plate.position.x = 0.15;
     arm.add(plate);
@@ -514,6 +579,7 @@ function makeBoss() {
     cores.push({ arm: arm, mesh: core, plate: plate, cage: cage, hp: 22, max: 22, alive: true });
   }
 
+  batchChassis(g, [body, gyro1, gyro2, eye]);
   const shield = new T.Mesh(new T.SphereGeometry(5.6, 24, 16),
     new T.MeshBasicMaterial({ color: C(0x7fe4ff), transparent: true, opacity: 0.13, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false }));
   g.add(shield);
@@ -612,11 +678,13 @@ function makeSovereignBoss() {
       prong.rotation.x = Math.sin(pa) * 0.5;
       plate.add(prong);
     }
+    batchChassis(plate, []);
     arm.add(plate);
     g.add(arm);
     cores.push({ arm: arm, mesh: core, plate: plate, cage: cage, hp: 26, max: 26, alive: true });
   }
 
+  batchChassis(g, [body, gyro1, gyro2, eye, finial]);
   const shield = new T.Mesh(new T.SphereGeometry(6.2, 24, 16),
     new T.MeshBasicMaterial({ color: C(0xa46bff), transparent: true, opacity: 0.13, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false }));
   g.add(shield);
@@ -637,8 +705,21 @@ function makeSovereignBoss() {
 /* One cached chassis per tier — built on first sight of that boss and kept, the way the
    Warden's always was. Only the tier being fought is ever visible. */
 const bossMeshes = {};
+const SLAM_RADIUS = 15;
 function bossMeshFor(kind) {
-  if (!bossMeshes[kind]) bossMeshes[kind] = kind === 'sovereign' ? makeSovereignBoss() : makeBoss();
+  if (!bossMeshes[kind]) {
+    const m = bossMeshes[kind] = kind === 'sovereign' ? makeSovereignBoss() : makeBoss();
+    // Fix the damage boundary to the floor while the boss rises. An inner
+    // pulse sweeps out to meet it at the instant the slam lands.
+    const ring = new T.RingGeometry(.969,1,64).rotateX(-Math.PI/2);
+    const color = new T.MeshBasicMaterial({color:C(0xff4163), transparent:true,
+      opacity:.85, depthWrite:false, side:T.DoubleSide});
+    m.warning = new T.Mesh(ring, color);
+    m.warning.scale.setScalar(SLAM_RADIUS / m.blob.scale.x);
+    m.pulse = new T.Mesh(ring, color);
+    m.warning.add(m.pulse);
+    m.blob.add(m.warning);
+  }
   for (const k in bossMeshes) {
     if (k === kind) continue;
     bossMeshes[k].g.visible = false;
@@ -654,6 +735,8 @@ function spawnBoss(tierKey) {
   const m = bossMeshFor(BOSS_TIERS[kind] ? kind : 'warden');
   bossMesh = m;
   m.g.visible = true; m.blob.visible = true;
+  m.warning.visible = false; m.shield.visible = true;
+  m.hot.color.copy(C(T_.accent));
   m.g.scale.setScalar(T_.scale);
   // recolour the chassis so the two tiers read as different machines at a glance
   m.halo.material.color.copy(C(T_.accent));
@@ -668,10 +751,24 @@ function spawnBoss(tierKey) {
     c.arm.scale.setScalar(1);
     if (on) c.mesh.material.color.copy(C(T_.coreCol));
   });
-  const a = rand(0, 6.28), r = 34;
-  const x = clamp(camera.position.x + Math.cos(a) * r, -CFG.bounds + 12, CFG.bounds - 12);
-  const z = clamp(camera.position.z + Math.sin(a) * r, -CFG.bounds + 12, CFG.bounds - 12);
-  m.g.position.set(x, Math.max(floorAt(x, z), P.feetY) + 7.5, z);
+  // Probe a ring from the player's heading outwards. Towers belong to the
+  // scenery, not the arena floor. Leave room for the orbiting core pods.
+  const heading = -P.yaw - Math.PI/2 + rand(-.27,.27);
+  let best = -Infinity;
+  for (let i = 0; i < 24; i++) {
+    const angle = heading + (i % 2 ? -1 : 1) * Math.ceil(i/2) * Math.PI/12;
+    const x = clamp(camera.position.x + Math.cos(angle)*34, -CFG.bounds+8, CFG.bounds-8);
+    const z = clamp(camera.position.z + Math.sin(angle)*34, -CFG.bounds+8, CFG.bounds-8);
+    const floor = Math.max(floorAt(x,z), P.feetY);
+    const y = floor + 7.5;
+    const distance = Math.hypot(camera.position.x-x, camera.position.z-z);
+    const clear = !wallOverlapping(x,z,5.4,y-4);
+    const visible = navLOS(camera.position.x,camera.position.y,camera.position.z,x,y,z);
+    const score = (clear ? 4 : 0) + (visible ? 3 : 0) + (distance >= 22 ? 3 : 0)
+      - Math.min(5,(floor-P.feetY)*.2) - i*.025;
+    if (score > best) { best = score; m.g.position.set(x, y, z); }
+    if (best >= 9.5) break;
+  }
   resolveWallPenetration(m.g.position, 3.2, m.g.position.y - 2);
   const bossHp = Math.round(T_.hullHp * d.hp);
   BOSS.active = {
@@ -778,7 +875,7 @@ function updateBoss(dt) {
     ex.o.rotation[ex.ax] += dt * ex.sp;
   }
   m.body.rotation.y += dt * 0.12;
-  m.halo.quaternion.copy(camera.quaternion).premultiply(tmpQ.copy(g.quaternion).invert());
+
   m.halo.scale.setScalar(1 + Math.sin(b.t * 2.4) * 0.06);
   // The hull always turns to face you, so statically mounted cores meant the rear
   // one was never shootable. The whole boom ring now orbits, and surviving cores
@@ -801,10 +898,10 @@ function updateBoss(dt) {
     c.cage.rotation.x += dt * 1.1;
     c.mesh.scale.setScalar(0.85 + Math.sin(b.t * 4 + i) * 0.12);
     c.arm.position.y = CY + Math.sin(b.t * 1.5 + i * 2.1) * 0.45;     // ride above the mantle
-    c.arm.getWorldPosition(tmpV3);
-    c.screen = tmpV3.clone();
   });
   g.lookAt(camera.position.x, g.position.y, camera.position.z);
+  g.rotateY(Math.PI); // the eye is on the -Z face
+  m.halo.quaternion.copy(camera.quaternion).premultiply(tmpQ.copy(g.quaternion).invert());
 
   const to = tmpV.copy(camera.position).setY(g.position.y).sub(g.position);
   const dist = to.length();
@@ -841,7 +938,13 @@ function updateBoss(dt) {
     const sp = b.enraged ? 1.3 : 1;
     slideEntity(g.position, (to.x * 7 * push + strafe.x * 5.5 * sp) * dt, (to.z * 7 * push + strafe.z * 5.5 * sp) * dt, 3.2, g.position.y - 2);
     g.position.y = lerp(g.position.y, surf + 7.5 + Math.sin(b.t * 1.4) * 0.7, 1 - Math.pow(0.02, dt));
-    if (b.cool <= 0) { b.phase = Math.random() < 0.55 ? 'volley' : 'slam'; b.cool = 0; b.volley = T_.volleyShots; b.slamT = 0; }
+    if (b.cool <= 0) {
+      b.phase = Math.random() < 0.55 ? 'volley' : 'slam';
+      b.cool = b.phase === 'volley' ? .65 : 0;
+      b.volley = T_.volleyShots;
+      b.slamT = 0;
+      tone(260, b.phase === 'slam' ? 100 : 820, .56, 'triangle', .09);
+    }
   } else if (b.phase === 'volley') {
     g.position.y = lerp(g.position.y, surf + 9, 1 - Math.pow(0.05, dt));
     if (b.cool <= 0 && b.volley > 0) {
@@ -868,13 +971,19 @@ function updateBoss(dt) {
     } else {
       const p = g.position.clone().setY(surf + 0.5);
       spark(p, 0xff2f7a, 46, tmpV2.set(0, 2, 0), 16, 0.8, 0.11);
-      boom(p, 15, 6);
-      if (camera.position.distanceTo(p) < 15) hurt(T_.slamDmg, p);
+      boom(p, SLAM_RADIUS, 6);
+      if (camera.position.distanceTo(p) < SLAM_RADIUS) hurt(T_.slamDmg, p);
       sfx.blast();
       shakeAmt = 1;
       b.phase = 'orbit'; b.cool = rand(T_.restMin, T_.restMax) * rage;
     }
   }
+  m.warning.visible = b.phase === 'slam';
+  if (m.warning.visible) m.pulse.scale.setScalar(Math.max(.03,b.slamT/1.45));
+  const priming = b.phase === 'volley' && b.volley === T_.volleyShots;
+  const flash = priming ? 1 - b.cool/.65 : m.warning.visible ? b.slamT/1.45 : 0;
+  m.hot.color.copy(m.hull.emissive).lerp(WHITE, flash);
+  m.eye.scale[m.eyeAxis || 'x'] += flash * .36;
   m.blob.position.set(g.position.x, surf + 0.05, g.position.z);
   m.blob.material.opacity = clamp(0.8 - (g.position.y - surf) * 0.05, 0.12, 0.8);
   hudBoss(b.hp / b.maxHp, b.m.cores.filter(c => c.alive).length);
@@ -955,5 +1064,7 @@ function findSpawn() {
     if (wallOverlapping(pos.x, pos.z, 2.8, surf)) continue;
     return pos.clone();
   }
-  return new T.Vector3(camera.position.x + 30, P.feetY + 2, camera.position.z);
+  // Even a crowded map must not put a survivor beyond the play boundary.
+  const x = clamp(camera.position.x + (camera.position.x > 0 ? -30 : 30), -CFG.bounds+4, CFG.bounds-4);
+  return new T.Vector3(x, Math.max(P.feetY, floorAt(x, camera.position.z)) + 2, camera.position.z);
 }

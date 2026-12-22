@@ -2250,7 +2250,11 @@ function updateWaypoint() {
 function positionContractHud() {
   const host = $('contractHud'), radar = $('radarCluster');
   if (!host || !radar) return;
-  host.style.top = Math.round(radar.getBoundingClientRect().bottom + 18) + 'px';
+  const top = Math.max(95, Math.round(radar.getBoundingClientRect().bottom + 14));
+  host.style.top = top + 'px';
+  // Daily tasks remain available in Pause on compact displays.
+  host.style.visibility = top + host.getBoundingClientRect().height + 12 > hud.weapon.getBoundingClientRect().top
+    ? 'hidden' : 'visible';
 }
 function renderContractHUD() {
   const host = $('contractHud');
@@ -2294,12 +2298,13 @@ function settleRun(extracted) {
   st.bestWave = Math.max(st.bestWave, wave);
   st.bestScore = Math.max(st.bestScore, P.score);
   const bm = st.byMap[currentMap] = st.byMap[currentMap] || { wave: 0, score: 0 };
+  const newBest = P.score > bm.score;
   bm.wave = Math.max(bm.wave, wave); bm.score = Math.max(bm.score, P.score);
   saveProfile();
   /* The end screen shows a breakdown, so return the parts rather than just the total —
      "+2,107 cr" tells a player nothing about what to do differently next run. */
   return {
-    credits: credits, bonus: bonus, xp: xp, levels: levelsGained,
+    newBest, credits: credits, bonus: bonus, xp: xp, levels: levelsGained,
     parts: [
       { k: 'Score', v: Math.round(P.score / 16 * payMul) },
       { k: 'Kills', v: Math.round(P.kills * 2 * payMul) },
@@ -2323,19 +2328,21 @@ function recordRun(extracted) {
   const m = REC.byMap[currentMap] = REC.byMap[currentMap] || { wave: 0, score: 0 };
   m.wave = Math.max(m.wave, wave);
   m.score = Math.max(m.score, P.score);
-  $('homeBest').textContent = REC.wave || '—';
+  $('homeBest').textContent = Math.max(PROFILE.stats.bestWave,REC.wave) || '—';
 }
 function refreshRecords() {
-  $('rWave').textContent = REC.wave || '—';
-  $('rScore').textContent = REC.score ? REC.score.toLocaleString() : '—';
-  $('rKills').textContent = REC.kills;
-  $('rBoss').textContent = REC.boss;
-  $('rRuns').textContent = REC.runs;
-  $('rExt').textContent = REC.ext;
+  const stats = PROFILE.stats;
+  $('rWave').textContent = stats.bestWave || '—';
+  $('rScore').textContent = stats.bestScore ? stats.bestScore.toLocaleString() : '—';
+  $('rKills').textContent = stats.kills;
+  $('rBoss').textContent = stats.wardens;
+  $('rRuns').textContent = stats.runs;
+  $('rExt').textContent = stats.extractions;
+  $('sessionRuns').textContent = REC.runs + ' runs · ' + REC.kills + ' kills · ' + REC.ext + ' extractions';
   const host = $('mapRecords');
   host.innerHTML = '';
   Object.keys(MAPS).forEach(k => {
-    const m = REC.byMap[k];
+    const m = stats.byMap[k];
     const d = document.createElement('div');
     d.innerHTML = '<span>' + MAPS[k].name + '</span><b>' + (m ? 'W' + m.wave : '—') + '</b>';
     host.appendChild(d);
@@ -2346,26 +2353,33 @@ function refreshRecords() {
 function sw(id, init, fn) {
   const el = $(id);
   el.classList.toggle('on', !!init);
+  el.setAttribute('role','switch');
+  el.setAttribute('aria-label', el.previousElementSibling.textContent);
+  el.setAttribute('aria-checked',String(!!init));
   el.addEventListener('click', () => {
     const on = !el.classList.contains('on');
     el.classList.toggle('on', on);
+    el.setAttribute('aria-checked',String(on));
     fn(on);
     PROFILE.settings[id] = on;
     saveProfile();
     menuBlip();
   });
 }
+const sliderKeys = { sens:'sens', fovR:'fov', adsR:'ads', volR:'vol', bloomR:'bloom', vibR:'vib',
+  musicVol:'musicVol', hudScale:'hudScale', hudOpacity:'hudOpacity' };
 function slider(id, labelId, fn, fmt) {
   const el = $(id);
-  const set = () => {
-    const v = parseFloat(el.value);
+  el.addEventListener('input', () => {
+    const v = el.valueAsNumber;
     $(labelId).textContent = fmt ? fmt(v) : v;
     fn(v);
-    const key = { sens: 'sens', fovR: 'fov', adsR: 'ads', volR: 'vol', bloomR: 'bloom', vibR: 'vib' }[id];
-    if (key) { PROFILE.settings[key] = v; saveProfile(); }
-  };
-  el.addEventListener('input', set);
-  set();
+    const key = sliderKeys[id];
+    if (!['hudScale','hudOpacity','musicVol'].includes(id)) {
+      PROFILE.settings[key] = v;
+      saveProfile();
+    }
+  });
 }
 slider('sens', 'sensVal', v => { CFG.sens = 0.0006 + v * 0.00006; });
 slider('fovR', 'fovVal', v => { CFG.fov = v; });
@@ -2380,10 +2394,12 @@ slider('vibR', 'vibVal', v => {
 });
 sw('invertY', false, v => OPT.invertY = v);
 sw('ambT', true, v => { OPT.ambience = v; if (rainGain) rainGain.gain.value = v ? 0.05 : 0; if (musicGain) musicGain.gain.value = v ? 0.7 : 0; });
-sw('adaptT', true, v => { OPT.adaptive = v; if (!v) { renderScale = 1; applyScale(); } });
-sw('radarT', true, v => { OPT.radar = v; $('radarCluster').style.display = v ? 'block' : 'none'; });
+sw('adaptT', true, v => { OPT.adaptive = v; renderScale = 1; resetPerformance(); applyScale(); });
+sw('radarT', true, v => { OPT.radar = v; $('radarCluster').style.display = v ? 'block' : 'none'; positionContractHud(); });
 sw('dmgT', true, v => OPT.dmgNums = v);
 sw('shakeT', true, v => OPT.shake = v);
+sw('motionT', true, v => OPT.motion = v);
+sw('lensT', true, v => matFinal.uniforms.lens.value = v ? 1 : 0);
 sw('perfT', false, v => { perfOn = v; perfEl.style.display = v ? 'block' : 'none'; });
 sw('dayCycleT', true, v => { OPT.dayCycle = v; if (!v) updateDayNight(0); });
 sw('qual', true, v => {
@@ -2397,6 +2413,13 @@ sw('qual', true, v => {
 /* ---- home screen selectors ---- */
 function buildHomeSelects() {
   const ms = $('homeMapSel');
+  creditLine();
+  $('homePrimary').textContent = GUNS[loadout.find(Boolean) || 'pulse'].name;
+  $('homeLevel').textContent = 'LV ' + PROFILE.level;
+  $('homeProgress').value = PROFILE.level >= LEVEL_CAP ? 1 : PROFILE.xp / xpForLevel(PROFILE.level);
+  $('homeProgress').title = $('xpText').textContent;
+  $('play').disabled = pausedRun || !window.__warmed;
+  $('play').textContent = pausedRun ? 'Run paused' : 'Deploy';
   ms.innerHTML = '';
   Object.keys(MAPS).forEach(k => {
     const o = document.createElement('option');
@@ -2487,6 +2510,12 @@ function refreshPause() {
   $('pVolVal').textContent = $('pVol').value;
   $('pRadar').classList.toggle('on', OPT.radar);
   $('pShake').classList.toggle('on', OPT.shake);
+  for (const id of ['pShake','pRadar']) {
+    const btn = $(id);
+    btn.setAttribute('role','switch');
+    btn.setAttribute('aria-label',btn.previousElementSibling.textContent);
+    btn.setAttribute('aria-checked',String(btn.classList.contains('on')));
+  }
 }
 // quick-adjust mirrors the real settings controls so both stay in sync
 $('pSens').addEventListener('input', e => {
@@ -2499,28 +2528,40 @@ $('pVol').addEventListener('input', e => {
   $('volR').value = e.target.value;
   $('volR').dispatchEvent(new Event('input'));
 });
-$('pRadar').addEventListener('click', () => { $('radarT').click(); $('pRadar').classList.toggle('on', OPT.radar); });
-$('pShake').addEventListener('click', () => { $('shakeT').click(); $('pShake').classList.toggle('on', OPT.shake); });
+$('pRadar').addEventListener('click', () => { $('radarT').click(); $('pRadar').classList.toggle('on', OPT.radar); $('pRadar').setAttribute('aria-checked',String(OPT.radar)); });
+$('pShake').addEventListener('click', () => { $('shakeT').click(); $('pShake').classList.toggle('on', OPT.shake); $('pShake').setAttribute('aria-checked',String(OPT.shake)); });
 
 function restoreSettings() {
-  const s = PROFILE.settings || {};
+  const s = {...PROFILE.settings};
+  OPT.dynamicHud = true;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    s.motionT ??= false; s.shakeT ??= false; s.lensT ??= false;
+  }
   if (s.difficulty && DIFFICULTY[s.difficulty] && PROFILE.level >= DIFFICULTY[s.difficulty].lvl) difficulty = s.difficulty;
   if (s.perk && PERKS[s.perk] && owned(PERKS[s.perk].id)) perk = s.perk;
   if (s.character && CHARACTERS[s.character] &&
       (CHARACTERS[s.character].cost === 0 || owned('char_' + s.character))) character = s.character;
   if (Array.isArray(s.loadout)) {
-    loadout = s.loadout.map(k => (k && (k === 'pulse' || owned('wep_' + k))) ? k : null);
+    loadout = [0,1,2].map(i => {
+      const k = s.loadout[i];
+      return GUN_ORDER.includes(k) && s.loadout.indexOf(k) === i && owned('wep_' + k) ? k : null;
+    });
     if (!loadout.some(Boolean)) loadout = ['pulse', null, null];
   }
-  if (s.map && MAPS[s.map] && owned('map_' + s.map)) currentMap = s.map;
-  [['sens', 'sens'], ['fov', 'fovR'], ['ads', 'adsR'], ['vol', 'volR'], ['bloom', 'bloomR'], ['vib', 'vibR']].forEach(p => {
-    if (s[p[0]] !== undefined && $(p[1])) { $(p[1]).value = s[p[0]]; $(p[1]).dispatchEvent(new Event('input')); }
-  });
-  if (s.hudScale !== undefined) { $('hudScale').value = Math.round(s.hudScale * 100); $('hudScale').dispatchEvent(new Event('input')); }
-  if (s.hudOpacity !== undefined) { $('hudOpacity').value = Math.round(s.hudOpacity * 100); $('hudOpacity').dispatchEvent(new Event('input')); }
-  if (s.musicVol !== undefined) { $('musicVol').value = Math.round(s.musicVol * 100); $('musicVol').dispatchEvent(new Event('input')); }
+  if (s.map && MAPS[s.map] && owned('map_' + s.map)) {
+    currentMap = s.map;
+    $('homeMap').textContent = MAPS[currentMap].name;
+    buildMapPicker();
+  }
+  // Apply saved values before any control can write its HTML default over them.
+  for (const [id, key] of Object.entries(sliderKeys)) {
+    const el = $(id);
+    const scale = ['hudScale','hudOpacity','musicVol'].includes(id) ? 100 : 1;
+    if (Number.isFinite(s[key])) el.value = Math.round(s[key] * scale);
+    el.dispatchEvent(new Event('input'));
+  }
   // musicMode is no longer a saved preference — the source follows whether files exist
-  ['invertY', 'ambT', 'adaptT', 'radarT', 'dmgT', 'shakeT', 'qual', 'dayCycleT', 'perfT', 'dynT'].forEach(id => {
+  ['invertY', 'ambT', 'adaptT', 'radarT', 'dmgT', 'shakeT', 'motionT', 'lensT', 'qual', 'dayCycleT', 'perfT', 'dynT'].forEach(id => {
     if (s[id] !== undefined && $(id) && $(id).classList.contains('on') !== !!s[id]) $(id).click();
   });
 }
@@ -2538,7 +2579,7 @@ if (document.documentElement.hasAttribute('data-profile-server')) pullProfile().
 });
 // The static portfolio ships the adaptive score. Rescan remains available on demand.
 if (document.documentElement.hasAttribute('data-custom-music')) scanMusicLibrary();
-else updateMusicStatus(0, 0);
+else $('musicStatus').textContent = 'Adaptive score · The music builds as enemies close in.';
 buildLoadout();
 buildRoster();
 applyHandPreview();
@@ -2599,6 +2640,7 @@ $('play').textContent = 'Compiling shaders…';
 requestAnimationFrame(() => {
   try { warmUp(); }
   catch (err) { console.error('Shader warm-up failed (continuing):', err); }
+  window.__warmed = 1;
   $('play').disabled = false;
   $('play').textContent = 'Deploy';
   loop();

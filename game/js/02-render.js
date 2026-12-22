@@ -27,6 +27,7 @@ const vmCam = new T.PerspectiveCamera(55, innerWidth / innerHeight, 0.01, 12);
 
 /* ---------- render targets ---------- */
 const rtOpt = { minFilter: T.LinearFilter, magFilter: T.LinearFilter, format: T.RGBAFormat, type: T.HalfFloatType, depthBuffer: true, stencilBuffer: false };
+const blurOptions = { ...rtOpt, depthBuffer: false };
 let rtScene, rtRefl, rtA, rtB, rtC, rtD;
 function makeTargets() {
   const w = Math.floor(innerWidth * renderer.getPixelRatio());
@@ -34,10 +35,10 @@ function makeTargets() {
   [rtScene, rtRefl, rtA, rtB, rtC, rtD].forEach(r => r && r.dispose());
   rtScene = new T.WebGLRenderTarget(w, h, rtOpt);
   rtRefl = new T.WebGLRenderTarget(Math.floor(w / 2.4), Math.floor(h / 2.4), rtOpt);
-  rtA = new T.WebGLRenderTarget(Math.floor(w / 2), Math.floor(h / 2), rtOpt);
-  rtB = new T.WebGLRenderTarget(Math.floor(w / 2), Math.floor(h / 2), rtOpt);
-  rtC = new T.WebGLRenderTarget(Math.floor(w / 5), Math.floor(h / 5), rtOpt);
-  rtD = new T.WebGLRenderTarget(Math.floor(w / 5), Math.floor(h / 5), rtOpt);
+  rtA = new T.WebGLRenderTarget(Math.floor(w / 2), Math.floor(h / 2), blurOptions);
+  rtB = new T.WebGLRenderTarget(Math.floor(w / 2), Math.floor(h / 2), blurOptions);
+  rtC = new T.WebGLRenderTarget(Math.floor(w / 5), Math.floor(h / 5), blurOptions);
+  rtD = new T.WebGLRenderTarget(Math.floor(w / 5), Math.floor(h / 5), blurOptions);
 }
 makeTargets();
 
@@ -56,7 +57,7 @@ function blit(mat, target) {
 const VERT = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }`;
 
 const matBright = new T.ShaderMaterial({
-  uniforms: { tD: { value: null }, cut: { value: 0.62 } },
+  uniforms: { tD: { value: null }, cut: { value: 0.82 } },
   vertexShader: VERT,
   fragmentShader: `
   varying vec2 vUv; uniform sampler2D tD; uniform float cut;
@@ -64,7 +65,7 @@ const matBright = new T.ShaderMaterial({
     vec3 c = texture2D(tD, vUv).rgb;
     float l = dot(c, vec3(0.2126,0.7152,0.0722));
     float k = max(l - cut, 0.0) / max(l, 0.0001);
-    gl_FragColor = vec4(c * k * 1.15, 1.0);
+    gl_FragColor = vec4(c * k, 1.0);
   }`
 });
 const matBlur = new T.ShaderMaterial({
@@ -88,7 +89,7 @@ const matFinal = new T.ShaderMaterial({
   uniforms: {
     tD: { value: null }, tB: { value: null }, tW: { value: null },
     time: { value: 0 }, hurt: { value: 0 }, speed: { value: 0 },
-    bloom: { value: 0.78 }, res: { value: new T.Vector2(1, 1) }, low: { value: 0 },
+    bloom: { value: 0.78 }, res: { value: new T.Vector2(1, 1) }, lens: { value: 1 },
     /* Grade: the render was almost entirely black outside the neon itself. These lift the
        shadows and split-tone them (cool shadows / warm highlights, the standard neon-noir
        move) so unlit geometry still reads as coloured material instead of a silhouette.
@@ -101,7 +102,7 @@ const matFinal = new T.ShaderMaterial({
   fragmentShader: `
   varying vec2 vUv;
   uniform sampler2D tD, tB, tW;
-  uniform float time, hurt, speed, bloom, low, sat, grade, blackout;
+  uniform float time, hurt, speed, bloom, lens, sat, grade, blackout;
   uniform vec3 tintA, tintB;
   uniform vec2 res;
   float hash(vec2 p){ return fract(sin(dot(p, vec2(41.7,289.3)))*43758.5453); }
@@ -115,9 +116,9 @@ const matFinal = new T.ShaderMaterial({
     float r2 = dot(d,d);
     // lens distortion grows with velocity + damage
     float k = 0.055 + speed*0.09 + hurt*0.10;
-    uv = 0.5 + d * (1.0 + k*r2*0.35);
+    uv = 0.5 + d * (1.0 + k*r2*0.35*lens);
     // chromatic split, strongest at the edges
-    float ca = (0.7 + speed*3.2 + hurt*4.0) / res.x;
+    float ca = (0.7 + speed*3.2 + hurt*4.0) * lens / res.x;
     vec3 col;
     col.r = texture2D(tD, uv + d*ca*2.2).r;
     col.g = texture2D(tD, uv).g;
@@ -148,10 +149,10 @@ const matFinal = new T.ShaderMaterial({
     col = clamp(col, 0.0, 1.0);
     // rain-streaked glass grain
     float g = hash(gl_FragCoord.xy + fract(time)*137.0);
-    col += (g - 0.5) * 0.028;
-    float scan = 1.0 - 0.022 * sin(gl_FragCoord.y * 1.6 + time*1.2);
+    col += (g - 0.5) * 0.009 * lens;
+    float scan = 1.0 - 0.012 * lens * sin(gl_FragCoord.y * 1.6 + time*1.2);
     col *= scan;
-    col *= smoothstep(mix(1.06, 0.62, blackout), 0.26, r2*1.15);   // vignette closes in during a blackout
+    col *= (1.0 - smoothstep(0.26, mix(1.06, 0.62, blackout), r2*1.15));   // vignette closes in during a blackout
     col = pow(max(col, 0.0), vec3(0.4545));            // linear -> sRGB
     gl_FragColor = vec4(col, 1.0);
   }`

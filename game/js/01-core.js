@@ -219,7 +219,7 @@ const diffMul = () => DIFFICULTY[difficulty] || DIFFICULTY.normal;
 /* ---- live option state, read by systems that initialise early ---- */
 const OPT = {
   invertY: false, adaptive: true, radar: true, dmgNums: true,
-  shake: true, ambience: true, volume: 0.5, adsSens: 0.62, dayCycle: true
+  shake: true, motion: true, ambience: true, volume: 0.5, adsSens: 0.62, dayCycle: true
 };
 
 /* ---- catalogue tables: pure data, hoisted so init-time builders can read them ---- */

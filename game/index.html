@@ -30,7 +30,7 @@
     <i class="sep" id="mpTimerSep"></i>
     <span class="unit" id="unitWave"><b id="waveNum">01</b><em>wave</em></span>
     <i class="sep" id="sepWave"></i>
-    <span class="unit" id="unitHostiles"><b id="remainVal">00</b><em>hostiles</em></span>
+    <span class="unit" id="unitHostiles"><b id="remainVal">00</b><em id="remainTitle">hostiles</em></span>
     <i class="sep" id="sepHostiles"></i>
     <span class="unit sm" id="unitClock"><b id="clockTime">00:00</b><em id="clockPhase">night</em></span>
     <i class="sep" id="sepClock"></i>
@@ -178,10 +178,10 @@
     <section class="stage">
       <!-- HOME -->
       <div class="view on" id="v-home">
-        <div class="eyebrow">Contract 04 · night shift</div>
-        <h1>Neon<br>Runner<span>.</span></h1>
-        <p class="lede">Hold the block. Five waves, then the pad lights up.
-          Every fifth wave brings a Warden.</p>
+        <div class="district" aria-hidden="true"></div>
+        <div class="eyebrow contractType">Solo survival · Extraction</div>
+        <h1>Neon <br>Runner<span>.</span></h1>
+        <p class="lede">Break the Warden’s cores on wave 5. Extract with your credits or stay for the Sovereign on wave 10.</p>
         <div class="homeGrid">
           <label class="field">
             <span>Callsign</span>
@@ -203,10 +203,12 @@
         </div>
         <div class="tick">
           <span><b id="homeChar">Vanguard</b>operator</span>
-          <span><b id="homeMap">Rain District</b>drop zone</span>
-          <span><b id="homeName">OPERATOR</b>callsign</span>
+          <span hidden><b id="homeMap">Rain District</b>drop zone</span>
+          <span><b id="homePrimary"></b>starting weapon</span>
+          <span hidden><b id="homeName">OPERATOR</b>callsign</span>
           <span><b id="homePerk">Scavenger</b>loadout</span>
-          <span><b id="homeDiff">Normal</b>difficulty</span>
+          <span hidden><b id="homeDiff">Normal</b>difficulty</span>
+          <span><b id="homeLevel"></b><progress id="homeProgress" aria-label="Progress to next level" max="1"></progress></span>
           <span><b id="homeBest">—</b>best wave</span>
         </div>
       </div>
@@ -258,7 +260,7 @@
 
       <!-- SETTINGS -->
       <div class="view" id="v-settings">
-        <div class="vhead"><h2>Settings</h2><p>Applies immediately. Nothing is stored between sessions.</p></div>
+        <div class="vhead"><h2>Settings</h2><p>Changes apply immediately and save in this browser.</p></div>
         <div class="two">
           <div>
             <div class="lbl">Controls</div>
@@ -273,13 +275,13 @@
 
             <div class="lbl" style="margin-top:22px">Soundtrack</div>
             <div class="set"><label for="musicVol">Music volume</label><input id="musicVol" type="range" min="0" max="100" value="55"><span id="musicVolVal">55</span></div>
-            <div class="musicBtns">
+            <div class="musicBtns" data-custom-only>
               <button class="ghost sm" id="musicPrev">Prev</button>
               <button class="ghost sm" id="musicNext">Next</button>
               <button class="ghost sm" id="musicRescan">Rescan folders</button>
             </div>
             <div id="musicStatus" class="musicStatus">Scanning…</div>
-            <p class="musicNote">Your music lives in <b>folders</b>, not in this screen. Drop audio files into:<br>
+            <p class="musicNote" data-custom-only>Your music lives in <b>folders</b>, not in this screen. Drop audio files into:<br>
               <code>music/menu/</code> — plays in the menus<br>
               <code>music/combat/</code> — plays during a run<br><br>
               Name them <b>01, 02, 03…</b> (<code>.mp3 .ogg .m4a .opus .wav .webm</code>). Both lists are
@@ -290,6 +292,9 @@
             <div class="lbl">Display</div>
             <div class="set"><label>Wet reflections</label><button class="sw on" id="qual"><i></i></button></div>
             <div class="set"><label>Adaptive resolution</label><button class="sw on" id="adaptT"><i></i></button></div>
+            <div id="renderSize" class="renderSize"></div>
+            <div class="set"><label>Lens effects</label><button class="sw on" id="lensT"><i></i></button></div>
+            <div class="set"><label>Head bob &amp; sprint zoom</label><button class="sw on" id="motionT"><i></i></button></div>
             <div class="set"><label for="bloomR">Bloom</label><input id="bloomR" type="range" min="0" max="140" value="78"><span id="bloomVal">78</span></div>
             <div class="set"><label for="vibR">Colour</label><input id="vibR" type="range" min="0" max="200" value="100"><span id="vibVal">100</span></div>
             <div class="set"><label>Day/night cycle</label><button class="sw on" id="dayCycleT"><i></i></button></div>
@@ -308,7 +313,7 @@
 
       <!-- FIELD MANUAL -->
       <div class="view" id="v-manual">
-        <div class="vhead"><h2>Field manual</h2><p>Everything the briefing left out.</p></div>
+        <div class="vhead"><h2>Field manual</h2><p>Clear the first five waves, follow the green marker and hold the pad for five seconds. Choose Retry layout to practise the same arena after a run.</p></div>
         <div class="two">
           <div>
             <div class="lbl">Controls</div>
@@ -318,10 +323,10 @@
               <div><kbd>Shift</kbd>Sprint</div><div><kbd>E</kbd>Dash</div>
               <div><kbd>Ctrl</kbd>Crouch (hold)</div><div><kbd>C</kbd>Crouch (toggle)</div>
               <div><kbd>R</kbd>Reload</div><div><kbd>1–3</kbd>Weapons</div>
-              <div><kbd>Q</kbd>Swap</div>
+              <div><kbd>Q</kbd>Swap · hold for wheel</div>
       <div><kbd>V</kbd>Optic</div>
       <div><kbd>G</kbd>Grenade</div><div><kbd>T</kbd>Take weapon</div>
-      <div><kbd>F</kbd>Ability</div><div><kbd>Tab</kbd>Scoreboard</div>
+      <div><kbd>F</kbd>Ability</div><div><kbd>&#96;</kbd>Performance</div>
       <div><kbd>Esc</kbd>Pause</div>
             </div>
             <div class="lbl" style="margin-top:22px">Threats &amp; systems</div>
@@ -452,7 +457,7 @@
 
       <!-- RECORDS -->
       <div class="view" id="v-records">
-        <div class="vhead"><h2>Records</h2><p>This session only — nothing is written to disk.</p></div>
+        <div class="vhead"><h2>Records</h2><p>Career totals saved in this browser.</p></div>
         <div class="tiles">
           <div><span>Best wave</span><b id="rWave">—</b></div>
           <div><span>Best score</span><b id="rScore">—</b></div>
@@ -463,6 +468,7 @@
         </div>
         <div class="lbl" style="margin-top:26px">By drop zone</div>
         <div id="mapRecords" class="tiles small"></div>
+        <div class="lbl sessionLabel">This session</div><p id="sessionRuns" class="lede"></p>
       </div>
     </section>
   </div>
@@ -522,7 +528,7 @@
     <div class="endGrid">
       <div class="endStat"><span>Kills</span><b id="sKills">0</b></div>
       <div class="endStat"><span>Waves</span><b id="sWave">0</b></div>
-      <div class="endStat"><span>Score</span><b id="sScore">0</b></div>
+      <div class="endStat"><span id="resultScoreLabel">Score</span><b id="sScore">0</b></div>
       <div class="endStat"><span>Accuracy</span><b id="sAcc">—</b></div>
     </div>
 
@@ -548,8 +554,9 @@
     </div>
 
     <div class="row">
-      <button id="again">Run it again</button>
-      <button class="ghost" id="toMenu">Back to title</button>
+      <button id="retryLayout">Retry layout</button>
+      <button class="ghost" id="again">New layout</button>
+      <button class="ghost" id="toMenu">Menu</button>
     </div>
   </div>
 </div>

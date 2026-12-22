@@ -617,10 +617,65 @@ function tone(f0, f1, dur, type, gain) {
   g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + dur);
   o.connect(g); g.connect(master); o.start(); o.stop(AC.currentTime + dur + 0.02);
 }
+// A shot mixes a pitched impact, filtered crack, electrical sweep, mechanical
+// return and two short reflections. Bake once per voice, then use a single
+// inexpensive source node even for the Ion Lance at full rate.
+//             body Hz, length, crack, sweep Hz, ring, return time, peak
+const shotVoices = {
+  pulse:     [105, .26, .60,  740, .29, .053, .51],
+  scatter:   [ 70, .52, .98,  155, .15, .265, .70],
+  rail:      [ 66, .60, .47, 1740, .65, .171, .61],
+  sidearm:   [144, .23, .80,  450, .09, .059, .47],
+  smg:       [128, .16, .75,  620, .13, .034, .40],
+  carbine:   [117, .19, .64,  980, .17, .042, .45],
+  lmg:       [ 81, .24, .79,  210, .12, .039, .45],
+  dmr:       [ 87, .43, .79,  330, .20, .126, .62],
+  autoshot:  [ 78, .33, .99,  144, .12, .122, .56],
+  flak:      [ 55, .43, .35,  260, .24, .211, .65],
+  beam:      [159, .12, .10,  563, .64,    0, .24],
+  nail:      [143, .21, .40, 1340, .37, .058, .45],
+  latch:     [342, .10, .88, 1420, .13, .032, .22]
+};
+const shotBuffers = new Map();
+function renderShot(key) {
+  const [hz, dur, crack, sweep, ring, returnAt, peak] = shotVoices[key];
+  const sr = AC.sampleRate;
+  const buf = AC.createBuffer(1, Math.ceil(sr * dur), sr);
+  const data = buf.getChannelData(0);
+  const rad = 2 * Math.PI / sr, first = Math.round(.039 * sr), second = Math.round(.079 * sr);
+  let phase = 0, harmonic = 0, low = 0, high = 0, loudest = .001;
+  for (let i = 0; i < data.length; i++) {
+    const t = i / sr, u = t / dur;
+    const white = Math.random() * 2 - 1;
+    low += .12 * (white - low);
+    high += .52 * (white - high);
+    phase += rad * hz * (.72 + 2.8 * Math.exp(-t * 95));
+    harmonic += rad * sweep * Math.exp(-(key === 'beam' ? .27 : 3.2) * u);
+    const thump = (Math.sin(phase) + .19 * Math.sin(phase * 2.03)) * Math.exp(-u * 8);
+    const snap = crack * ((high - low) * Math.exp(-u * 26) + 1.6 * low * Math.exp(-u * 6));
+    const zap = ring * Math.sin(harmonic + .45 * Math.sin(phase)) * Math.exp(-u * 5);
+    const click = returnAt && t > returnAt ?
+      (high + .28 * Math.sin(phase * 5)) * .38 * Math.exp((returnAt - t) * 138) : 0;
+    const echo = (i > first ? data[i - first] * .15 : 0) + (i > second ? data[i - second] * .06 : 0);
+    data[i] = Math.tanh(thump + snap + zap + click + echo) * Math.min(1, t * 2100, (dur - t) * 150);
+    loudest = Math.max(loudest, Math.abs(data[i]));
+  }
+  for (let i = 0; i < data.length; i++) data[i] *= peak / loudest;
+  return buf;
+}
+function playShot(key, delay = 0, pitch = 1) {
+  if (!AC || !master) return;
+  if (!shotBuffers.has(key)) shotBuffers.set(key, renderShot(key));
+  const source = AC.createBufferSource();
+  source.buffer = shotBuffers.get(key);
+  source.playbackRate.value = pitch * (.966 + Math.random() * .068);
+  source.connect(master);
+  source.start(AC.currentTime + delay);
+}
 const sfx = {
-  shot() { noise(0.14, 'bandpass', 1500, 0.5, 0.8); tone(320, 60, 0.11, 'square', 0.16); },
-  shotgun() { noise(0.34, 'lowpass', 1200, 0.75, 1); tone(190, 44, 0.26, 'square', 0.22); },
-  rail() { tone(1900, 160, 0.34, 'sawtooth', 0.20); noise(0.28, 'highpass', 2600, 0.34, 3); },
+  // Remote player shots use a neutral report. Local shots use the equipped voice.
+  shot() { playShot('pulse'); },
+  weapon() { playShot(P.weapon); },
   swap() { tone(420, 620, 0.07, 'square', 0.10); setTimeout(() => tone(880, 880, 0.05, 'square', 0.07), 90); },
   power() { [0, 90, 180].forEach((d, i) => setTimeout(() => tone([523, 659, 880][i], [523, 659, 880][i], 0.28, 'triangle', 0.12), d)); },
   windup() { tone(90, 300, 0.45, 'sawtooth', 0.06); },
@@ -628,8 +683,8 @@ const sfx = {
   crit() { tone(2200, 1500, 0.07, 'square', 0.13); },
   kill() { noise(0.45, 'lowpass', 900, 0.55, 1); tone(180, 40, 0.4, 'sawtooth', 0.16); },
   hurt() { noise(0.25, 'lowpass', 500, 0.5, 1); tone(150, 60, 0.22, 'sine', 0.2); },
-  dry() { tone(240, 200, 0.04, 'square', 0.07); },
-  reload() { tone(500, 380, 0.05, 'square', 0.08); setTimeout(() => tone(700, 520, 0.06, 'square', 0.09), 260); },
+  dry() { playShot('latch', 0, 1.43); },
+  reload() { playShot('latch', 0, .77); playShot('latch', .26, 1.14); },
   dash() { noise(0.34, 'bandpass', 2400, 0.35, 2); },
   jump() { tone(280, 420, 0.09, 'triangle', 0.07); },
   blast() { noise(0.7, 'lowpass', 700, 0.9, 1); tone(140, 32, 0.65, 'sawtooth', 0.26); },

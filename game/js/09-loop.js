@@ -21,8 +21,8 @@ function render() {
   const pr = renderer.getPixelRatio();
   const w = innerWidth * pr, h = innerHeight * pr;
 
-  // 1 — planar reflection of the wet street
-  if (CFG.quality === 'high') {
+  // Skip the planar reflection pass when the street is entirely out of view.
+  if (CFG.quality === 'high' && camera.rotation.x < T.MathUtils.degToRad(camera.fov * .5) + .03) {
     const wasRaining = rain.visible;
     ground.visible = false; rain.visible = false;
     reflCam.projectionMatrix.copy(camera.projectionMatrix);
@@ -238,8 +238,13 @@ function resetGame() {
   if (BOSS.active) { BOSS.active.m.g.visible = false; BOSS.active.m.blob.visible = false; BOSS.active = null; }
   $('bossBar').style.display = 'none';
   EVENT.kind = null; EVENT.t = 0;
+  evReset(); hideEventBanner();
+  contractDirty = true; contractCool = 0;
+  idleAmmo = idleHp = 0;
+  hud.cross.classList.remove('kick');
+  for (const t of tracers) { t.t = 0; t.m.visible = false; }
+  for (const d of decals) { d.t = 0; d.m.visible = false; }
   document.body.classList.remove('blackout');
-  buildBarrelMeshes();
   renderMods();
   applyPerk();
   applyCharacter();
@@ -291,6 +296,7 @@ function startGame() {
             : ((Date.now() ^ (Math.random() * 0xffffffff)) | 0 || 7);
   forcedSeed = null;
   buildMapWorld();
+  rollContracts();
   resetRunStats();
   initAudio();
   if (AC && AC.state === 'suspended') AC.resume();
@@ -303,20 +309,27 @@ function startGame() {
   $('pause').classList.remove('show');
   pausedRun = false;
   $('resumeNav').style.display = 'none';
+  $('menu').classList.remove('inRun');
   resetGame();
   state = 'play';
   requestLock();
   startWave();
   waveTimer = 7;
+  renderContractHUD();
 }
 
 $('play').addEventListener('click', startGame);
 $('again').addEventListener('click', startGame);
+$('retryLayout').addEventListener('click', () => {
+  forcedSeed = runSeed;
+  startGame();
+});
 $('resume').addEventListener('click', resume);
 let pausedRun = false;
 $('pauseSettings').addEventListener('click', () => {
   pausedRun = true;
   $('resumeNav').style.display = 'flex';
+  $('menu').classList.add('inRun');
   $('pause').classList.remove('show');
   $('menu').classList.add('show');
   showView('settings');
@@ -324,6 +337,7 @@ $('pauseSettings').addEventListener('click', () => {
 $('resumeNav').addEventListener('click', () => {
   pausedRun = false;
   $('resumeNav').style.display = 'none';
+  $('menu').classList.remove('inRun');
   $('menu').classList.remove('show');
   resume();
 });
@@ -337,6 +351,7 @@ $('quit').addEventListener('click', () => {
   $('menu').classList.add('show');
   pausedRun = false;
   $('resumeNav').style.display = 'none';
+  $('menu').classList.remove('inRun');
   showView(wasInMatch ? 'multiplayer' : 'home');
   state = 'menu';
 });
@@ -349,30 +364,62 @@ $('toMenu').addEventListener('click', () => {
 /* ---------- deployment picker: live-drawn map thumbnails ---------- */
 function mapThumb(cv, key) {
   const x = cv.getContext('2d'), W = cv.width, H = cv.height;
-  const th = MAPS[key];
-  const g1 = x.createLinearGradient(0, 0, 0, H);
-  g1.addColorStop(0, '#0b1120'); g1.addColorStop(1, '#05070d');
-  x.fillStyle = g1; x.fillRect(0, 0, W, H);
-  const A = '#' + new T.Color(th.accent).getHexString();
-  x.strokeStyle = A; x.fillStyle = A;
-  if (key === 'rain') {                       // street grid seen from above
-    x.globalAlpha = .22;
-    for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) x.fillRect(6 + i * 26, 5 + j * 26, 18, 18);
-    x.globalAlpha = .9; x.lineWidth = 2;
-    x.beginPath(); x.moveTo(0, H / 2); x.lineTo(W, H / 2); x.moveTo(W / 2, 0); x.lineTo(W / 2, H); x.stroke();
-  } else if (key === 'yard') {                // three lanes with cut-throughs
-    x.globalAlpha = .25; x.fillRect(0, 10, W, 8); x.fillRect(0, H - 18, W, 8);
-    x.globalAlpha = .9; x.lineWidth = 2;
-    x.beginPath(); x.moveTo(0, H / 2 - 4); x.lineTo(W, H / 2 - 4); x.moveTo(0, H / 2 + 4); x.lineTo(W, H / 2 + 4); x.stroke();
-    x.globalAlpha = .5;
-    for (let i = 0; i < 3; i++) x.fillRect(8 + i * 30, H / 2 - 9, 20, 18);
-  } else {                                    // rooftop decks with gaps
-    x.globalAlpha = .28;
-    [[8, 8, 22, 18], [40, 6, 26, 20], [12, 32, 24, 18], [46, 34, 20, 16]].forEach(r => x.fillRect(r[0], r[1], r[2], r[3]));
-    x.globalAlpha = .85; x.lineWidth = 2;
-    x.beginPath(); x.moveTo(24, 26); x.lineTo(50, 26); x.moveTo(30, 30); x.lineTo(30, 44); x.stroke();
+  // Schematic landmarks for each arena, drawn once in a 300 x 100 design space.
+  x.scale(W / 300, H / 100);
+  x.fillStyle = '#07101d';
+  x.fillRect(0, 0, 300, 100);
+  x.strokeStyle = x.fillStyle = '#' + new T.Color(MAPS[key].accent).getHexString();
+  function block(l, t, w, h) {
+    x.globalAlpha = .26;
+    x.fillRect(l, t, w, h);
+    x.globalAlpha = .65;
+    x.strokeRect(l, t, w, h);
   }
-  x.globalAlpha = 1;
+  function path(d, width = 2) {
+    x.globalAlpha = .96;
+    x.lineWidth = width;
+    x.stroke(new Path2D(d));
+    x.lineWidth = 1;
+  }
+  x.globalAlpha = .1;
+  for (let i = 0; i < 300; i += 10) x.fillRect(i, 0, 1, 100);
+  for (let i = 0; i < 100; i += 10) x.fillRect(0, i, 300, 1);
+  if (key === 'rain') {
+    for (const y of [5, 62]) {
+      for (const l of [5, 53, 100, 161, 209, 256]) block(l, y, 39, 33);
+    }
+    path('M0 50H300 M150 0V100 M94 0V100 M205 0V100');
+    path('M25 39V29H43 M192 62V73H162 M220 38V23H238', 3);
+  } else if (key === 'yard') {
+    for (let i = 0; i < 6; i++) {
+      block(i * 48 + 4, 18, 38, 14);
+      block(i * 48 + 18, 68, 38, 14);
+    }
+    path('M0 9H300 M0 91H300 M0 50H300');
+    for (const l of [42, 130, 218]) block(l, 41, 40, 18);
+  } else if (key === 'foundry') {
+    for (const l of [20, 225]) for (const y of [8, 64]) block(l, y, 55, 28);
+    path('M0 50H106 M194 50H300 M132 6H168L194 32V68L168 94H132L106 68V32Z');
+    for (const r of [30, 17, 7]) {
+      x.beginPath();
+      x.arc(150, 50, r, 0, 2 * Math.PI);
+      x.lineWidth = r === 17 ? 8 : 2;
+      x.stroke();
+    }
+  } else if (key === 'spillway') {
+    block(0, 7, 300, 15);
+    block(0, 78, 300, 15);
+    block(114, 30, 72, 40);
+    path('M0 36H114 M186 36H300 M0 64H114 M186 64H300');
+    path('M60 22V78 M240 22V78 M114 50H186', 5);
+  } else {
+    block(10, 8, 74, 34);
+    block(36, 60, 66, 32);
+    block(128, 25, 44, 50);
+    block(199, 10, 68, 32);
+    block(218, 59, 72, 34);
+    path('M84 34H128 M102 66H128 M172 34H199 M172 66H218 M59 42V60 M250 42V59', 5);
+  }
 }
 let playerName = PROFILE.name || 'OPERATOR';
 const DEFAULT_NAME = 'OPERATOR';
@@ -418,7 +465,9 @@ function buildMapPicker() {
     card.type = 'button';
     card.dataset.map = key;
     const cv = document.createElement('canvas');
-    cv.width = 74; cv.height = 56;
+    cv.width = 600; cv.height = 200;
+    cv.setAttribute('aria-hidden', 'true');
+    card.setAttribute('aria-pressed', String(key === currentMap));
     card.appendChild(cv);
     const body = document.createElement('div');
     body.innerHTML = '<div class="code">' + th.code + '</div><h3>' + th.name + '</h3>'
@@ -432,7 +481,7 @@ function buildMapPicker() {
       const lk = document.createElement('div');
       lk.className = 'lockTag';
       const item = SHOP.find(s => s.id === 'map_' + key);
-      lk.textContent = item ? item.cost.toLocaleString() + ' cr' : 'Locked';
+      lk.textContent = item ? 'Lv ' + item.lvl + ' · ' + item.cost.toLocaleString() + ' cr' : 'Locked';
       card.appendChild(lk);
     }
     card.addEventListener('click', () => { if (!locked) selectMap(key); });
@@ -446,7 +495,10 @@ function buildMapPicker() {
 function selectMap(key) {
   setMap(key);
   PROFILE.settings.map = key; saveProfile();
-  document.querySelectorAll('.mapCard').forEach(c => c.classList.toggle('sel', c.dataset.map === key));
+  document.querySelectorAll('.mapCard').forEach(c => {
+    c.classList.toggle('sel', c.dataset.map === key);
+    c.setAttribute('aria-pressed', String(c.dataset.map === key));
+  });
   $('mapBlurb').textContent = MAPS[key].blurb;
   $('homeMap').textContent = MAPS[key].name;
   syncPlayerNameUI();

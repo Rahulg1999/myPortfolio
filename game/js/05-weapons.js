@@ -7,15 +7,15 @@
 const GUNS = {
   pulse:   { name: 'Pulse Rifle',  sub: '7.6mm · full auto',   mag: 30, rate: 0.085, dmg: 1, pellets: 1,
              spread: 0.0075, auto: true,  reload: 1.25, recoil: 0.028, kick: 0.16, range: 300,
-             muzz: -1.12, tint: 0x7fe4ff, sound: 'shot', adsSpread:.55,
+             muzz: -1.12, tint: 0x7fe4ff, sound: 'weapon', adsSpread:.55,
              gripZ: 0, foreY: 0, foreZ: 0, magY: -0.10, magZ: 0.045 },
   scatter: { name: 'Scatter-12',   sub: '12ga · 9 pellets',    mag: 8,  rate: 0.58,  dmg: 1, pellets: 9,
              spread: 0.052, auto: false, reload: 1.70, recoil: 0.090, kick: 0.46, range: 46,
-             muzz: -0.90, tint: 0xffb347, sound: 'shotgun', adsSpread:.68,
+             muzz: -0.90, tint: 0xffb347, sound: 'weapon', adsSpread:.68,
              gripZ: 0.02, foreY: -0.03, foreZ: 0.10, magY: -0.08, magZ: 0.02 },
   rail:    { name: 'Rail Lance',   sub: 'coilgun · pierces',   mag: 5,  rate: 0.80,  dmg: 7, pellets: 1,
              spread: 0.0008, auto: false, reload: 1.95, recoil: 0.105, kick: 0.55, range: 300,
-             pierce: true, muzz: -1.36, tint: 0xa46bff, sound: 'rail', adsSpread:.35,
+             pierce: true, muzz: -1.36, tint: 0xa46bff, sound: 'weapon', adsSpread:.35,
              gripZ: 0.04, foreY: 0.03, foreZ: -0.14, magY: -0.09, magZ: 0.05 }
 };
 /* ---------- expanded arsenal ----------
@@ -34,42 +34,42 @@ Object.assign(GUNS, {
   sidearm: { name: 'Vector-9', sub: '9mm sidearm · semi', cls: 'Pistol', ammo: 'light',
              mag: 15, rate: 0.16, dmg: 1.1, pellets: 1, spread: 0.006, auto: false,
              reload: 0.95, recoil: 0.030, kick: 0.14, range: 120, falloff: 55, move: 1.0,
-             muzz: -0.62, tint: 0x9fd8ff, sound: 'shot', adsSpread: 0.45,
+             muzz: -0.62, tint: 0x9fd8ff, sound: 'weapon', adsSpread: 0.45,
              build: { len: 0.30, bore: 0.020, receiver: [0.075, 0.115, 0.30], stock: 'none',
                       magLen: 0.16, rail: 0.14, accent: 0x9fd8ff, bulk: 0.8 } },
 
   smg:     { name: 'Wasp SMG', sub: '9mm · 900 rpm', cls: 'SMG', ammo: 'light',
              mag: 40, rate: 0.066, dmg: 0.72, pellets: 1, spread: 0.020, auto: true,
              reload: 1.35, recoil: 0.024, kick: 0.13, range: 90, falloff: 34, move: 1.06,
-             muzz: -0.78, tint: 0x7fe4ff, sound: 'shot', adsSpread: 0.5,
+             muzz: -0.78, tint: 0x7fe4ff, sound: 'weapon', adsSpread: 0.5,
              build: { len: 0.46, bore: 0.022, receiver: [0.085, 0.12, 0.42], stock: 'folding',
                       magLen: 0.26, rail: 0.24, accent: 0x7fe4ff, bulk: 0.9 } },
 
   carbine: { name: 'Kestrel AR', sub: '5.5mm · 3-round burst', cls: 'Assault', ammo: 'light',
              mag: 30, rate: 0.075, dmg: 1.25, pellets: 1, spread: 0.0045, auto: false,
              burst: 3, burstGap: 0.30, reload: 1.45, recoil: 0.030, kick: 0.18, range: 180,
-             falloff: 90, move: 0.97, muzz: -1.06, tint: 0x35ffc4, sound: 'shot', adsSpread: 0.32,
+             falloff: 90, move: 0.97, muzz: -1.06, tint: 0x35ffc4, sound: 'weapon', adsSpread: 0.32,
              build: { len: 0.72, bore: 0.024, receiver: [0.095, 0.13, 0.56], stock: 'fixed',
                       magLen: 0.30, rail: 0.40, accent: 0x35ffc4, bulk: 1.0 } },
 
   lmg:     { name: 'Ogre LMG', sub: '7.6mm · belt fed', cls: 'Heavy', ammo: 'heavy',
              mag: 100, rate: 0.075, dmg: 1.15, pellets: 1, spread: 0.028, auto: true,
              reload: 3.4, recoil: 0.040, kick: 0.30, range: 160, falloff: 80, move: 0.72,
-             spinUp: 0.35, muzz: -1.22, tint: 0xffb347, sound: 'shot', adsSpread: 0.55,
+             spinUp: 0.35, muzz: -1.22, tint: 0xffb347, sound: 'weapon', adsSpread: 0.55,
              build: { len: 0.86, bore: 0.034, receiver: [0.14, 0.17, 0.62], stock: 'fixed',
                       magLen: 0.0, drum: true, rail: 0.34, accent: 0xffb347, bulk: 1.5 } },
 
   dmr:     { name: 'Verdict DMR', sub: '7.6mm · marksman', cls: 'Marksman', ammo: 'heavy',
              mag: 12, rate: 0.34, dmg: 3.4, pellets: 1, spread: 0.0016, auto: false,
              reload: 1.75, recoil: 0.075, kick: 0.38, range: 300, falloff: 240, move: 0.90,
-             muzz: -1.24, tint: 0xffd9a0, sound: 'rail', adsSpread: 0.2,
+             muzz: -1.24, tint: 0xffd9a0, sound: 'weapon', adsSpread: 0.2,
              build: { len: 0.90, bore: 0.026, receiver: [0.10, 0.14, 0.60], stock: 'skeleton',
                       magLen: 0.22, rail: 0.46, accent: 0xffd9a0, bulk: 1.1 } },
 
   autoshot:{ name: 'Ripsaw-A', sub: '12ga · full auto', cls: 'Shotgun', ammo: 'shell',
              mag: 12, rate: 0.24, dmg: 0.62, pellets: 7, spread: 0.070, auto: true,
              reload: 2.3, recoil: 0.070, kick: 0.42, range: 38, falloff: 18, move: 0.88,
-             muzz: -0.84, tint: 0xff7a4a, sound: 'shotgun', adsSpread: 0.8,
+             muzz: -0.84, tint: 0xff7a4a, sound: 'weapon', adsSpread: 0.8,
              build: { len: 0.60, bore: 0.046, receiver: [0.13, 0.16, 0.48], stock: 'folding',
                       magLen: 0.0, drum: true, rail: 0.20, accent: 0xff7a4a, bulk: 1.3 } },
 
@@ -77,21 +77,21 @@ Object.assign(GUNS, {
              mag: 6, rate: 0.85, dmg: 2.2, pellets: 1, spread: 0.004, auto: false,
              reload: 2.6, recoil: 0.090, kick: 0.5, range: 200, move: 0.84,
              lob: true, blastR: 7.5, blastDmg: 5, muzz: -0.80, tint: 0xff9a3c,
-             sound: 'shotgun', adsSpread: 0.6,
+             sound: 'weapon', adsSpread: 0.6,
              build: { len: 0.52, bore: 0.058, receiver: [0.15, 0.16, 0.46], stock: 'folding',
                       magLen: 0.0, drum: true, rail: 0.18, accent: 0xff9a3c, bulk: 1.4 } },
 
   beam:    { name: 'Ion Lance', sub: 'sustained beam', cls: 'Energy', ammo: 'energy',
              mag: 100, rate: 0.04, dmg: 0.34, pellets: 1, spread: 0.0, auto: true,
              reload: 2.0, recoil: 0.004, kick: 0.03, range: 70, move: 0.92,
-             beam: true, muzz: -1.10, tint: 0x7fe4ff, sound: 'rail', adsSpread: 0.9,
+             beam: true, muzz: -1.10, tint: 0x7fe4ff, sound: 'weapon', adsSpread: 0.9,
              build: { len: 0.80, bore: 0.030, receiver: [0.11, 0.15, 0.54], stock: 'skeleton',
                       magLen: 0.0, cells: true, rail: 0.30, accent: 0x7fe4ff, bulk: 1.15 } },
 
   nail:    { name: 'Rivet Gun', sub: 'nails · pierces 2', cls: 'SMG', ammo: 'heavy',
              mag: 24, rate: 0.11, dmg: 1.5, pellets: 1, spread: 0.010, auto: true,
              reload: 1.6, recoil: 0.036, kick: 0.22, range: 120, falloff: 60, move: 0.95,
-             pierce: true, pierceMax: 2, muzz: -0.92, tint: 0xffb347, sound: 'shot', adsSpread: 0.4,
+             pierce: true, pierceMax: 2, muzz: -0.92, tint: 0xffb347, sound: 'weapon', adsSpread: 0.4,
              build: { len: 0.58, bore: 0.028, receiver: [0.11, 0.14, 0.46], stock: 'none',
                       magLen: 0.24, rail: 0.22, accent: 0xffb347, bulk: 1.05 } },
 
@@ -363,7 +363,7 @@ gunPivot.add(gun);
 vmScene.add(gunPivot);
 vmScene.add(new T.HemisphereLight(0x6f8fd8, 0x0a0d16, 1.3));
 const gl1 = new T.DirectionalLight(0xffffff, 1.1); gl1.position.set(-1, 2, 2); vmScene.add(gl1);
-const gl2 = new T.PointLight(0x7fe4ff, 3.2, 3); gl2.position.set(0.3, -0.1, -0.4); vmScene.add(gl2);
+const gl2 = new T.PointLight(0x7fe4ff, 3.2, 3); gl2.position.set(0.5, 0.24, -0.61); vmScene.add(gl2);
 const gl3 = new T.DirectionalLight(0x8ab4ff, 0.55); gl3.position.set(-0.8, -1.2, 0.6); vmScene.add(gl3);
 
 const bodyMat = new T.MeshStandardMaterial({ color: 0x14161e, roughness: 0.42, metalness: 0.85 });
@@ -492,6 +492,38 @@ const SIGHT_CLEAR = 0.020;
     return grp;
   }
 
+  // Bevelled ceramic covers face the player. Their sloped shoulders carry
+  // the reflected light from the city and separate the silhouette from the stock.
+  const ceramic = new T.MeshStandardMaterial({color: C(0x8094a7), roughness:.42, metalness:.35});
+  const brass = new T.MeshStandardMaterial({color:C(0xdf8e4e), roughness:.46, metalness:.48});
+  function cover(bd, material, x, y, z, width, height, depth) {
+    const a = width / 2, b = height / 2, bevel = Math.min(a,b) * .5;
+    const shape = new T.Shape();
+    shape.moveTo(-a, -b + bevel);
+    for (const [u,v] of [[-a+bevel,-b],[a-bevel,-b],[a,-b+bevel],[a,b-bevel],
+                          [a-bevel,b],[-a+bevel,b],[-a,b-bevel]]) shape.lineTo(u,v);
+    shape.closePath();
+    const geo = new T.ExtrudeGeometry(shape,{depth, bevelEnabled:false});
+    bd.add(material,geo,gx(x,y,z-depth/2));
+  }
+  function housing(bd, trim, width, height, length, rear, ports) {
+    const z = rear - length/2;
+    const half = width/2, top = height/2;
+    cover(bd, ceramic, 0,top-.014,z,width+.014,.039,length);
+    for (const side of [-1,1]) {
+      const x = side * (half+.006);
+      B(bd, gripMat,x,.008,z,.015,.055,length*.94);
+      B(bd, trim,x+side*.008,.028,z,.004,.006,length*.85);
+      for (let i=0; i<ports; i++) {
+        const p = z + length * ((i+.5)/ports - .5) * .82;
+        B(bd, ceramic,x+side*.006,.001,p,.012,.041,.011,-.38);
+      }
+      for (const end of [-1,1]) {
+        CY(bd, bodyMat,side*(half-.009),top+.008,z+end*length*.40,.005,.005,.008,6,0);
+      }
+    }
+  }
+
   /* ---------------- PULSE RIFLE — bullpup carbine ---------------- */
   gunModels.pulse = build(bd => {
     const M0 = bodyMat, P0 = polyMat, G0 = gripMat, T0 = trimA;
@@ -530,9 +562,17 @@ const SIGHT_CLEAR = 0.020;
     B(bd, M0, 0, -0.086, 0.026, 0.020, 0.012, 0.088);
     B(bd, M0, 0, -0.052, 0.056, 0.020, 0.044, 0.012);
     B(bd, G0, 0, 0.006, 0.29, 0.086, 0.098, 0.20);                 // stock body
-    B(bd, P0, 0, 0.062, 0.30, 0.078, 0.020, 0.16);                 // cheek riser
+    cover(bd,G0,0,.062,.300,.078,.020,.16);
+    for(let i=0;i<7;i++) B(bd,P0,0,.073,.233+i*.020,.060,.003,.008);
+    for (const side of [-1,1]) B(bd,T0,.034*side,.071,.29,.003,.003,.134);
     B(bd, P0, 0, -0.030, 0.395, 0.082, 0.090, 0.030);              // butt pad
     B(bd, M0, 0.038, 0.030, 0.10, 0.028, 0.016, 0.075, 0, 0, 0.3); // charging handle
+    housing(bd,T0,.098,.125,.31,.14,6);
+    // two reference marks on the rear sight, clear of the optic
+    for (const side of [-1,1]) {
+      B(bd,ceramic,.032*side,.108,-.145,.009,.062,.024);
+      B(bd,T0,.032*side,.108,-.132,.005,.011,.004);
+    }
     // power cell
     CY(bd, M0, 0, -0.030, 0.20, 0.028, 0.028, 0.13, 10);
     for (let i = 0; i < 3; i++) TOR(bd, T0, 0, -0.030, 0.16 + i * 0.038, 0.029, 0.005, Math.PI / 2);
@@ -570,6 +610,14 @@ const SIGHT_CLEAR = 0.020;
     B(bd, G0, 0, -0.052, -0.36, 0.118, 0.062, 0.19);
     for (let i = 0; i < 5; i++) B(bd, M0, 0, -0.084, -0.43 + i * 0.035, 0.104, 0.012, 0.014);
     B(bd, M0, 0, -0.052, -0.20, 0.030, 0.030, 0.20);               // action bar
+    housing(bd,T0,.128,.14,.24,.18,3);
+    // Exposed copper casings with recessed primers on the visible side.
+    for (let i=0; i<4; i++) {
+      const z = -.062 + .052*i;
+      CY(bd,brass,-.091,.014,z,.016,.016,.09,10,0);
+      CY(bd,T0,-.091,.057,z,.018,.018,.007,10,0);
+      CY(bd,G0,-.091,.061,z,.007,.007,.004,8,0);
+    }
     // shell carrier down the side
     B(bd, P0, 0.070, -0.030, 0.10, 0.030, 0.070, 0.26);
     for (let i = 0; i < 4; i++) CY(bd, T0, 0.070, -0.030, 0.02 + i * 0.062, 0.018, 0.018, 0.030, 8);
@@ -579,7 +627,7 @@ const SIGHT_CLEAR = 0.020;
     B(bd, M0, 0, -0.070, 0.045, 0.022, 0.052, 0.014);
     B(bd, G0, 0, -0.010, 0.310, 0.100, 0.115, 0.22);
     B(bd, P0, 0, -0.040, 0.425, 0.096, 0.105, 0.032);
-    B(bd, T0, 0, 0.086, 0.16, 0.070, 0.010, 0.14);
+    for(const side of [-1,1]) B(bd,T0,side*.031,.086,.160,.006,.007,.14);
   });
 
   /* ---------------- RAIL LANCE — coilgun with exposed accelerator ---------------- */
@@ -596,6 +644,11 @@ const SIGHT_CLEAR = 0.020;
     CY(bd, M0, 0, 0.166, -0.22, 0.020, 0.020, 0.030, 8, 0, 0, 0);
     B(bd, M0, 0, 0.098, -0.36, 0.036, 0.036, 0.05);                // rings
     B(bd, M0, 0, 0.098, -0.10, 0.036, 0.036, 0.05);
+    housing(bd,T0,.104,.135,.25,.186,7);
+    for (const z of [-.485,-.272,-.123,.014]) {
+      TOR(bd,ceramic,0,.128,z,z===-.485?.042:.036,.005);
+      TOR(bd,T0,0,.128,z+.007,z===-.485?.042:.036,.002);
+    }
     // accelerator: twin rails with five coils, brightening toward the muzzle
     B(bd, M0, 0.030, 0.014, -0.72, 0.016, 0.030, 0.90);
     B(bd, M0, -0.030, 0.014, -0.72, 0.016, 0.030, 0.90);
@@ -603,7 +656,7 @@ const SIGHT_CLEAR = 0.020;
     for (let i = 0; i < 5; i++) {
       const z = -0.36 - i * 0.19;
       TOR(bd, M0, 0, 0.014, z, 0.062, 0.017, 0);
-      TOR(bd, T0, 0, 0.014, z, 0.062, 0.008, 0);
+      TOR(bd, T0, 0, 0.014, z+.016, 0.062, 0.005, 0);
       B(bd, P0, 0, -0.046, z, 0.058, 0.026, 0.030);
     }
     CY(bd, M0, 0, 0.014, -1.24, 0.048, 0.040, 0.10, 12);           // muzzle collar
@@ -660,7 +713,9 @@ const SIGHT_CLEAR = 0.020;
       if (spec.blade) {                                  // monoblade
         B(bd, M0, 0, -0.06, 0.10, 0.05, 0.05, 0.24);     // handle
         for (let i = 0; i < 4; i++) B(bd, G0, 0, -0.06, 0.02 + i * 0.05, 0.056, 0.056, 0.03);
-        B(bd, M0, 0, -0.04, -0.05, 0.13, 0.03, 0.06);    // guard
+        B(bd, M0, 0, -0.04, -0.05, 0.13, 0.03, 0.06);
+        B(bd, T0, -.010,.055,-.54,.005,.021,.90);
+        for(let i=0;i<5;i++) B(bd,ceramic,0,-.01,-.18-i*.035,.023,.045,.009,.4);    // guard
         bd.add(M0, new T.BoxGeometry(0.016, 0.10, spec.len), gx(0, 0.02, -0.55, 0, 0, 0.06));
         bd.add(T0, new T.BoxGeometry(0.006, 0.055, spec.len * 0.92), gx(0.008, 0.02, -0.55, 0, 0, 0.06));
         bd.add(M0, new T.ConeGeometry(0.05, 0.20, 4), gx(0, 0.02, -1.02, -Math.PI / 2, 0, 0.06));
@@ -672,12 +727,23 @@ const SIGHT_CLEAR = 0.020;
         B(bd, M0, 0, 0.00, -0.42, 0.055, 0.055, 0.70);   // shaft
         B(bd, M0, 0, 0.00, -0.80, 0.26, 0.20, 0.22);     // head
         B(bd, P0, 0, 0.00, -0.90, 0.22, 0.17, 0.06);
+        for (const side of [-1,1]) {
+          cover(bd,ceramic, side*.101,0,-.80,.034,.21,.23);
+          B(bd,T0,side*.064,0,-.685,.016,.118,.016);
+        }
+        for (let i=0;i<6;i++) TOR(bd,T0,0,0,-.32-i*.057,.041,.005);
         B(bd, T0, 0.135, 0.00, -0.80, 0.012, 0.13, 0.16);
         B(bd, T0, -0.135, 0.00, -0.80, 0.012, 0.13, 0.16);
         return;
       }
 
       const r = spec.receiver;
+      housing(bd,T0,r[0],r[1],r[2]*.74,r[2]*.35,Math.round(r[2]*11));
+      if (spec.drum) {
+        for (let i=0; i<4; i++) {
+          CY(bd,brass,-r[0]/2-.025,-.016,.09-i*.044,.015,.015,.095,8,0);
+        }
+      }
       B(bd, M0, 0, 0, -0.02, r[0], r[1], r[2]);                            // receiver
       B(bd, P0, 0, -r[1] * 0.52, -0.02, r[0] * 1.04, 0.03, r[2] * 0.92);   // underside
       B(bd, M0, 0.5 * r[0], 0.01, 0.02, 0.012, r[1] * 0.5, r[2] * 0.5, 0, 0, 0.2);
@@ -707,6 +773,9 @@ const SIGHT_CLEAR = 0.020;
          edge exactly on the sight line, so it filled the bottom half of the very hole
          you are supposed to look through. */
       B(bd, M0, 0, sy - 0.030, apZ, 0.030, 0.024, 0.014);
+      // Bridge the front sight to the barrel so the bead is never floating.
+      const riser = sy - .024 - spec.bore;
+      B(bd,M0,0,.012+spec.bore+riser/2,frontZ,.019,riser,.021);
       B(bd, M0, 0, sy - 0.014, frontZ, 0.008, 0.028, 0.010);                 // front post
       B(bd, T0, 0, sy + 0.001, frontZ, 0.005, 0.006, 0.008);                 // post bead
       B(bd, M0, 0.014, sy - 0.010, frontZ, 0.006, 0.022, 0.010);             // post ears
@@ -762,6 +831,42 @@ const SIGHT_CLEAR = 0.020;
   }
   for (const k in GUNS) {
     if (!gunModels[k] && GUNS[k].build) gunModels[k] = partsModel(GUNS[k].build);
+  }
+
+  // One shared, low-resolution display. Refresh it only on an ammo change.
+  // Mount it behind the rail, below the sight line, with no per-frame canvas work.
+  const display = document.createElement('canvas');
+  display.width = 256; display.height = 128;
+  const ink = display.getContext('2d');
+  ink.scale(4/3,4/3);
+  const texture = new T.CanvasTexture(display);
+  const screenMat = new T.MeshBasicMaterial({map:texture});
+  let lastGun, lastAmmo, lastMag;
+  function updateDisplay() {
+    if (P.weapon === lastGun && P.ammo === lastAmmo && P.mag === lastMag) return;
+    lastGun = P.weapon; lastAmmo = P.ammo; lastMag = P.mag;
+    const fraction = P.ammo / Math.max(1,P.mag);
+    const tint = fraction <= .2 ? '#ff4741' : '#' + W().tint.toString(16).padStart(6,'0');
+    ink.fillStyle = '#05080e'; ink.fillRect(0,0,192,96);
+    ink.fillStyle = tint; ink.font = 'bold 85px monospace';
+    ink.fillText(String(P.ammo).padStart(2,'0'),8,78,110);
+    for (let j=0; j<5; j++) {
+      ink.fillStyle = j < fraction*5 ? tint : '#122237';
+      ink.fillRect(130,70-j*15,48,10);
+    }
+    texture.needsUpdate = true;
+  }
+  for (const k of GUN_ORDER) {
+    const g = GUNS[k];
+    if (g.melee) continue;
+    const spec = g.build;
+    const y = spec ? spec.receiver[1]/2 + .013 : {pulse:.076, scatter:.108, rail:.093}[k];
+    const z = spec ? Math.max(.047,spec.rail/2-.118) : {pulse:.064, scatter:.12, rail:.105}[k];
+    const screen = new T.Mesh(new T.PlaneGeometry(.071,.036),screenMat);
+    screen.position.set(0,y,z);
+    screen.rotation.x = -1.03;
+    screen.onBeforeRender = updateDisplay;
+    gunModels[k].add(screen);
   }
 
   /* ---------- ADS alignment ----------
@@ -850,7 +955,7 @@ function pvpTune(key) {
 /* Length of a melee swing. meleeSwing() (06-player.js) starts the timer at this value and
    the viewmodel animation (08-hud.js) maps it to 0..1, so both stay in step from one constant. */
 const MELEE_DUR = 0.26;
-const GUN_HOME = new T.Vector3(0.20, -0.17, -0.42);
+const GUN_HOME = new T.Vector3(0.146, -0.202, -0.50);
 gun.position.copy(GUN_HOME);
 // First-person hands: attached to the weapon so they stay on the grips during sway/recoil/reload.
 /* ---------- first-person hands ----------

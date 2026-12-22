@@ -96,12 +96,12 @@ const groundMat = new T.ShaderMaterial({
     fogColor: { value: new T.Color(0x0a0d1c) },
     fogDensity: { value: 0.0105 },
     reflOn: { value: 1 },
-    wetMul: { value: 1 }
+    district: { value: 1 }, wetMul: { value: 1 }
   },
   fragmentShader: `
   varying vec3 vW; varying vec4 vC;
   uniform sampler2D tRefl, tNoise;
-  uniform float time, fogDensity, reflOn, wetMul; uniform vec3 fogColor;
+  uniform float time, fogDensity, reflOn, wetMul, district; uniform vec3 fogColor;
   void main(){
     vec2 uv = (vC.xy/vC.w)*0.5+0.5;
     vec3 vd = cameraPosition - vW;
@@ -115,11 +115,15 @@ const groundMat = new T.ShaderMaterial({
     vec2 ruv = clamp(uv + warp*0.012*wet + (rip-0.5)*0.0026, 0.002, 0.998);
     vec3 refl = texture2D(tRefl, ruv).rgb * reflOn;
     vec3 base = mix(vec3(0.008,0.010,0.017), vec3(0.021,0.023,0.031), nB.b*0.6 + nA.g*0.4);
-    float lx = abs(mod(vW.x+13.0,26.0)-13.0);
-    float lz = abs(mod(vW.z+13.0,26.0)-13.0);
-    float line = smoothstep(0.22,0.0,lx)*step(0.5,fract(vW.z*0.11))
-               + smoothstep(0.22,0.0,lz)*step(0.5,fract(vW.x*0.11));
+    // Rain District towers occupy multiples of 26. Mark streets between them.
+    vec2 lane = abs(mod(vW.xz + (1.0-district)*13.0,26.0)-13.0);
+    float lx = lane.x, lz = lane.y;
+    float line = (1.0-smoothstep(0.05,0.16,lx))*step(0.5,fract(vW.z*0.11))
+               + (1.0-smoothstep(0.05,0.16,lz))*step(0.5,fract(vW.x*0.11));
     base += vec3(0.42,0.36,0.22)*line*0.5;
+    float nearLane=min(lx,lz), farLane=max(lx,lz);
+    float crosswalk=step(4.8,farLane)*step(farLane,6.8)*step(nearLane,3.8)*step(0.43,fract(nearLane));
+    base += district*vec3(0.18,0.21,0.25)*crosswalk*(0.52+nB.g);
     float fres = pow(1.0 - clamp(V.y,0.0,1.0), 3.0);
     float amt = mix(0.10, 0.92, wet) * mix(0.25, 1.0, fres);
     vec3 col = base*(1.0 - 0.35*wet) + refl*amt;
@@ -158,10 +162,10 @@ function floorAt(x, z) {
 }
 
 function windowTexture(tint) {
-  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const c = document.createElement('canvas'); c.width = c.height = 512;
   const x = c.getContext('2d');
-  x.fillStyle = '#04060c'; x.fillRect(0, 0, 128, 128);
-  const n = 8, s = 128 / n;
+  x.fillStyle = '#04060c'; x.fillRect(0, 0, 512, 512);
+  const n = 8, s = 512 / n;
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
     const on = Math.random();
     if (on < 0.40) {
@@ -172,7 +176,13 @@ function windowTexture(tint) {
     } else {
       x.fillStyle = 'rgba(9,12,20,1)';
     }
-    x.fillRect(i * s + s * 0.16, j * s + s * 0.20, s * 0.68, s * 0.50);
+    const left = i * s, top = j * s;
+    x.fillRect(left + 6, top + 10, 52, 34);
+    x.fillStyle = '#081224';
+    x.fillRect(left + 31, top + 10, 3, 34);
+    x.fillRect(left, top + 47, s, 4);
+    x.fillStyle = '#00071980';
+    for (let k = 0; k < (i + j) % 5; k++) x.fillRect(left + 6, top + 10 + k * 5, 52, 3);
   }
   const tex = new T.CanvasTexture(c);
   tex.wrapS = tex.wrapT = T.RepeatWrapping;
@@ -465,7 +475,7 @@ const signAtlas = (function () {
     x.fillStyle = SIGN_HEX[i % SIGN_HEX.length];
     if (i < 8) {                                  // horizontal lockup
       x.font = '900 74px Impact, Haettenschweiler, "Arial Black", sans-serif';
-      x.fillText(word, cx + SIGN_CELL / 2, cy + SIGN_CELL / 2);
+      x.fillText(word, cx + SIGN_CELL / 2, cy + SIGN_CELL / 2, SIGN_CELL - 20);
     } else {                                      // vertical stack
       x.font = '700 46px Menlo, Consolas, monospace';
       const ch = word.replace(/[^A-Z0-9]/g, '').split('');
@@ -493,8 +503,8 @@ function xform(x, y, z, ry) {
 
 /* ============================================================
    WORLD BUILDER
-   Every static prop is funnelled into per-material buckets and merged into a
-   single BufferGeometry, so a map with 3000 boxes still costs ~15 draw calls.
+   Static geometry is batched by material. Dense batches also split by location
+   so both cameras can reject whole sections in the Three.js frustum test.
    ============================================================ */
 const mapWorld = new T.Group();
 scene.add(mapWorld);
@@ -524,9 +534,26 @@ Builder.prototype.sign = function (x, y, z, w, h, ry, cell) {
 };
 Builder.prototype.flush = function (parent) {
   this.groups.forEach((list, mat) => {
-    const m = new T.Mesh(mergeGeos(list), mat);
-    m.matrixAutoUpdate = false;
-    parent.add(m);
+    const emit = parts => {
+      const mesh = new T.Mesh(mergeGeos(parts), mat);
+      mesh.matrixAutoUpdate = false;
+      parent.add(mesh);
+    };
+    // Small batches are cheaper as one draw. Leave movable models and
+    // transparent materials intact, preserving their sorting and pivots.
+    if (parent !== mapWorld || mat.transparent || list.length < 240 || mat === storefronts) {
+      emit(list);
+      return;
+    }
+    const cells = new Map();
+    const size = list.length > 1000 ? 40 : 76;
+    for (const part of list) {
+      const e = part.matrix.elements;
+      const key = Math.round(e[12] / size) + ',' + Math.round(e[14] / size);
+      if (!cells.has(key)) cells.set(key, []);
+      cells.get(key).push(part);
+    }
+    cells.forEach(emit);
   });
   this.groups.clear();
 };
@@ -897,6 +924,63 @@ function ventProp(bd, x, y, z, w, h, d) {
    detailed street-level base. On a ground map you spend the whole round looking at the
    bottom four metres of these, and that was the one part with nothing on it — so it
    gets a plinth, a shopfront band, a canopy and a service riser. */
+// Shop windows, doors and service shutters share a single atlas. A single
+// textured quad per frontage avoids modelling hundreds of individual panes.
+const storefronts = (() => {
+  const sheet = document.createElement('canvas');
+  sheet.width = 512; sheet.height = 1024;
+  const ctx = sheet.getContext('2d');
+  SIGN_WORDS.forEach((name, i) => {
+    ctx.save();
+    ctx.translate(0, i * 128);
+    const accent = SIGN_HEX[i % SIGN_HEX.length];
+    ctx.fillStyle = '#080e20'; ctx.fillRect(0,0,512,128);
+    const glass = ctx.createLinearGradient(0,46,0,119);
+    glass.addColorStop(0,accent); glass.addColorStop(.26,'#283750'); glass.addColorStop(1,'#080d19');
+    for (let j=0; j<8; j++) {
+      const x = 6 + j*63;
+      ctx.fillStyle = glass; ctx.fillRect(x,46,57,74);
+      ctx.fillStyle = '#0d1729';
+      if (j===0 || j===7) {
+        for (let y=48;y<118;y+=5) ctx.fillRect(x,y,57,3);
+      } else if (j===3 || j===4) {
+        ctx.strokeStyle = accent; ctx.strokeRect(x+4,54,49,64);
+        ctx.fillStyle = '#dceaff'; ctx.fillRect(x+23,91,11,3);
+      } else {
+        ctx.fillRect(x,72,57,3); ctx.fillRect(x,101,57,4);
+        for (let k=0;k<6;k++) {
+          ctx.fillStyle = k % 3 ? '#1f2338' : accent;
+          ctx.fillRect(x+3+k*9,88+k%3*3,6,13-k%3*3);
+        }
+      }
+    }
+    ctx.fillStyle = accent;
+    ctx.fillRect(3,4,506,2);
+    ctx.fillRect(3,40,506,2);
+    ctx.shadowColor = accent; ctx.shadowBlur = 6;
+    ctx.font = '900 31px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(name,256,34);
+    for (let j=0;j<5;j++) {
+      ctx.fillRect(24+j*13,16,6,14); ctx.fillRect(430+j*13,16,6,14);
+    }
+    ctx.restore();
+  });
+  const map = new T.CanvasTexture(sheet);
+  map.encoding = T.sRGBEncoding;
+  map.anisotropy = 4;
+  return MATC.neonShops = new T.MeshBasicMaterial({map, color:new T.Color(1.8,1.8,1.8)});
+})();
+function shops(bd,x,z,w,d) {
+  for (let side=0;side<4;side++) {
+    const angle = side * Math.PI/2;
+    const offset = (side%2 ? w : d)/2 + .27;
+    const shop = new T.PlaneGeometry((side%2 ? d : w)-.15, 3.1);
+    const row = Math.abs(Math.round(x*3+z*5)+side) % SIGN_WORDS.length;
+    const uv = shop.attributes.uv;
+    for (let i=0;i<4;i++) uv.setY(i,1 - (row+1-.98*uv.getY(i))/8);
+    bd.add(storefronts, shop, xform(x+Math.sin(angle)*offset,1.56,z+Math.cos(angle)*offset,angle));
+  }
+}
 function tower(bd, x, z, w, d, h, capMat) {
   const box = new T.BoxGeometry(w, h, d);
   facadeUV(box, w, h, d);
@@ -907,6 +991,7 @@ function tower(bd, x, z, w, d, h, capMat) {
   bd.add(capMat || MAT.concrete, sliceGeo(nb, [[12, 24]]), m);
   nb.dispose();
   addBlocker(x, z, w / 2, d / 2, h);
+  shops(bd,x,z,w,d);
 
   bd.tbox(MAT.concrete, x, 0.45, z, w + 0.5, 0.9, d + 0.5, 2.4);          // plinth
   bd.tbox(MAT.grime, x, 3.5, z, w + 0.16, 0.5, d + 0.16, 2.0);            // shopfront head
@@ -984,7 +1069,12 @@ function buildRainDistrict(bd) {
      ISO proportions, stepped back as they go up so the stack reads as freight someone
      parked rather than a tapered grey wedge. */
   const stacks = [];
-  for (let n = 0; n < 5; n++) stacks.push([rint(-3, 3) * S + 13, rint(-3, 3) * S + 13]);
+  for (let n = 0; n < 5; n++) {
+    const px = rint(-3, 3) * S + 13;
+    let pz = rint(-3, 3) * S + 13;
+    while (stacks.some(([x,z]) => x === px && z === pz)) pz = pz >= 91 ? -65 : pz + S;
+    stacks.push([px, pz]);
+  }
   const CH = 2.59;
   stacks.forEach((p, n) => {
     for (let k = 0; k < 2; k++) {
@@ -1004,28 +1094,24 @@ function buildRainDistrict(bd) {
     bd.tube(MAT.rust, p[0] + 4.2, 0.75, p[1] - 1.6, 0.55, 1.5, 0, 0, 0, 12);
     landmarks.push({ x: p[0], z: p[1], label: 'STACK' });
   });
-  /* Boulevard gantries down the main streets. Latticed masts and a trussed crossbeam
-     with a shrouded tube slung under it — the old version was four plain bars, which at
-     street level is the most-seen silhouette on the map. */
+  // The two transit corridors are offset half a block from the towers.
+  // Cyan identifies the north-south line, pink the east-west one.
   for (let k = -3; k <= 3; k++) {
-    if (!k) continue;
-    for (const s of [1, -1]) {
-      latticeBeam(bd, s * 7.4, 4.6, k * 26, 9.2, false, 0.7, MAT.steel);
-      bd.tbox(MAT.concrete, s * 7.4, 0.3, k * 26, 1.5, 0.6, 1.5, 1.2);       // mast footing
-      bd.rbox(MAT.steel, s * 6.2, 8.4, k * 26, 2.4, 0.16, 0.16, 0, 0, -s * 0.5);  // knee brace
+    const centre = k * S;
+    for (const side of [-1, 1]) {
+      const edge = 13 + side * 3.7;
+      for (const [x,z] of [[edge,centre],[centre,edge]]) {
+        bd.tbox(MAT.steel, x, 3.6, z, .38, 7.2, .38, 1.6);
+        bd.tbox(MAT.concrete, x, .4, z, .78, .8, .78, 1);
+        addBlocker(x, z, .35, .35, 7.2, false);
+      }
     }
-    latticeBeam(bd, 0, 9.05, k * 26, 15.4, true, 0.7, MAT.steel);
-    bd.tbox(MAT.grime, 0, 8.62, k * 26, 14, 0.3, 0.44, 1.6);                 // tube shroud
-    bd.box(neonMat(CLR.ice), 0, 8.44, k * 26, 13.6, 0.12, 0.2);
-    for (const s of [1, -1]) {
-      latticeBeam(bd, k * 26, 4.6, s * 7.4, 9.2, false, 0.7, MAT.steel);
-      bd.tbox(MAT.concrete, k * 26, 0.3, s * 7.4, 1.5, 0.6, 1.5, 1.2);
-      bd.rbox(MAT.steel, k * 26, 8.4, s * 6.2, 0.16, 0.16, 2.4, s * 0.5, 0, 0);
-    }
-    latticeBeam(bd, k * 26, 9.05, 0, 15.4, false, 0.7, MAT.steel);
-    bd.tbox(MAT.grime, k * 26, 8.62, 0, 0.44, 0.3, 14, 1.6);
-    bd.box(neonMat(CLR.magenta), k * 26, 8.44, 0, 0.2, 0.12, 13.6);
+    latticeBeam(bd, 13, 7.25, centre, 7.8, true, .65, MAT.steel);
+    latticeBeam(bd, centre, 7.25, 13, 7.8, false, .65, MAT.steel);
+    bd.box(neonMat(CLR.ice), 13, 6.72, centre, 7.4, .15, .26);
+    bd.box(neonMat(CLR.magenta), centre, 6.72, 13, .26, .15, 7.4);
   }
+  landmarks.push({x:13, z:13, label:'TRANSIT'});
   scatterBarrels(bd, 16, 0);
 }
 
@@ -1206,6 +1292,30 @@ function buildContainerYard(bd) {
     bd.tbox(MAT.rust, s * 12, 5.3, z, 1.6, 0.7, 1.2, 1.2);              // hook block
   });
 
+  // Mirrored crane signs identify the three lanes from either spawn.
+  const signs = ['WEST', 'TOWER', 'EAST'];
+  signs.forEach((label,i) => {
+    const key = 'neonDock' + i;
+    if (!MATC[key]) {
+      const c = document.createElement('canvas'); c.width=512; c.height=128;
+      const ctx=c.getContext('2d');
+      ctx.fillStyle='#0a1020'; ctx.fillRect(0,0,512,128);
+      ctx.fillStyle=['#7fe4ff','#ffb347','#f24f9e'][i];
+      ctx.fillRect(4,4,504,6); ctx.fillRect(4,118,504,6);
+      ctx.font='900 68px sans-serif'; ctx.textAlign='center'; ctx.fillText(label,256,90);
+      const map=new T.CanvasTexture(c); map.encoding=T.sRGBEncoding;
+      MATC[key]=new T.MeshBasicMaterial({map});
+    }
+    for(const side of [-1,1]) {
+      const x = (i-1)*B*.59, z=side*B*.5;
+      bd.quad(MATC[key],x,9,z + side*.96, 12,3,side>0 ? 0 : Math.PI);
+      bd.tbox(MAT.steel,x,9,z + side*.81,12.2,3.2,.24,2);
+      for (let n=0;n<4;n++) for (const edge of [-1,1]) {
+        bd.box(neonMat(accent), x+edge*3.7,.025, z+side*(11+n*3.5), .13,.02,2.2);
+      }
+    }
+  });
+
   // floor guides toward each spawn
   [1, -1].forEach(s => bd.quad(glowMat(accent, 0.07), 0, 0.05, s * B * 0.82, B * 0.4, 5, 0, true));
   // painted lane numbers on the deck, and kerb markings at the lane mouths
@@ -1268,10 +1378,19 @@ function buildNeonHeights(bd) {
 
     // guardrail, roof plant, and vaultable kit — a 0.52 m lip read as a kerb and hid
     // nobody; a stanchion rail reads as a roof edge and leaves silhouettes visible.
-    railingRun(bd, k.x, k.z + k.d / 2, k.w, true, k.top, null);
-    railingRun(bd, k.x, k.z - k.d / 2, k.w, true, k.top, null);
-    railingRun(bd, k.x + k.w / 2, k.z, k.d, false, k.top, null);
-    railingRun(bd, k.x - k.w / 2, k.z, k.d, false, k.top, null);
+    // Break the guardrail at real bridge entrances. Full rails here
+    // used to look like a dead end even though you could walk through.
+    for (const side of [-1,1]) for (const horiz of [true,false]) {
+      const x = k.x + (horiz ? 0 : side*k.w/2);
+      const z = k.z + (horiz ? side*k.d/2 : 0);
+      const span = horiz ? k.w : k.d;
+      const exit = decks.some(d => d.x === k.x+(horiz ? 0 : side*S) && d.z === k.z+(horiz ? side*S : 0));
+      if (!exit) railingRun(bd,x,z,span,horiz,k.top,CLR.amber);
+      else for (const dir of [-1,1]) {
+        const len = span/2-1.8, off = dir*(1.8 + len/2);
+        railingRun(bd,x+(horiz ? off : 0),z+(horiz ? 0 : off),len,horiz,k.top,null);
+      }
+    }
     bd.tbox(MAT.deck, k.x, k.top + 0.04, k.z, k.w * 0.98, 0.08, k.d * 0.98, 0.95);  // roof deck
     const ac = [[-4, -4], [5, 3]];
     ac.forEach(o => {
@@ -1286,8 +1405,6 @@ function buildNeonHeights(bd) {
     bd.tbox(MAT.grime, k.x - k.w * 0.3, k.top + 1.1, k.z + k.d * 0.3, 3.0, 2.2, 2.6, 2.0);
     addBlocker(k.x - k.w * 0.3, k.z + k.d * 0.3, 1.5, 1.3, k.top + 2.2);
     const nc = NEONS[n % 5];
-    bd.box(MAT.steel, k.x, k.top + 0.98, k.z + k.d / 2 - 0.05, k.w * 0.82, 0.2, 0.22);
-    bd.box(neonMat(nc), k.x, k.top + 0.92, k.z + k.d / 2 - 0.16, k.w * 0.8, 0.09, 0.09);
     bd.quad(glowMat(nc, 0.09), k.x, k.top + 0.1, k.z, k.w * 0.9, k.d * 0.9, 0, true);
     if (n % 3 === 0) {
       bd.box(MAT.steel, k.x - k.w / 2 + 1, k.top + 5, k.z - k.d / 2 + 1, 0.4, 10, 0.4);
@@ -1298,10 +1415,13 @@ function buildNeonHeights(bd) {
      handrail down both sides — the old version was a 0.5 m slab and a neon line, which
      from below looked like a floating plank. */
   function bridge(a, b) {
-    const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
+    // Span the actual roof gap instead of running the higher deck and
+    // handrails across both rooftops, through the player spawn.
     const top = Math.max(a.top, b.top);
     const horiz = Math.abs(a.x - b.x) > Math.abs(a.z - b.z);
-    const len = horiz ? Math.abs(a.x - b.x) : Math.abs(a.z - b.z);
+    const start = horiz ? a.x+a.w/2 : a.z+a.d/2;
+    const end = horiz ? b.x-b.w/2 : b.z-b.d/2;
+    const len = end-start, mx = horiz ? (start+end)/2 : a.x, mz = horiz ? a.z : (start+end)/2;
     bd.tbox(MAT.deck, mx, top - 0.12, mz, horiz ? len : 3.6, 0.24, horiz ? 3.6 : len, 0.95);
     latticeBeam(bd, mx, top - 0.62, mz, len, horiz, 0.8, MAT.steel);
     addBlocker(mx, mz, horiz ? len / 2 : 1.8, horiz ? 1.8 : len / 2, top);
@@ -1326,10 +1446,12 @@ function buildNeonHeights(bd) {
   const mid = at(0, 0);
   if (mid) {
     bd.cyl(MAT.steel, mid.x, mid.top + 16, mid.z, 1.2, 32, 12);
+    addBlocker(mid.x,mid.z,1.2,1.2,mid.top+32,false);
     for (let k = 0; k < 5; k++) bd.box(neonMat(CLR.magenta), mid.x, mid.top + 4 + k * 6, mid.z, 3.2, 0.16, 3.2);
     landmarks.push({ x: mid.x, z: mid.z, label: 'SPIRE' });
   }
-  const sp = decks[(srand() * decks.length) | 0];
+  const drops = decks.filter(deck => deck !== mid);
+  const sp = drops[(srand() * drops.length) | 0];
   MAPS.heights.spawn = [sp.x, sp.z];
   MAPS.heights.spawnY = sp.top;
   // extraction goes on the deck furthest from the drop point
@@ -1349,8 +1471,12 @@ function scatterBarrels(bd, n, forceY) {
   for (let i = 0; i < n; i++) {
     for (let t = 0; t < 30; t++) {
       const x = rand(-CFG.bounds + 12, CFG.bounds - 12), z = rand(-CFG.bounds + 12, CFG.bounds - 12);
-      if (hitsWall(x, z, 2.2)) continue;
-      const y = forceY !== null && forceY !== undefined ? forceY : floorAt(x, z);
+      const y = forceY != null ? forceY : floorAt(x, z);
+      const {spawn, extraction} = MAPS[currentMap];
+      if (hitsWall(x,z,2.2,y) || Math.hypot(x-spawn[0],z-spawn[1]) < 6 ||
+          Math.hypot(x-extraction[0],z-extraction[1]) < 8) continue;
+      if (currentMap === 'heights' && (y > 18 || Math.abs(x - Math.round(x/30)*30) < 3 ||
+          Math.abs(z - Math.round(z/30)*30) < 3)) continue;
       if (y <= MAPS[currentMap].floorY + 0.5 && MAPS[currentMap].floorY < -5) continue;
       barrels.push({ x: x, y: y, z: z, live: true, idx: barrels.length });
       break;
@@ -1545,7 +1671,7 @@ function updateBurstFx(dt) {
   }
 }
 function popBarrel(b, depth) {
-  if (!b.live) return;
+  if (!b.live || barrels[b.idx] !== b) return;
   b.live = false;
   bumpStat('barrels');
   b.mesh.visible = false;
@@ -1914,6 +2040,7 @@ function buildMapWorld() {
   }
   ground.position.y = theme.floorY;
   groundMat.uniforms.wetMul.value = theme.wet;
+  groundMat.uniforms.district.value = currentMap === 'rain' ? 1 : 0;
   groundMat.uniforms.fogColor.value.set(theme.fog);
   groundMat.uniforms.fogDensity.value = theme.fogD;
   scene.fog.color.set(theme.fog);

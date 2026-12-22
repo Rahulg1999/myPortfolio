@@ -32,6 +32,7 @@ const buffEls = {
 };
 let pipEls = [];
 function buildPips() {
+  hc.pips = -1;
   hud.pips.innerHTML = '';
   pipEls = [];
   for (let i = 0; i < P.mag; i++) { const d = document.createElement('i'); hud.pips.appendChild(d); pipEls.push(d); }
@@ -108,7 +109,10 @@ function syncHUD() {
   }
   txt(hud.score, 'score', P.score.toLocaleString());
   txt(hud.kills, 'kills', String(P.kills).padStart(2, '0'));
-  txt(hud.remain, 'remain', String(enemies.length + spawnQueue.length + (pendingBoss || BOSS.active ? 1 : 0)).padStart(2, '0'));
+  const count = enemies.length + spawnQueue.length + (pendingBoss || BOSS.active ? 1 : 0);
+  const breather = !count && waveTimer > 0 && state === 'play' && !mpInMatch();
+  txt(hud.remain, 'remain', breather ? Math.ceil(waveTimer) + 's' : String(count).padStart(2, '0'));
+  txt($('remainTitle'), 'remainTitle', breather ? 'next wave' : 'hostiles');
   sty(hud.dash, 'dash', 'transform', 'scaleX(' + (Math.round((1 - P.dashCool / P.dashMax) * 50) / 50) + ')');
   if (hc.ads !== P.ads) { hc.ads = P.ads; $('adsLabel').classList.toggle('on', P.ads); }
   txt(hud.wpn, 'wpn', W().name);
@@ -242,6 +246,8 @@ function showEnd(payout) {
   $('sKills').textContent = P.kills;
   $('sWave').textContent = wave;
   $('sScore').textContent = P.score.toLocaleString();
+  $('resultScoreLabel').textContent = payout.newBest ? 'New zone best' : 'Score';
+  $('resultScoreLabel').classList.toggle('newBest',payout.newBest);
   /* Accuracy is per trigger pull, not per pellet, so a shotgun is not punished for
      spraying nine of them. Shown as "—" rather than 0% when nothing was fired. */
   const acc = RUNSTAT.shots > 0 ? Math.round(Math.min(100, RUNSTAT.hits / RUNSTAT.shots * 100)) : null;
@@ -311,6 +317,7 @@ let lockAsk = 0;
 function resume() {
   $('pause').classList.remove('show');
   resetPerformance();
+  positionContractHud();
   state = 'play';
   requestLock();
 }
@@ -506,10 +513,11 @@ function hudClock(phase, hhmm, theme) {
 const bossFill = $('bossFill'), bossCores = $('bossCores');
 function hudBoss(frac, cores) {
   bossFill.style.transform = 'scaleX(' + Math.max(0, frac) + ')';
-  if (hudBoss.c !== cores) {
+  const total = BOSS.active?.tier.cores || 3;
+  if (hudBoss.c !== cores || bossCores.childElementCount !== total) {
     hudBoss.c = cores;
     bossCores.innerHTML = '';
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < total; i++) {
       const d = document.createElement('i');
       if (i < cores) d.className = 'live';
       bossCores.appendChild(d);
@@ -983,14 +991,14 @@ function update(dt) {
 
   const moving = Math.hypot(P.vel.x, P.vel.z);
   P.bob += dt * moving * 1.15;
-  const bobY = Math.sin(P.bob) * 0.035 * Math.min(moving / 8, 1.3) * (P.grounded ? 1 : 0);
-  const bobX = Math.cos(P.bob * 0.5) * 0.030 * Math.min(moving / 8, 1.3);
+  const bobY = Number(OPT.motion) * Math.sin(P.bob) * 0.035 * Math.min(moving / 8, 1.3) * (P.grounded ? 1 : 0);
+  const bobX = Number(OPT.motion) * Math.cos(P.bob * 0.5) * 0.030 * Math.min(moving / 8, 1.3);
   // eye height follows the stance; the crouch lerp above is what makes it a movement
   // option rather than a camera toggle
   camera.position.y = P.feetY + EYE_STAND + (EYE_CROUCH - EYE_STAND) * P.crouchF + bobY;
   // magnification is a real FOV ratio: tan(half-fov)/mag
   const sc = SC();
-  let fovTarget = CFG.fov + sprint * 7 + (P.dashT > 0 ? 16 : 0);
+  let fovTarget = CFG.fov + (OPT.motion ? sprint * 7 + (P.dashT > 0 ? 16 : 0) : 0);
   if (P.ads) {
     const halfRad = CFG.fov * 0.5 * Math.PI / 180;
     fovTarget = 2 * Math.atan(Math.tan(halfRad) / sc.mag) * 180 / Math.PI;
@@ -1109,7 +1117,7 @@ function update(dt) {
         extraction = true;
         padGroup.visible = true;
         sfx.ping();
-        toast('EXTRACTION OPEN — HEAD NORTH', 0x35ffc4);
+        toast('EXTRACTION OPEN — FOLLOW THE MARKER', 0x35ffc4);
         toast('OR HOLD TO WAVE ' + DEEP_WAVE + ' FOR +' + DEEP_BONUS.toLocaleString() + ' CR', 0xffb347);
       }
       waveTimer = 7;
@@ -1267,6 +1275,7 @@ function update(dt) {
     const hpf = e.hp / e.maxHp;
     e.core.scale.setScalar(0.7 + hpf * 0.5 + e.flash * 0.35 + tell * 0.8);
 
+    updateDroneTell(e, dt);
     e.cool -= edt;
     if (e.type === 'gunner' && dist < 46 && e.los && e.cool <= 0 && !ABIL.on('phase')) {
       enemyShoot(e); e.cool = rand(2.1, 3.2) * P.charAggro;
@@ -1364,7 +1373,7 @@ function update(dt) {
   if (extraction) {
     const short = wave <= DEEP_WAVE;            // the deep-run bonus is still on the table
     const d = Math.hypot(camera.position.x - padPos.x, camera.position.z - padPos.z);
-    if (d < 7) {
+    if (d < 7 && Math.abs(P.feetY - padPos.y) < 2.5) {
       P.extracting += dt;
       // Five seconds on the pad is the window to change your mind, so spend it telling
       // them what walking off now is worth.

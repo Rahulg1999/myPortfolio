@@ -12,16 +12,18 @@ const views = {};
 document.querySelectorAll('.view').forEach(v => views[v.id.slice(2)] = v);
 function showView(name) {
   // A paused run keeps its map and loadout — swapping mid-contract would desync the world.
-  if (pausedRun && (name === 'deploy' || name === 'armoury')) {
+  if (pausedRun && !['settings','manual','records'].includes(name)) {
     $('statusLine').textContent = 'Locked until the run ends';
     return;
   }
+  document.querySelector('.stage').scrollTop = 0;
   for (const k in views) views[k].classList.toggle('on', k === name);
-  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.view === name));
+  document.querySelectorAll('#nav button[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === name));
   $('statusLine').textContent = name === 'deploy' ? 'Ready to drop'
     : name === 'settings' ? 'Adjusting rig'
     : name === 'manual' ? 'Reading manual'
     : name === 'records' ? 'Reviewing logs' : 'Standing by';
+  if (name === 'deploy') { buildMapPicker(); buildDifficulties(); buildLoadout(); buildPerks(); }
   if (name === 'records') refreshRecords();
   if (name === 'armoury') refreshArmoury();
   if (name === 'multiplayer') mpBuildScreen();
@@ -29,7 +31,7 @@ function showView(name) {
   if (name === 'home') buildHomeSelects();
   menuBlip();
 }
-document.querySelectorAll('#nav button').forEach(b =>
+document.querySelectorAll('#nav button[data-view]').forEach(b =>
   b.addEventListener('click', () => showView(b.dataset.view)));
 document.querySelectorAll('[data-goto]').forEach(b =>
   b.addEventListener('click', () => showView(b.dataset.goto)));
@@ -102,6 +104,7 @@ function wheelAim(dx, dy) {
   const mag = Math.hypot(WHEEL.ax, WHEEL.ay);
   if (mag > WHEEL_REACH) { const k = WHEEL_REACH / mag; WHEEL.ax *= k; WHEEL.ay *= k; }
   const n = WHEEL.items.length;
+  if (mag <= WHEEL_DEAD && WHEEL.sel !== -1) { WHEEL.sel = -1; paintWheel(); }
   if (mag > WHEEL_DEAD) {
     // slice 0 sits at the top, angles increase clockwise
     let a = Math.atan2(WHEEL.ax, -WHEEL.ay);
