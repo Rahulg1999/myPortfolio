@@ -23,9 +23,9 @@
     ).join('');
   }
 
-  root.querySelector('.p-listings').innerHTML = published.map(({app, name, links}) =>
+  root.querySelector('.p-listings').innerHTML = published.map(({app, name, links, icon}) =>
     `<div><a href="#${slugs[app]}">
-       <img width="36" height="36" alt="" src="${apps[app].icon}">${name}
+       <img width="36" height="36" alt="" src="${icon || apps[app].icon}">${name}
      </a>${storeLinks(name, links)}</div>`
   ).join('');
 
@@ -64,24 +64,25 @@
   root.querySelectorAll('[data-project]').forEach(article => {
     const app = apps[article.dataset.project];
     const stack = `<small>${app.chips.join(' · ')}</small>`;
-    if (!app.icon) {
+    if (!article.classList.contains('p-case')) {
       article.insertAdjacentHTML('beforeend', stack);
       return;
     }
 
     const title = article.querySelector('h3');
-    title.insertAdjacentHTML('afterbegin', `<img width="50" height="50" src="${app.icon}" alt="">`);
+    title.insertAdjacentHTML('afterbegin', app.icon ? `<img width="50" height="50" src="${app.icon}" alt="">` :
+      `<svg viewBox="0 0 24 24" aria-hidden="true" style="background:${app.t}"><path d="${app.path}"/></svg>`);
     title.insertAdjacentHTML('afterend', `<strong>${app.kick}</strong>`);
     const links = article.querySelector('.p-actions');
     links.insertAdjacentHTML('beforebegin', stack);
-    links.insertAdjacentHTML('beforeend', storeLinks(app.name, app.links));
+    links.insertAdjacentHTML('beforeend', storeLinks(app.name, app.links || []));
 
-    if (app.shots) {
-      const gallery = article.querySelector('.p-gallery');
+    const gallery = article.querySelector('.p-gallery');
+    if (app.shots && gallery) {
       gallery.innerHTML = `<button type="button" aria-haspopup="dialog" aria-label="View ${app.shots.length} screens from ${app.name}">
         <img loading="lazy" width="540" height="1206" src="${app.shots[1]}" alt="${app.captions[1]}">
         <img loading="lazy" width="540" height="1206" src="${app.shots[0]}" alt="${app.captions[0]}">
-        <span>View ${app.shots.length} screens <i aria-hidden="true">↗</i></span>
+        <span>View ${app.shots.length} ${app.rebuilt ? 'sample ' : ''}screens <i aria-hidden="true">↗</i></span>
       </button>`;
       gallery.querySelector('button').onclick = () => {
         active = app;
@@ -92,23 +93,26 @@
   });
 
   // Simulation only. Never read or ask for real attendance or biometric data.
-  const clock = root.querySelector('.p-ticket button');
-  const time = root.querySelector('.p-ticket strong');
-  const states = [
-    ['08:59', 'No signal', 'Simulate clock-in'],
-    ['09:00', 'Saved on this phone', 'Restore signal'],
-    ['09:00', 'Synced to dashboard', 'Reset demo']
+  // Walks through the same steps as the app, on screens rebuilt with sample data.
+  const demo = root.querySelector('.p-ticket');
+  const step = demo.querySelector('button');
+  const screen = demo.querySelector('img');
+  const status = demo.querySelector('.p-receipt');
+  const steps = [
+    ['Not clocked in', 'Clock in'],
+    ['No signal. Pick the site anyway', 'North Yard'],
+    ['Next to the beacon, inside the site', 'Verify it is you'],
+    ['Saved on the phone. Synced when signal returned', 'Start again']
   ];
-  const status = document.createElement('div');
-  status.className = 'p-receipt';
-  status.role = 'status';
-  status.textContent = states[0][1];
-  clock.before(status);
   let phase = 0;
-  clock.onclick = () => {
-    phase = (phase + 1) % states.length;
-    clock.classList.toggle('p-done', phase === 2);
-    [time.textContent, status.textContent, clock.textContent] = states[phase];
+  // Fetch the other screens when the demo is first touched, so a tap never waits.
+  demo.addEventListener('pointerover', () => apps.ci.shots.forEach(src => { new Image().src = src; }), {once: true});
+  step.onclick = () => {
+    phase = (phase + 1) % steps.length;
+    demo.classList.toggle('p-done', phase === 3);
+    screen.src = apps.ci.shots[phase];
+    screen.alt = apps.ci.captions[phase];
+    [status.textContent, step.textContent] = steps[phase];
   };
 
   // A page loaded at a deep link should be immediately readable. Prepare

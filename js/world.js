@@ -27,8 +27,8 @@ const PLACES = [
   {id: 'ci',    x: -32, z: -24,  r: 14, name: 'ClockedIn'},
   {id: 'hr',    x: 32,  z: -24,  r: 10, name: 'Sublime HR'},
   {id: 'ways',  x: 0,   z: 8,    r: 24, name: '5 ways in'},
-  {id: 'cr',    x: -32, z: 40,   r: 11, name: 'Funnel CRM'},
-  {id: 'store', x: 0,   z: 48,   r: 10, name: '8 listings'},
+  {id: 'cr',    x: -32, z: 40,   r: 11, name: 'WhatsApp CRM'},
+  {id: 'store', x: 0,   z: 48,   r: 10, name: 'App stores'},
   {id: 'rp',    x: 32,  z: 40,   r: 11, name: 'Rankplus'},
   {id: 'nr',    x: -32, z: 82,   r: 10, name: 'Neon Runner'},
   {id: 'mail',  x: 32,  z: 82,   r: 10, name: 'Say hi'}
@@ -100,7 +100,8 @@ export async function createWorld(renderer, RG){
   const $ = id => document.getElementById(id);
   await fontsReady();
   const icons = {};
-  await Promise.all([['fa', 'assets/icons/app-firearrest.png'], ['ci', 'assets/icons/app-clockedin.png'], ['hr', 'assets/icons/app-sublimehr.png']]
+  await Promise.all([['fa', 'assets/icons/app-firearrest.png'], ['ci', 'assets/icons/app-clockedin.png'], ['hr', 'assets/icons/app-sublimehr.png'],
+    ['c1', 'assets/icons/app-clockedinone.png'], ['zd', 'assets/icons/app-zaadhr.png'], ['pw', 'assets/icons/app-poswave.png'], ['ww', 'assets/icons/app-weweed.png']]
     .map(async ([k, s]) => { icons[k] = await loadImg(s); }));
 
   // Report progress, then give the browser a moment between heavy steps.
@@ -267,7 +268,7 @@ export async function createWorld(renderer, RG){
   const records = [];
   {
     const g = new THREE.Group(); g.position.set(-32, 0, -66);
-    g.add(chip(11, 11, 2.6, label('FireArrest', 'Offline-first · v10.0.0', ICON.fa)));
+    g.add(chip(11, 11, 2.6, label('FireArrest', 'Offline-first · v10', ICON.fa)));
     const beacon = sprite(0xC8361F, 9, 0.7); beacon.position.y = 4.2; g.add(beacon);
     scene.add(g); addSolid(-32, -66, 6.6, 2.85);
     // Light, reactive props. They scatter on impact and settle on their sides.
@@ -366,7 +367,7 @@ export async function createWorld(renderer, RG){
   let fenceRing, fenceSoft;
   {
     const g = new THREE.Group(); g.position.set(-32, 0, -24);
-    g.add(chip(8, 8, 2, label('ClockedIn', 'PIN · fence · face', ICON.ci)));
+    g.add(chip(8, 8, 2, label('ClockedIn', 'Site · beacon · you', ICON.ci)));
     const TZ = -6.4;
     const tw = new THREE.Mesh(new RoundedBoxGeometry(3.4, 16, 3.4, 2, 0.3), MAT.dark); tw.position.set(0, 8, TZ); g.add(tw);
     const tsh = shadow(5, 5); tsh.position.z = TZ; g.add(tsh);
@@ -462,7 +463,7 @@ export async function createWorld(renderer, RG){
   /* Funnel CRM: leads fall in, sales come out */
   {
     const g = new THREE.Group(); g.position.set(-32, 0, 40);
-    g.add(chip(7, 7, 1.6, label('Funnel CRM', 'Phase 1 live', ICON.cr)));
+    g.add(chip(7, 7, 1.6, label('WhatsApp CRM', 'Meta · Google Ads', ICON.cr)));
     const mag = std(0xC2367A, 0.35, 0.2, {emissive: 0xC2367A, emissiveIntensity: 0.25, side: THREE.DoubleSide, transparent: true, opacity: 0.88});
     const cone = new THREE.Mesh(new THREE.CylinderGeometry(6, 1, 7, 32, 1, true), mag); cone.position.y = 8.6; g.add(cone);
     const rim = new THREE.Mesh(new THREE.TorusGeometry(6, 0.2, 8, 56), std(0xF07AB4, 0.3, 0.3, {emissive: 0xC2367A, emissiveIntensity: 0.6})); rim.rotation.x = Math.PI / 2; rim.position.y = 12.1; g.add(rim);
@@ -484,24 +485,24 @@ export async function createWorld(renderer, RG){
       leads.instanceMatrix.needsUpdate = true;
       land.material.opacity = 0.35 + 0.3 * Math.sin(T * 6);
     });
-    floorText('Funnel CRM', 'Every sale traced to its ad', -32, 53, 20, '#FF9AC8');
+    floorText('WhatsApp CRM', 'Every sale traced to its ad', -32, 53, 20, '#FF9AC8');
   }
 
-  /* 8 listings: a billboard you drive under */
+  /* Published apps: a billboard you drive under */
   {
     const g = new THREE.Group(); g.position.set(0, 0, 48);
     [-9, 9].forEach(x => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 10, 24), MAT.cream); p.position.set(x, 5, 0); g.add(p); addSolid(x, 48, 0.7, 14); const sh = shadow(2, 2); sh.position.x = x; g.add(sh); });
     const board = new THREE.Mesh(new RoundedBoxGeometry(20, 6.4, 0.6, 2, 0.3), MAT.dark); board.position.y = 9.6; g.add(board);
     const [c, x] = canvas(1024, 368);
     x.fillStyle = '#101216'; x.fillRect(0, 0, 1024, 368);
-    x.fillStyle = '#F3F1EB'; x.font = '600 92px "Bricolage Grotesque", sans-serif'; x.fillText('8 listings.', 48, 120);
+    x.fillStyle = '#F3F1EB'; x.font = '600 92px "Bricolage Grotesque", sans-serif'; x.fillText('8 apps.', 48, 120);
     x.fillStyle = '#F0954D'; x.fillText('Live today.', 48, 218);
     x.fillStyle = '#9A958A'; x.font = '500 26px "Menlo", monospace'; x.fillText('APP STORE · GOOGLE PLAY', 52, 300);
-    [icons.fa, icons.ci, icons.ci, icons.hr].forEach((im, i) => { const X = 600 + (i % 2) * 190, Y = 40 + Math.floor(i / 2) * 150; x.save(); rr(x, X, Y, 130, 130, 32); x.clip(); if (im) x.drawImage(im, X, Y, 130, 130); else { x.fillStyle = '#333'; x.fillRect(X, Y, 130, 130); } x.restore(); });
+    ['fa', 'ci', 'hr', 'c1', 'zd', 'pw', 'ww'].forEach((k, i) => { const im = icons[k], X = 548 + (i % 4) * 116 + (i > 3 ? 58 : 0), Y = 66 + Math.floor(i / 4) * 126; x.save(); rr(x, X, Y, 98, 98, 24); x.clip(); if (im) x.drawImage(im, X, Y, 98, 98); else { x.fillStyle = '#333'; x.fillRect(X, Y, 98, 98); } x.restore(); });
     const face = new THREE.Mesh(new THREE.PlaneGeometry(19.2, 5.86), new THREE.MeshBasicMaterial({map: tex(c), toneMapped: false}));
     face.position.set(0, 9.6, 0.31); g.add(face);
     scene.add(g);
-    floorText('8 listings.', 'Drive under it', 0, 58.5, 15);
+    floorText('8 apps.', 'Drive under it', 0, 58.5, 15);
   }
 
   /* Rankplus: a live class on a stage */
@@ -1016,12 +1017,12 @@ export async function createWorld(renderer, RG){
     if (app){ t = app.name; s = app.title; acts.push(act('View project', {primary:true, href:'#' + window.RGContent.slugs[id]}), act('Phone', {fn: () => RG.openApp(id)})); }
     if (id === 'fa') s = state.sent >= 3 ? 'Inspections that survive the basement.' : `No signal down here. Grab the inspections. ${3 - state.sent - state.queue} left.`;
     if (id === 'tower'){ t = 'Signal.'; s = state.queue ? 'Your queue is sending now.' : state.sent ? 'Everything you carried out arrived. Nothing lost.' : 'Anything queued in the basement sends itself once you are back in range.'; }
-    if (id === 'vers'){ t = 'Rebuilt in Flutter at v7.'; s = 'v1 to v6 were the native app. I led v7 to v10.0.0.'; acts.push(act('Open FireArrest', {primary: true, fn: () => RG.openApp('fa')})); }
+    if (id === 'vers'){ t = 'Rebuilt in Flutter at v7.'; s = 'v1 to v6 were the native app. I led v7 to v10.'; acts.push(act('Open FireArrest', {primary: true, fn: () => RG.openApp('fa')})); }
     if (id === 'ways'){
       if (door != null){ const w = WAYS[door]; ic = {tint: w.css, path: 'M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z', stroke: door === 2 ? '#0A0B0E' : '#fff'}; t = w.name; s = w.sub; acts = [act('Enter', {primary: true, href: w.href})]; }
       else { t = '5 ways in.'; s = 'Same work, five interfaces. Drive through a door.'; }
     }
-    if (id === 'store'){ t = '8 listings. Live today.'; s = 'FireArrest, ClockedIn, MyClockedIn, Sublime HR.'; acts.push(act('See the shelf', {primary: true, fn: () => RG.openSheet('store')})); }
+    if (id === 'store'){ t = '8 apps. Live today.'; s = 'FireArrest, two ClockedIn apps, four HR apps and WeWeed.'; acts.push(act('See the shelf', {primary: true, fn: () => RG.openSheet('store')})); }
     if (id === 'nr'){ acts = [act('Play', {primary: true, href: 'game/'}), act('About it', {fn: () => RG.openApp('nr')})]; }
     if (id === 'mail'){
       t = 'Say hi.'; s = 'rahul3099gupta@gmail.com';
@@ -1400,7 +1401,7 @@ export async function createWorld(renderer, RG){
           if (window.SFX) SFX.land(-car.vy);
           car.vy *= -0.14;
         } else car.vy = 0;
-        if (fl >= 10 && !state.summit){ state.summit = 1; toast('On top of v10.0.0. The whole Flutter era, one climb.', 3200, false, 'win'); if (window.SFX) SFX.unlock(); }
+        if (fl >= 10 && !state.summit){ state.summit = 1; toast('On top of v10. The whole Flutter era, one climb.', 3200, false, 'win'); if (window.SFX) SFX.unlock(); }
       }
     }
   }

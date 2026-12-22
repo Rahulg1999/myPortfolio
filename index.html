@@ -159,7 +159,7 @@
               </a>
               <a href="#clockedin">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10q0 5-8 12Q4 15 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-                <span>Geofencing<small>Location · Biometrics</small></span>
+                <span>Geofencing<small>Location · Beacons</small></span>
               </a>
             </div>
             <div class="widget-choices" hidden>
@@ -208,7 +208,7 @@
         <dl>
           <div><dt>Mobile</dt><dd>Flutter, Dart, BLoC, GetX, Firebase</dd></div>
           <div><dt>Offline sync</dt><dd>Drift, SQLite, ObjectBox, WorkManager, conflict handling</dd></div>
-          <div><dt>Native</dt><dd>Location, biometrics, camera, QR scanning, notifications</dd></div>
+          <div><dt>Native</dt><dd>Location, Bluetooth beacons, biometrics, camera, QR scanning, in-app purchase, notifications</dd></div>
           <div><dt>AI &amp; APIs</dt><dd>Gemini, TensorFlow Lite, ONNX, Python, REST, Dio, Postman</dd></div>
         </dl>
       </div>
@@ -234,18 +234,18 @@
         <div class="p-copy">
           <h3>ClockedIn</h3>
           <p>A warehouse shift can start before the phone gets a signal. Payroll still needs a record of who was there and when.</p>
-          <p>I built PIN, geofence and biometric checks with offline sync. I also built custom schedules, the live attendance dashboard and push notifications.</p>
-          <p>Our team shipped ClockedIn Mobile and MyClockedIn for staff to use on site.</p>
+          <p>Each site can ask for three checks: a location match, a Bluetooth beacon in range, and the phone's own biometrics. With no signal, the clock-in waits on the phone and syncs later.</p>
+          <p>I built the beacon scanning, roll call, site and job selection, and hours review. Our team shipped it as ClockedIn Mobile, alongside MyClockedIn.</p>
           <div class="p-actions"></div>
         </div>
         <div class="p-demo">
           <div class="p-ticket">
-            <div class="p-label">Morning shift <span>Demo</span></div>
-            <strong>08:59</strong>
-            <p>PIN accepted <span>✓</span></p>
-            <p>Inside site boundary <span>✓</span></p>
-            <p>Biometrics verified <span>✓</span></p>
-            <button type="button" aria-live="polite">Simulate clock-in</button>
+            <img src="assets/shots/clockedin-1.jpg" alt="Home before the shift" width="540" height="1206" loading="lazy">
+            <div>
+              <p class="p-label">Try it · sample data</p>
+              <p class="p-receipt" role="status">Not clocked in</p>
+              <button type="button">Clock in</button>
+            </div>
           </div>
         </div>
       </article>
@@ -254,7 +254,36 @@
           <h3>Sublime HR</h3>
           <p>Staff can check in with their face while keeping the image on their phone.</p>
           <p>MobileFaceNet matches the face and MiniFASNet checks for spoofing. When the framing is off, the app guides the person back into view.</p>
-          <p>I contributed attendance, leave balances and reports across two client builds from one Flutter codebase.</p>
+          <p>I worked on attendance, leave and reports. The same HR product now ships as four branded apps: Sublime HR, ClockedIn One, Zaad HR and PosWave People.</p>
+          <div class="p-actions"></div>
+        </div>
+        <div class="p-gallery"></div>
+      </article>
+      <article id="poswave-people" class="p-case" data-project="pw">
+        <div class="p-copy">
+          <h3>PosWave People</h3>
+          <p>Some staff clock in at one place and work somewhere else. Their employer needs the route, but only for the shift.</p>
+          <p>I built GPS tracking that starts at clock-in and stops at clock-out. The app says so before it asks for permission. Points are stored on the phone and upload in batches, so a dead zone leaves no gap.</p>
+          <p>I also built beacon clock-in and changing or cancelling a leave request.</p>
+          <div class="p-actions"></div>
+        </div>
+        <div class="p-gallery"></div>
+      </article>
+      <article id="funnel-crm" class="p-case" data-project="cr">
+        <div class="p-copy">
+          <h3>WhatsApp Funnel CRM</h3>
+          <p>A business was paying for ads on Meta and Google and selling on WhatsApp. Nobody could say which ad brought in a sale.</p>
+          <p>I built the CRM that joins them up. Leads arrive from Meta lead forms, Google Ads and the website. WhatsApp follow-ups go out on their own, with delivered and read status. Ad spend syncs from Meta and Google, so the team sees the cost of each lead.</p>
+          <p>Reply STOP and the messages stop. The first release is live for the client.</p>
+          <div class="p-actions"></div>
+        </div>
+        <div class="p-gallery"></div>
+      </article>
+      <article id="weweed" class="p-case" data-project="ww">
+        <div class="p-copy">
+          <h3>WeWeed</h3>
+          <p>WeWeed is a UK community and directory for women gardeners. It had a website and needed to be on both stores.</p>
+          <p>I built the native parts around it: in-app sign-up, push notifications with images, Apple in-app purchase for memberships, and recovery when a web page crashes.</p>
           <div class="p-actions"></div>
         </div>
         <div class="p-gallery"></div>
@@ -274,7 +303,6 @@
       <section class="p-other" aria-labelledby="p-more">
         <h3 id="p-more">More work <span>&amp;</span> experiments.</h3>
         <article id="sentinel" data-project="se"><h4>Sentinel</h4><p>I built an internal API monitor with a Gemini assistant. It answers questions about endpoints and drafts tests and documentation.</p></article>
-        <article id="funnel-crm" data-project="cr"><h4>Funnel CRM</h4><p>A sales team can trace a WhatsApp sale to the ad that brought the customer in. The first release is live for the client.</p></article>
         <article id="rankplus" data-project="rp"><h4>Rankplus</h4><p>Live classes, mock tests and payments for JEE and NEET students on patchy connections. The client pulled it from Google Play for a rebrand.</p></article>
         <article id="neon-runner" data-project="nr"><h4><a href="game/">Neon Runner ↗</a></h4><p>I built a first-person shooter in plain JavaScript, with five maps, enemy navigation and LAN multiplayer.</p></article>
       </section>
@@ -354,7 +382,7 @@ Gupta.</h1>
         <span class="vers" aria-hidden="true"><i style="height:18%"></i><i style="height:27%;animation-delay:.05s"></i><i style="height:36%;animation-delay:.1s"></i><i style="height:45%;animation-delay:.15s"></i><i style="height:54%;animation-delay:.2s"></i><i style="height:63%;animation-delay:.25s"></i><i style="height:72%;animation-delay:.3s"></i><i style="height:81%;animation-delay:.35s"></i><i style="height:90%;animation-delay:.4s"></i><i style="height:100%;animation-delay:.45s"></i></span>
       </button>
       <button class="w" type="button" id="storeBtn">
-        <span class="big"><b>8</b><span>store listings</span></span>
+        <span class="big"><b>8</b><span>apps on the stores</span></span>
         <span class="minis"><img src="assets/icons/app-firearrest.png" alt="" width="34" height="34"><img src="assets/icons/app-clockedin.png" alt="" width="34" height="34"><img src="assets/icons/app-sublimehr.png" alt="" width="34" height="34"></span>
       </button>
     </div>
@@ -363,9 +391,11 @@ Gupta.</h1>
       <button class="app" type="button" data-app="fa" style="--t:#C8361F"><span class="ic"><img src="assets/icons/app-firearrest.png" alt="" width="96" height="96"></span>FireArrest</button>
       <button class="app" type="button" data-app="ci" style="--t:#2F6BFF"><span class="ic"><img src="assets/icons/app-clockedin.png" alt="" width="96" height="96"></span>ClockedIn</button>
       <button class="app" type="button" data-app="hr" style="--t:#14A38B"><span class="ic"><img src="assets/icons/app-sublimehr.png" alt="" width="96" height="96"></span>Sublime HR</button>
+      <button class="app" type="button" data-app="pw" style="--t:#DD0302"><span class="ic"><img src="assets/icons/app-poswave.png" alt="" width="96" height="96"></span>PosWave</button>
+      <button class="app" type="button" data-app="ww" style="--t:#769656"><span class="ic"><img src="assets/icons/app-weweed.png" alt="" width="96" height="96"></span>WeWeed</button>
       <button class="app" type="button" id="foldBtn" style="--t:#1C1E24"><span class="ic"><span class="fold" aria-hidden="true"><i style="background:#5B4BDB"></i><i style="background:#EEEDEA"></i><i style="background:#FFB000"></i><i style="background:#FF4A2E"></i><i style="background:#5CE1E6"></i></span></span>5 ways in</button>
       <button class="app" type="button" data-app="se" style="--t:#1F8F4E"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg></span>Sentinel</button>
-      <button class="app" type="button" data-app="cr" style="--t:#C2367A"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></svg></span>Funnel CRM</button>
+      <button class="app" type="button" data-app="cr" style="--t:#C2367A"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></svg></span>WhatsApp CRM</button>
       <button class="app" type="button" data-app="rp" style="--t:#5B4BDB"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-5 9 5-9 5zM7 11v5c3 2 7 2 10 0v-5"/></svg></span>Rankplus</button>
       <button class="app" type="button" data-app="nr" style="--t:#22093A"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#FF3DF2" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 3v5M12 16v5M3 12h5M16 12h5"/><circle cx="12" cy="12" r="2"/></svg></span>Neon Runner</button>
     </nav>
@@ -421,7 +451,7 @@ granted ▌</span><span><b>fieldops</b><small>A terminal you type into.</small><
   <!-- the store shelf -->
   <div class="scrim" id="store" hidden role="dialog" aria-modal="true" aria-labelledby="storeT">
     <div class="panel" style="width:min(720px,100%)">
-      <div class="p-head"><div><h2 id="storeT">Eight store listings.</h2><p>Choose your app and platform.</p></div><button class="x" type="button" data-close>Close</button></div>
+      <div class="p-head"><div><h2 id="storeT">Eight apps, live today.</h2><p>Choose your app and platform.</p></div><button class="x" type="button" data-close>Close</button></div>
       <div class="shelf"></div>
     </div>
   </div>

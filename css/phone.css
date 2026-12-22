@@ -69,7 +69,7 @@ button.w:hover{transform:translateY(-4px);border-color:rgba(255,255,255,.22)}
 .vers i:nth-child(n+7){background:var(--wait);opacity:.55}.vers i:last-child{opacity:1}
 .minis{display:flex;gap:6px}.minis img{width:34px;height:34px;border-radius:9px}
 
-.apps{grid-column:1/-1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:22px 14px;margin-top:clamp(8px,3vh,30px)}
+.apps{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:22px 14px;margin-top:clamp(8px,3vh,30px)}
 .app{display:flex;flex-direction:column;align-items:center;gap:10px;background:none;border:0;padding:0;font-size:13px;font-weight:500;color:var(--fg)}
 .ic{width:clamp(70px,6.6vw,96px);aspect-ratio:1;border-radius:24%;overflow:hidden;display:grid;place-items:center;background:var(--t);box-shadow:0 18px 36px -18px var(--t),inset 0 1px 0 rgba(255,255,255,.18);transition:transform .35s var(--ease)}
 .ic img{width:100%;height:100%;object-fit:cover}
@@ -77,6 +77,7 @@ button.w:hover{transform:translateY(-4px);border-color:rgba(255,255,255,.22)}
 .app:hover .ic,.app:focus-visible .ic{transform:translateY(-8px) scale(1.07)}
 .fold{display:grid;grid-template-columns:repeat(3,1fr);gap:16%;width:58%}
 .fold i{aspect-ratio:1;border-radius:28%}
+@media (min-width:1200px){.apps{grid-template-columns:repeat(10,minmax(0,1fr))}}
 @media (max-width:1000px){.home{grid-template-columns:minmax(0,1fr)}.apps{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (max-width:640px){.home{padding-top:12px;gap:22px}.widgets{gap:10px}.w{border-radius:22px;padding:14px}.big b{font-size:34px}.apps{gap:18px 8px}.app{font-size:11.5px}.ic{width:min(19vw,76px)}}
 

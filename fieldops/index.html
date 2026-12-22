@@ -296,7 +296,7 @@ footer{padding:34px 0 40px;color:var(--faint);font-size:12px}
     </div>
 
     <details class="rec" open>
-      <summary class="rec-btn"><span class="idx">01</span><span class="nm">FireArrest<em>Flutter · offline-first fire-safety compliance</em></span><span class="st">v10.0.0 · in service</span><span class="tog">▾</span></summary>
+      <summary class="rec-btn"><span class="idx">01</span><span class="nm">FireArrest<em>Flutter · offline-first fire-safety compliance</em></span><span class="st">v10 · in service</span><span class="tog">▾</span></summary>
       <div class="rec-body">
         <div>
           <p>One of the team's largest mobile codebases, and the one I led. Inspectors work with no signal. They drop pins on drawings, mark up photos, fill rule-driven forms and sign on screen. I built the background sync engine that uploads all of it, and settles conflicts, when the signal returns.</p>
@@ -304,7 +304,7 @@ footer{padding:34px 0 40px;color:var(--faint);font-size:12px}
         </div>
         <dl class="kv">
           <dt>role</dt><dd>Lead developer</dd>
-          <dt>build</dt><dd>10.0.0+62</dd>
+          <dt>build</dt><dd>10.0</dd>
           <dt>target</dt><dd>iOS · Android</dd>
           <dt>store</dt><dd>Drift + sqlite3</dd>
           <dt>auth</dt><dd>Company ID + MFA</dd>
@@ -332,12 +332,12 @@ footer{padding:34px 0 40px;color:var(--faint);font-size:12px}
       <summary class="rec-btn"><span class="idx">03</span><span class="nm">ClockedIn Mobile<em>Flutter · attendance &amp; time tracking</em></span><span class="st">shipped</span><span class="tog">▾</span></summary>
       <div class="rec-body">
         <div>
-          <p>Clock-in built for sites, not desks. PIN. Geofence. Biometrics. A shift can only start where it should. Offline sync sits behind it, because warehouses eat signal.</p>
+          <p>Clock-in built for sites, not desks. Site geofence. Beacon. Biometrics. A shift can only start where it should. Offline sync sits behind it, because warehouses eat signal.</p>
           <p class="pkgs"><b>getx</b> <b>geolocator</b> <b>local_auth</b> <b>firebase</b></p>
         </div>
         <dl class="kv">
           <dt>role</dt><dd>Core dev, team of 6+</dd>
-          <dt>gates</dt><dd>PIN · geofence · biometric</dd>
+          <dt>gates</dt><dd>Geofence · beacon · biometric</dd>
           <dt>live</dt><dd>Real-time dashboard</dd>
         </dl>
       </div>
@@ -347,7 +347,7 @@ footer{padding:34px 0 40px;color:var(--faint);font-size:12px}
       <summary class="rec-btn"><span class="idx">04</span><span class="nm">Sublime HR<em>Flutter · multi-tenant HR &amp; leave</em></span><span class="st">shipped</span><span class="tog">▾</span></summary>
       <div class="rec-body">
         <div>
-          <p>Face check-in that runs entirely on the phone. MobileFaceNet matches the face and a MiniFASNet model checks it is real, so no face image leaves the device. If the framing is off, it coaches the person instead of failing them. I also built leave, clock-in and reports for the two client builds that share this codebase.</p>
+          <p>Face check-in that runs entirely on the phone. MobileFaceNet matches the face and a MiniFASNet model checks it is real, so no face image leaves the device. If the framing is off, it coaches the person instead of failing them. I also built leave, clock-in and reports for the HR product, which now ships as four branded apps.</p>
           <p class="pkgs"><b>getx</b> <b>objectbox</b> <b>oauth2</b> <b>tflite</b> <b>onnxruntime</b> <b>minio/s3</b></p>
         </div>
         <dl class="kv">
@@ -608,7 +608,7 @@ footer{padding:34px 0 40px;color:var(--faint);font-size:12px}
   var PROJECTS = {
     firearrest: {
       title: 'FireArrest — Flutter, offline-first fire-safety compliance',
-      rows: [['role','Lead developer'],['build','10.0.0+62, in service'],['store','Drift + sqlite3'],['sync','WorkManager / BackgroundFetch'],['auth','Company ID + MFA/OTP']],
+      rows: [['role','Lead developer'],['build','10.0, in service'],['store','Drift + sqlite3'],['sync','WorkManager / BackgroundFetch'],['auth','Company ID + MFA/OTP']],
       note: 'Inspectors work with no signal. Pins on drawings, photo markup, rule-driven forms, signed method statements. I built the sync engine that uploads it all, and settles conflicts, when the signal returns.'
     },
     sentinel: {
@@ -618,13 +618,13 @@ footer{padding:34px 0 40px;color:var(--faint);font-size:12px}
     },
     clockedin: {
       title: 'ClockedIn Mobile — attendance and time tracking',
-      rows: [['role','Core developer, team of 6+'],['gates','PIN, geofence, biometric'],['live','Real-time attendance dashboard'],['state','GetX']],
+      rows: [['role','Core developer, team of 6+'],['gates','Geofence, beacon, biometric'],['live','Real-time attendance dashboard'],['state','GetX']],
       note: 'Clock-in built for sites, not desks. Offline sync, because warehouses eat signal.'
     },
     hrm: {
       title: 'Sublime HR — multi-tenant HR and leave management',
-      rows: [['role','Feature developer'],['tenancy','Two clients, one codebase'],['store','ObjectBox, MinIO/S3'],['auth','OAuth2 + tenant header'],['liveness','On device, no image leaves the phone']],
-      note: 'Face check-in that runs on the phone, so no face image leaves it. Plus leave, clock-in and reports, across two client builds from one codebase.'
+      rows: [['role','Feature developer'],['tenancy','Four brands, one product'],['store','ObjectBox, MinIO/S3'],['auth','OAuth2 + tenant header'],['liveness','On device, no image leaves the phone']],
+      note: 'Face check-in that runs on the phone, so no face image leaves it. Plus leave, clock-in and reports, for a product that now ships as four branded apps.'
     },
     crm: {
       title: 'WhatsApp-Led Funnel CRM — Next.js 16, React 19, Postgres',
@@ -685,7 +685,7 @@ footer{padding:34px 0 40px;color:var(--faint);font-size:12px}
     },
     work: function(){
       print(table([
-        ['1 firearrest','Offline-first fire-safety compliance <span class="ok">v10.0.0</span>'],
+        ['1 firearrest','Offline-first fire-safety compliance <span class="ok">v10</span>'],
         ['2 sentinel','API monitoring with a Gemini assistant'],
         ['3 clockedin','Attendance with geofencing and biometrics'],
         ['4 hrm','Multi-tenant HR and leave management'],
