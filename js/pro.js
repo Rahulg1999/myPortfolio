@@ -1,9 +1,8 @@
 // Project stories and headings are readable without scripting. The same metadata
-// and artwork drive the phone, in-world cards, galleries and store listings.
+// drives the phone, in-world cards and store listings.
 (() => {
   const root = document.querySelector('.pro');
   const { apps, slugs, published } = window.RGContent;
-  const viewer = root.querySelector('.p-viewer');
   const interfaces = root.querySelector('#interfaces');
   // Keep native disclosure semantics and let repeated clicks reverse in place.
   const summary = interfaces.querySelector('summary');
@@ -42,7 +41,6 @@
       interfaces.open = true;
       interfaces.scrollIntoView({block: 'nearest'});
     }
-    if (viewer.open) viewer.close();
   }
   window.addEventListener('hashchange', showInterfaces);
   showInterfaces();
@@ -61,38 +59,6 @@
      </a>${storeLinks(name, links)}</div>`
   ).join('');
 
-  let active, index;
-  function showShot(i) {
-    const n = active.shots.length;
-    index = (i + n) % n;
-    const image = viewer.querySelector('img');
-    image.src = active.shots[index];
-    image.alt = active.captions[index];
-    viewer.querySelector('strong').textContent = active.name + ' · ' + (index + 1) + ' / ' + n;
-    viewer.querySelector('span').textContent = image.alt;
-  }
-  viewer.addEventListener('click', e => {
-    if (e.target.hasAttribute('data-step')) showShot(index + Number(e.target.dataset.step));
-    else if (e.target === viewer) viewer.close();
-  });
-  viewer.addEventListener('keydown', e => {
-    if (e.key === 'ArrowRight') showShot(index + 1);
-    if (e.key === 'ArrowLeft') showShot(index - 1);
-  });
-  const slide = viewer.querySelector('img');
-  let startX;
-  slide.addEventListener('pointerdown', event => {
-    if (event.isPrimary) {
-      slide.setPointerCapture(event.pointerId);
-      startX = event.clientX;
-    }
-  });
-  slide.addEventListener('pointerup', event => {
-    if (!event.isPrimary || !slide.hasPointerCapture(event.pointerId)) return;
-    const delta = event.clientX - startX;
-    if (Math.abs(delta) > 46) showShot(index + (delta < 0 ? 1 : -1));
-  });
-
   root.querySelectorAll('[data-project]').forEach(article => {
     const app = apps[article.dataset.project];
     const stack = `<small>${app.chips.join(' · ')}</small>`;
@@ -108,27 +74,12 @@
     const links = article.querySelector('.p-actions');
     links.insertAdjacentHTML('beforebegin', stack);
     links.insertAdjacentHTML('beforeend', storeLinks(app.name, app.links || []));
-
-    const gallery = article.querySelector('.p-gallery');
-    if (app.shots && gallery) {
-      gallery.innerHTML = `<button type="button" aria-haspopup="dialog" aria-label="View ${app.shots.length} screens from ${app.name}">
-        <img loading="lazy" width="540" height="1206" src="${app.shots[1]}" alt="${app.captions[1]}">
-        <img loading="lazy" width="540" height="1206" src="${app.shots[0]}" alt="${app.captions[0]}">
-        <span>View ${app.shots.length} ${app.rebuilt ? 'sample ' : ''}screens <i aria-hidden="true">↗</i></span>
-      </button>`;
-      gallery.querySelector('button').onclick = () => {
-        active = app;
-        showShot(0);
-        viewer.showModal();
-      };
-    }
   });
 
   // Simulation only. Never read or ask for real attendance or biometric data.
-  // Walks through the same steps as the app, on screens rebuilt with sample data.
+  // Walks through the same steps as an offline clock-in, in words.
   const demo = root.querySelector('.p-ticket');
   const step = demo.querySelector('button');
-  const screen = demo.querySelector('img');
   const status = demo.querySelector('.p-receipt');
   const steps = [
     ['Not clocked in', 'Clock in'],
@@ -137,13 +88,9 @@
     ['Saved on the phone. Synced when signal returned', 'Start again']
   ];
   let phase = 0;
-  // Fetch the other screens when the demo is first touched, so a tap never waits.
-  demo.addEventListener('pointerover', () => apps.ci.shots.forEach(src => { new Image().src = src; }), {once: true});
   step.onclick = () => {
     phase = (phase + 1) % steps.length;
     demo.classList.toggle('p-done', phase === 3);
-    screen.src = apps.ci.shots[phase];
-    screen.alt = apps.ci.captions[phase];
     [status.textContent, step.textContent] = steps[phase];
   };
 
@@ -164,7 +111,7 @@
     // Keep section and article anchors stationary while their contents move.
     root.querySelectorAll(`
       .p-bio > div > *, .p-career > div > :not(dl), .p-career dl > div,
-      .p-heading > *, .p-copy > *, .p-gallery, .p-demo,
+      .p-heading > *, .p-copy > *, .p-demo,
       .p-other > h3, .p-other article > *,
       .p-store > div > *, #contact .p-wrap > :not(footer)
     `).forEach(item => observer.observe(item));

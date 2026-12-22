@@ -44,7 +44,12 @@
 .pro .p-work { background:#ffedda; padding-block:var(--space) }
 .pro .p-heading { display:flex; align-items:center; justify-content:space-between; gap:8px 24px; flex-wrap:wrap }
 .pro .p-heading a { font-size:16px }
-.pro .p-case { display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:6%; padding-block:calc(var(--space)*.65) }
+/* Name and role on the left, what I did on the right. */
+.pro .p-case { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr); gap:32px 6%; padding-block:calc(var(--space)*.5) }
+.pro .p-copy { grid-column:1/-1; display:grid; grid-template-columns:subgrid; grid-template-rows:auto auto auto 1fr; row-gap:0 }
+.pro .p-copy > * { grid-column:1 }
+.pro .p-copy > .p-story { grid-column:2; grid-row:1/-1 }
+.pro .p-story p:first-child { margin-top:0; font-size:1.18em; line-height:1.45 }
 .pro .p-case + .p-case { border-top:var(--rule) }
 .pro .p-case h3 { display:flex; align-items:center; gap:14px; font-size:clamp(34px, 3.55vw, 54px) }
 .pro .p-case h3 img, .pro .p-case h3 svg, .pro .p-listings img { border-radius:23% }
@@ -53,35 +58,6 @@
 .pro small { font:500 13px/1.5 var(--mono); color:#5f5263; display:block; margin-top:20px }
 .pro .p-case .p-actions { margin-top:14px; font-size:15px }
 .pro .p-case .p-actions a[href="#world"] { color: var(--brick) }
-.pro .p-gallery, .pro .p-demo {
-  border-radius:24px; overflow:hidden; background-color:#ffa677;
-  grid-area:1/1; position:relative; align-self:stretch; min-height: min(39vw, 545px);
-}
-.pro .p-gallery::before, .pro .p-demo::before {
-  content:""; position:absolute; width:72%; aspect-ratio:1; top:50%; left:50%; border-radius:50%;
-  transform:translate(-50%,-50%); background:#ffda83;
-  box-shadow:0 0 0 18px #ffffff24, 0 0 0 38px #ffffff16, 0 0 0 64px #ffffff18;
-}
-.pro #sublime-hr .p-gallery { background:#77c4b1 }
-.pro #sublime-hr .p-gallery::before { background:#c1f1ca }
-.pro #poswave-people .p-gallery { background:#e98a86 }
-.pro #poswave-people .p-gallery::before { background:#ffd3c9 }
-.pro #funnel-crm .p-gallery { background:#8fbfa2 }
-.pro #funnel-crm .p-gallery::before { background:#f3e3b4 }
-.pro #weweed .p-gallery { background:#d79ab8 }
-.pro #weweed .p-gallery::before { background:#f7efd8 }
-.pro .p-gallery button { position:absolute; inset:0; background:none; color:var(--plum); outline-offset:-6px; width:100% }
-.pro .p-gallery img {
-  top:47%; left: 50%; width: min(38%, 222px); height:auto; position:absolute; border-radius: 14% / 6.4%;
-  transform:translate(-97%, -48%) rotate(-8deg); border: 5px solid #211a29; box-shadow:4px 12px 26px #3d183440;
-}
-.pro .p-gallery img+img { transform:translate(-10%, -48%) rotate(7deg) }
-.pro .p-gallery span {
-  position:absolute; bottom:5%; left:50%; transform:translateX(-50%); white-space:nowrap;
-  background:var(--paper); padding:12px 20px; border-radius:99px; font-size:15px; font-weight:700;
-  box-shadow:0 4px 12px #291e3726;
-}
-.pro .p-gallery button:hover span { background:var(--plum); color:var(--paper) }
 @media screen and (prefers-reduced-motion:no-preference) {
   /* Only move content away from the edge it left, so the transition itself
      can't retrigger the observer. Printing and script-free views stay visible. */
@@ -95,36 +71,21 @@
   .pro [data-enter="visible"] {
     transition: opacity .46s ease-out var(--delay), transform .64s var(--arrive) var(--delay);
   }
-  /* Keep the gallery frame in place while the two phones fan apart. */
-  .pro :is(.p-gallery,.p-demo)[data-enter] { transform: none }
-  .pro .p-gallery[data-enter]:not([data-enter="visible"], :focus-within) img {
-    translate: 24% var(--lift);
-    rotate: 8deg;
-  }
-  .pro .p-gallery[data-enter]:not([data-enter="visible"], :focus-within) img+img {
-    translate: -24% var(--lift);
-    rotate: -7deg;
-  }
+  .pro .p-demo[data-enter] { transform: none }
   .pro .p-demo[data-enter]:not([data-enter="visible"], :focus-within) .p-ticket {
     transform: translateY(var(--lift)) scale(.92);
   }
   .pro .p-demo[data-enter="visible"] .p-ticket { transition: transform .72s var(--arrive) .06s }
-  .pro .p-gallery img { transition: transform .45s cubic-bezier(.2,.7,.3,1) }
-  .pro .p-gallery[data-enter="visible"] img {
-    transition: transform .45s var(--arrive), translate .78s var(--arrive), rotate .78s var(--arrive);
-  }
-  .pro .p-gallery button:hover img:first-child { transform:translate(-103%, -50%) rotate(-6deg) }
-  .pro .p-gallery button:hover img+img { transform:translate(2%, -50%) rotate(5deg) }
   .pro [data-enter]:focus-within,
-  .pro :is(.p-gallery,.p-demo)[data-enter]:focus-within :is(img,.p-ticket) { transition: none }
+  .pro .p-demo[data-enter]:focus-within .p-ticket { transition: none }
 }
-.pro .p-demo { grid-area:auto; background-color:#94bde6; display:grid; place-items:center; padding:36px 16px }
-.pro .p-demo::before { background:#c8ebff }
-.pro .p-ticket { position:relative; display:grid; grid-template-columns:min(230px,46%) minmax(0,190px); align-items:center; justify-content:center; gap:clamp(16px,2vw,30px); width:100% }
-.pro .p-ticket img { width:100%; height:auto; border:5px solid #211a29; border-radius:14% / 6.4%; background:#fff; box-shadow:4px 12px 26px #3d183440 }
+.pro .p-demo { grid-column:2; margin-top:-8px }
+.pro .p-ticket { padding:22px 24px 24px; border-radius:18px; background:#c8ebff; max-width:640px }
+.pro .p-ticket > div { display:grid; grid-template-columns:minmax(0,1fr) minmax(170px,auto); gap:4px 24px; align-items:center }
+.pro .p-ticket .p-label { grid-column:1/-1 }
 .pro .p-ticket .p-label { color:#19488b; font-size:11px; margin:0 0 10px }
-.pro .p-receipt { min-height:5.2em; font:700 clamp(17px,1.4vw,20px)/1.3 var(--body, inherit); color:var(--plum) }
-.pro .p-ticket button { width:100%; min-height:48px; padding:12px 14px; margin-top:12px; border-radius:10px; background:#221e55; color:white; font-weight:700; outline-color:var(--plum) }
+.pro .p-receipt { margin:0; min-height:2.6em; align-content:center; font:700 clamp(17px,1.4vw,20px)/1.3 var(--body, inherit); color:var(--plum) }
+.pro .p-ticket button { width:100%; min-height:48px; padding:12px 14px; border-radius:10px; background:#221e55; color:white; font-weight:700; outline-color:var(--plum) }
 .pro .p-ticket button:hover { background:var(--plum) }
 .pro .p-done .p-receipt { color:#0b5b3d }
 .pro .p-viewer { background:var(--plum); color:var(--paper); width:min(480px,96vw); max-width:96vw; max-height:98dvh; margin:auto; padding:12px; border:0; border-radius:20px }
@@ -161,7 +122,6 @@
 @media(max-width:1060px) {
   .pro .p-wrap { width:90% }
   .pro .p-pair { grid-template-columns:.85fr 1fr; gap:4% }
-  .pro .p-case { gap:4% }
   .pro .p-store { grid-template-columns:.7fr 1fr }
   .pro .p-listings > div { gap:10px }
   .pro .p-other article { grid-template-columns:.92fr 2.1fr; gap:8px 4% }
@@ -170,11 +130,10 @@
 @media(max-width:800px) {
   .pro .p-wrap { width:min(89%,620px) }
   .pro .p-pair, .pro .p-case { grid-template-columns:1fr; gap:24px }
+  .pro .p-copy > .p-story, .pro .p-demo { grid-column:1; grid-row:auto }
+  .pro .p-copy { grid-template-rows:none }
+  .pro .p-ticket > div { grid-template-columns:1fr; gap:14px }
   .pro .p-career { gap:38px }
-  .pro .p-gallery { grid-area:auto; aspect-ratio:1.12; width:100%; max-height:550px }
-  .pro .p-gallery img { border-width:4px; width:36% }
-  .pro .p-demo { min-height:0 }
-  .pro .p-gallery span { bottom:4%; padding:10px 16px; font-size:14px }
   .pro .p-case h3 :is(img,svg) { width:42px; height:42px }
   .pro .p-case h3 svg { padding:9px }
   .pro .p-label { margin-bottom:16px }

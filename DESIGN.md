@@ -8,7 +8,7 @@ Bricolage Grotesque carries headings and the wordmark. DM Sans carries body text
 
 The inspector shows illustrative Flutter snippets for the wallpaper, list layout and individual rows. The website itself uses HTML, CSS and JavaScript. The social preview in [assets/rahul-flutter.jpg](assets/rahul-flutter.jpg) is a 1200 × 630 capture of the homepage with the navigation and controls omitted.
 
-Keep both primary actions visible on arrival. Visitors can scroll straight into the work. Project screenshots come from the original portfolio. Optional interfaces keep their individual visual styles.
+Keep both primary actions visible on arrival. Visitors can scroll straight into the work. Projects are described in words, with no client app screens. Optional interfaces keep their individual visual styles.
 
 ## Phone wallpaper
 

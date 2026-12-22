@@ -223,26 +223,28 @@
       <article id="firearrest" class="p-case" data-project="fa">
         <div class="p-copy">
           <h3>FireArrest</h3>
-          <p>Inspectors lose signal in plant rooms. Repeating a lost inspection means another site visit.</p>
-          <p>I built a local database that saves each form, pin and photo first. WorkManager and foreground services handle uploads in the background. The queue survives a force-quit and resolves conflicts when signal returns.</p>
-          <p>I led the Flutter app from v7, when it replaced the native build, through v10 on both stores.</p>
+          <div class="p-story">
+            <p>Inspectors lose signal in plant rooms. Repeating a lost inspection means another site visit.</p>
+            <p>I built a local database that saves each form, pin and photo first. WorkManager and foreground services handle uploads in the background. The queue survives a force-quit and resolves conflicts when signal returns.</p>
+            <p>I led the Flutter app from v7, when it replaced the native build, through v10 on both stores.</p>
+          </div>
           <div class="p-actions"><a href="#world">Drive the offline mission <span aria-hidden="true">↗</span></a></div>
         </div>
-        <div class="p-gallery" id="screens"></div>
       </article>
       <article id="clockedin" class="p-case" data-project="ci">
         <div class="p-copy">
           <h3>ClockedIn</h3>
-          <p>A warehouse shift can start before the phone gets a signal. Payroll still needs a record of who was there and when.</p>
-          <p>Each site can ask for three checks: a location match, a Bluetooth beacon in range, and the phone's own biometrics. With no signal, the clock-in waits on the phone and syncs later.</p>
-          <p>I built the beacon scanning, roll call, site and job selection, and hours review. Our team shipped it as ClockedIn Mobile, alongside MyClockedIn.</p>
+          <div class="p-story">
+            <p>A warehouse shift can start before the phone gets a signal. Payroll still needs a record of who was there and when.</p>
+            <p>Each site can ask for three checks: a location match, a Bluetooth beacon in range, and the phone's own biometrics. With no signal, the clock-in waits on the phone and syncs later.</p>
+            <p>I built the beacon scanning, roll call, site and job selection, and hours review. Our team shipped it as ClockedIn Mobile, alongside MyClockedIn.</p>
+          </div>
           <div class="p-actions"></div>
         </div>
         <div class="p-demo">
           <div class="p-ticket">
-            <img src="assets/shots/clockedin-1.jpg" alt="Home before the shift" width="540" height="1206" loading="lazy">
             <div>
-              <p class="p-label">Try it · sample data</p>
+              <p class="p-label">Try the offline clock-in · sample data</p>
               <p class="p-receipt" role="status">Not clocked in</p>
               <button type="button">Clock in</button>
             </div>
@@ -252,54 +254,46 @@
       <article id="sublime-hr" class="p-case" data-project="hr">
         <div class="p-copy">
           <h3>Sublime HR</h3>
-          <p>Staff can check in with their face while keeping the image on their phone.</p>
-          <p>MobileFaceNet matches the face and MiniFASNet checks for spoofing. When the framing is off, the app guides the person back into view.</p>
-          <p>I worked on attendance, leave and reports. The same HR product now ships as four branded apps: Sublime HR, ClockedIn One, Zaad HR and PosWave People.</p>
+          <div class="p-story">
+            <p>Staff can check in with their face while keeping the image on their phone.</p>
+            <p>MobileFaceNet matches the face and MiniFASNet checks for spoofing. When the framing is off, the app guides the person back into view.</p>
+            <p>I worked on attendance, leave and reports. The same HR product now ships as four branded apps: Sublime HR, ClockedIn One, Zaad HR and PosWave People.</p>
+          </div>
           <div class="p-actions"></div>
         </div>
-        <div class="p-gallery"></div>
       </article>
       <article id="poswave-people" class="p-case" data-project="pw">
         <div class="p-copy">
           <h3>PosWave People</h3>
-          <p>Some staff clock in at one place and work somewhere else. Their employer needs the route, but only for the shift.</p>
-          <p>I built GPS tracking that starts at clock-in and stops at clock-out. The app says so before it asks for permission. Points are stored on the phone and upload in batches, so a dead zone leaves no gap.</p>
-          <p>I also built beacon clock-in and changing or cancelling a leave request.</p>
+          <div class="p-story">
+            <p>Some staff clock in at one place and work somewhere else. Their employer needs the route, but only for the shift.</p>
+            <p>I built GPS tracking that starts at clock-in and stops at clock-out. The app says so before it asks for permission. Points are stored on the phone and upload in batches, so a dead zone leaves no gap.</p>
+            <p>I also built beacon clock-in and changing or cancelling a leave request.</p>
+          </div>
           <div class="p-actions"></div>
         </div>
-        <div class="p-gallery"></div>
       </article>
       <article id="funnel-crm" class="p-case" data-project="cr">
         <div class="p-copy">
           <h3>WhatsApp Funnel CRM</h3>
-          <p>A business was paying for ads on Meta and Google and selling on WhatsApp. Nobody could say which ad brought in a sale.</p>
-          <p>I built the CRM that joins them up. Leads arrive from Meta lead forms, Google Ads and the website. WhatsApp follow-ups go out on their own, with delivered and read status. Ad spend syncs from Meta and Google, so the team sees the cost of each lead.</p>
-          <p>Reply STOP and the messages stop. The first release is live for the client.</p>
+          <div class="p-story">
+            <p>A business was paying for ads on Meta and Google and selling on WhatsApp. Nobody could say which ad brought in a sale.</p>
+            <p>I worked on the CRM that joins them up. Leads arrive from Meta lead forms, Google Ads and the website. WhatsApp follow-ups go out on their own, with delivered and read status. Ad spend syncs from Meta and Google, so the team sees the cost of each lead.</p>
+            <p>Reply STOP and the messages stop. The first release is live for the client.</p>
+          </div>
           <div class="p-actions"></div>
         </div>
-        <div class="p-gallery"></div>
       </article>
       <article id="weweed" class="p-case" data-project="ww">
         <div class="p-copy">
           <h3>WeWeed</h3>
-          <p>WeWeed is a UK community and directory for women gardeners. It had a website and needed to be on both stores.</p>
-          <p>I built the native parts around it: in-app sign-up, push notifications with images, Apple in-app purchase for memberships, and recovery when a web page crashes.</p>
+          <div class="p-story">
+            <p>WeWeed is a UK community and directory for women gardeners. It had a website and needed to be on both stores.</p>
+            <p>I built the native parts around it: in-app sign-up, push notifications with images, Apple in-app purchase for memberships, and recovery when a web page crashes.</p>
+          </div>
           <div class="p-actions"></div>
         </div>
-        <div class="p-gallery"></div>
       </article>
-      <dialog class="p-viewer" aria-labelledby="p-viewer-title">
-        <div class="p-tools">
-          <strong id="p-viewer-title"></strong>
-          <form method="dialog"><button type="submit" aria-label="Close screenshots">×</button></form>
-        </div>
-        <img alt="">
-        <div class="p-tools">
-          <button type="button" data-step="-1" aria-label="Previous screenshot">←</button>
-          <span aria-live="polite"></span>
-          <button type="button" data-step="1" aria-label="Next screenshot">→</button>
-        </div>
-      </dialog>
       <section class="p-other" aria-labelledby="p-more">
         <h3 id="p-more">More work <span>&amp;</span> experiments.</h3>
         <article id="sentinel" data-project="se"><h4>Sentinel</h4><p>I built an internal API monitor with a Gemini assistant. It answers questions about endpoints and drafts tests and documentation.</p></article>

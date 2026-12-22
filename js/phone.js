@@ -165,13 +165,11 @@
       + '<div class="ax-scroll" id="axScroll">'
       + '<div class="ax-large" id="axTop"><span class="ax-icon">' + iconHTML + '</span><div><h2>' + a.name + '</h2><small>' + a.kick + '</small>'
       + '<div class="ax-cta">' + (store ? '<a class="ax-pill" href="' + store[1] + '" target="_blank" rel="noopener noreferrer">GET</a><em>Free on<br>' + (a.links || []).map(function(l){ return l[0]; }).join(' &amp; ') + '</em>' : a.play ? '<a class="ax-pill" href="game/">PLAY</a><em>Runs in<br>your browser</em>' : '<em>Not on a<br>public store</em>') + '</div></div></div>'
-      + (a.info ? '<div class="ax-info" role="list" tabindex="0">' + a.info.map(function(c){ return '<div class="ax-cell" role="listitem"><s>' + c[0] + '</s><b>' + c[1] + '</b><small>' + c[2] + '</small></div>'; }).join('') + '</div>' : '')
-      + '<div id="axShots"><h4 class="ax-h">' + (a.rebuilt ? 'Screens · sample data' : a.shots ? 'Screens' : 'Preview · sample data') + (a.shots ? '<span>' + a.shots.length + ' screens · swipe</span>' : '') + '</h4>';
-    if(a.shots){
-      html += '<div class="ax-shots" tabindex="0" id="axStrip">' + a.shots.map(function(src, i){ return '<img src="' + src + '" alt="' + a.captions[i] + '" width="540" height="1206" loading="' + (i < 2 ? 'eager' : 'lazy') + '">'; }).join('') + '</div>'
-        + '<div class="ax-dots" id="axDots">' + a.shots.map(function(_, i){ return '<i' + (i ? '' : ' class="on"') + '></i>'; }).join('') + '</div>';
-    } else html += mockFor(id);
-    html += '</div>'
+      + (a.info ? '<div class="ax-info" role="list" tabindex="0">' + a.info.map(function(c){ return '<div class="ax-cell" role="listitem"><s>' + c[0] + '</s><b>' + c[1] + '</b><small>' + c[2] + '</small></div>'; }).join('') + '</div>' : '');
+    /* only his own tools and games have a preview here; client apps link to their store page */
+    var preview = mockFor(id);
+    if(preview) html += '<div id="axShots"><h4 class="ax-h">Preview · sample data</h4>' + preview + '</div>';
+    html += ''
       + '<div class="ax-story"><s>The problem I solved</s><h3>' + a.title + '</h3><p>' + a.body + '</p></div>';
     if(a.demo){
       html += '<div class="ax-label">Try it</div><div class="ax-group">'
@@ -190,7 +188,7 @@
     html += '<a class="ax-row" href="#' + window.RGContent.slugs[id] + '"><span class="ax-ri" style="--c:#5A5852">' + svgIcon(ICO.read) + '</span><span>View in portfolio</span>' + CHEV + '</a>'
       + '</div><div class="ax-foot">' + a.kick + '</div></div>'
       + '<nav class="ax-tabs" aria-label="' + a.name + '"><span class="ax-ind" aria-hidden="true"></span>'
-      + [['axTop','Overview',ICO.home],['axShots',a.shots ? 'Screens' : 'Preview',ICO.shots],['axStack','Stack',ICO.stack],['axGet',a.play ? 'Play' : 'Get',a.play ? ICO.play : ICO.get]].map(function(tb, i){
+      + [['axTop','Overview',ICO.home],['axShots','Preview',ICO.shots],['axStack','Stack',ICO.stack],['axGet',a.play ? 'Play' : 'Get',a.play ? ICO.play : ICO.get]].filter(function(tb){ return tb[0] !== 'axShots' || preview; }).map(function(tb, i){
           return '<button class="ax-tab' + (i ? '' : ' on') + '" type="button" data-to="' + tb[0] + '">' + svgIcon(tb[2], 'currentColor') + tb[1] + '</button>'; }).join('')
       + '</nav><span class="ax-home" aria-hidden="true"></span>';
     win.innerHTML = html;
@@ -213,7 +211,7 @@
 
     /* behaves like an app: the title moves to the bar, the tabs follow the page, screens page */
     var sc = $('axScroll'), nav = $('axNav'), tabs = win.querySelectorAll('.ax-tab'), ind = win.querySelector('.ax-ind');
-    var marks = ['axTop','axShots','axStack','axGet'].map(function(k){ return $(k); });
+    var marks = [].map.call(tabs, function(tb){ return $(tb.dataset.to); });
     Array.prototype.forEach.call(sc.children, function(el, i){ el.style.setProperty('--i', Math.min(i, 10)); });
     var curTab = -1;
     function setTab(cur){
@@ -225,7 +223,7 @@
     sc.addEventListener('scroll', function(){
       var on = sc.scrollTop > 40; nav.classList.toggle('scrolled', on); win.classList.toggle('scrolled', on);
       var cur = 0; marks.forEach(function(m, i){ if(m && m.offsetTop - 120 <= sc.scrollTop) cur = i; });
-      if(sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 4) cur = 3;
+      if(sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 4) cur = tabs.length - 1;
       setTab(cur);
     }, {passive: true});
     /* pull down from the top to put the app away, like a sheet */
@@ -245,14 +243,6 @@
       setTimeout(function(){ win.classList.remove('spring'); }, 460);
     });
     tabs.forEach(function(tb){ tb.addEventListener('click', function(){ var m = $(tb.dataset.to); sc.scrollTop = m.id === 'axTop' ? 0 : m.offsetTop - 8; }); });
-    var strip = $('axStrip');
-    if(strip){
-      var dots = $('axDots').children;
-      strip.addEventListener('scroll', function(){
-        var w = strip.firstElementChild.getBoundingClientRect().width + 12, k = Math.round(strip.scrollLeft / w);
-        for(var i = 0; i < dots.length; i++) dots[i].classList.toggle('on', i === Math.min(k, dots.length - 1));
-      }, {passive: true});
-    }
     var sw = $('axSignal'); if(sw) sw.addEventListener('click', function(){ setSignal(!online); });
   }
   document.querySelectorAll('[data-app]').forEach(function(b){ b.addEventListener('click', function(){ visitApp(b.dataset.app); }); });

@@ -66,12 +66,8 @@ async function recruiter(browser){
   const download = p.waitForEvent('download');
   await p.click('.cv');
   assert.equal((await download).suggestedFilename(),'Rahul-Gupta-CV.pdf');
-  for(const id of ['firearrest','sublime-hr','poswave-people','funnel-crm','weweed']){
-    await p.locator('#'+id+' .p-gallery button').click();
-    await p.keyboard.press('ArrowRight');
-    assert.match(await p.locator('.p-viewer strong').textContent(), /2 \/ /);
-    await p.keyboard.press('Escape');
-  }
+  // Client app screens stay off the site.
+  assert.equal(await p.locator('.pro img[src*="assets/shots"], .p-gallery, .p-viewer').count(),0);
   for (let i = 0; i < 3; i++) await p.click('.p-ticket button');
   assert.match(await p.locator('.p-receipt').textContent(),/Synced/);
   assert.equal(await p.evaluate(()=>performance.getEntriesByType('resource').filter(r=>/world\.js|three\.js|\.glb/.test(r.name)).length),0);

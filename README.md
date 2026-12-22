@@ -31,7 +31,7 @@ The game demonstrates offline queueing, retrying after a lost acknowledgement, a
 
 ## Maintenance
 
-- Edit professional copy in `index.html`. Keep store URLs, screenshots and app details in `js/content.js`. The FireArrest launcher icon came from the original Android project.
+- Edit professional copy in `index.html`. Keep store URLs and app details in `js/content.js`. Client app screenshots are left out on purpose. The FireArrest launcher icon came from the original Android project.
 - `js/site.js` manages navigation, activation and fallback. `js/drive.js`, `js/city.js`, `js/world.js` and `js/missions.js` handle vehicle physics, city rendering, world interactions and progression.
 - `js/atlas.js` draws from the road centre lines and defines the scenic viewpoints. The four original models in `js/hawa.js`, `js/jantar.js`, `js/amer.js` and `js/jal.js` share the city's instanced geometry. The attraction descriptions use [Rajasthan Tourism's guide to Jaipur](https://www.tourism.rajasthan.gov.in/jaipur.html) as a reference.
 - `js/surface.js` adds the shader detail: slab and sandstone tones, blown sand, rooms behind windows, haze, the lake reflection, and the whole day to night change. Materials opt in with `userData.surface`. Phones compile a lighter version, and the reflection only runs while the full-screen effects do.

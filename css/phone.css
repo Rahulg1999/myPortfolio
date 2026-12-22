@@ -192,12 +192,6 @@ button.w:hover{transform:translateY(-4px);border-color:rgba(255,255,255,.22)}
 .ax-large h2{margin:0;font-family:var(--body);font-weight:700;font-size:28px;line-height:1.05;letter-spacing:-.02em}
 .ax-large small{display:block;margin-top:4px;font-size:13px;color:var(--asoft)}
 .ax-pill{margin-left:auto;flex:none;min-height:32px;padding:0 18px;border-radius:16px;display:inline-flex;align-items:center;background:var(--tint);color:#0A0B0E;font-weight:700;font-size:14px;text-decoration:none;border:0}
-.ax-shots{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 20px 4px;scroll-padding:0 20px;scrollbar-width:none}
-.ax-shots::-webkit-scrollbar{display:none}
-.ax-shots img{flex:none;width:58%;height:auto;aspect-ratio:9/19.3;object-fit:cover;border-radius:22px;scroll-snap-align:start;background:#000;border:1px solid rgba(255,255,255,.08)}
-.ax-dots{display:flex;justify-content:center;gap:6px;padding:12px 0 0}
-.ax-dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.25);transition:background .2s,width .2s}
-.ax-dots i.on{width:18px;border-radius:4px;background:var(--tint)}
 .ax-sec{padding:26px 20px 0}
 .ax-sec h3{margin:0 0 8px;font-family:var(--display);font-weight:600;font-size:27px;line-height:1.04;letter-spacing:-.02em}
 .ax-sec p{margin:0;font-size:15px;line-height:1.5;color:var(--asoft)}

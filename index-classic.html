@@ -170,9 +170,17 @@ h1,h2,h3,h4{margin:0;font-family:var(--display);font-weight:600;letter-spacing:-
   box-shadow:0 0 0 1px rgba(255,255,255,.1),inset 0 0 0 2px #1d1e22,0 70px 120px -60px rgba(0,0,0,.95);
   transform:rotate(calc(-5deg + var(--p,0) * 9deg)) translateY(calc(var(--p,0) * -24px));will-change:transform}
 .dev-screen{position:absolute;inset:9px;border-radius:38px;overflow:hidden;background:#000}
-.dev-screen img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.05);
+.dev-screen .q{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.05);
   transition:opacity .8s ease,transform 1.4s var(--ease)}
-.dev-screen img.on{opacity:1;transform:none}
+.dev-screen .q.on{opacity:1;transform:none}
+
+/* a drawing of the idea, not a screen from anyone's app */
+.q{display:flex;flex-direction:column;gap:9px;padding:42px 20px 20px;background:#101218;color:var(--ink-faint);font-family:var(--mono);font-size:10.5px;text-align:left}
+.q .t{font-family:var(--display);font-weight:600;font-size:15px;color:var(--ink-fg)}
+.q .clock{font-family:var(--display);font-weight:600;font-size:92px;line-height:.9;letter-spacing:-.05em;color:var(--ink-fg);margin-top:14px}
+.q .u{margin-bottom:18px}
+.q .r{display:flex;justify-content:space-between;align-items:center;background:#1b1e27;border-radius:8px;padding:12px 11px;color:var(--ink-fg)}
+.q .d{width:8px;height:8px;border-radius:50%;background:var(--wait)}.q .ok{background:var(--ok)}.q .go{background:#7A96DC}
 
 /* the status pill: the whole thesis in three states */
 .sig{display:inline-flex;align-items:center;gap:11px;padding:9px 15px 9px 13px;border-radius:999px;
@@ -202,7 +210,7 @@ h1,h2,h3,h4{margin:0;font-family:var(--display);font-weight:600;letter-spacing:-
   .step{min-height:0;opacity:1;padding:72px 0;border-top:1px solid var(--line)}
   .step:first-child{border-top:0}
   .step .step-state{display:inline-flex;align-self:flex-start;margin-top:30px}
-  .step .step-shot{display:block;width:min(62vw,250px);height:auto;aspect-ratio:9/19.3;object-fit:cover;margin-top:22px;border-radius:26px;
+  .step .step-shot{display:flex;width:min(62vw,250px);height:auto;aspect-ratio:9/19.3;object-fit:cover;margin-top:22px;border-radius:26px;
     background:#000;box-shadow:0 0 0 6px #050506,0 0 0 7px rgba(255,255,255,.1),0 50px 80px -50px #000}
 }
 @media (prefers-reduced-motion:reduce){.dev{transform:none}.step{opacity:1}}
@@ -217,42 +225,14 @@ h1,h2,h3,h4{margin:0;font-family:var(--display);font-weight:600;letter-spacing:-
 
 /* ============ case screens ============ */
 .case{border-top:1px solid var(--line)}
-.case-in{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:clamp(36px,6vw,100px);align-items:center}
-@media (max-width:900px){.case-in{grid-template-columns:minmax(0,1fr)}}
+@media (min-width:901px){.case-in>div{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);column-gap:clamp(36px,6vw,100px);grid-template-rows:auto auto auto 1fr}
+  .case-in>div>*{grid-column:2}.case-in>div>.eb,.case-in>div>.h{grid-column:1}.case-in>div>.eb{grid-row:1}.case-in>div>.h{grid-row:2/-1}.case-in>div>.lead{grid-row:2;margin-top:0}.case-in>div>.spec{grid-row:3}.case-in>div>.read{grid-row:4;justify-self:start;align-self:start}}
 .spec{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:40px 0 0;border-top:1px solid var(--line)}
 .spec div{padding:14px 16px 0 0}
 .spec div+div{padding-left:16px;border-left:1px solid var(--line)}
 .spec dt{font-family:var(--mono);font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--fg-faint);margin-bottom:6px}
 .spec dd{margin:0;font-size:15px;line-height:1.4}
 @media (max-width:560px){.spec{grid-template-columns:1fr}.spec div+div{padding-left:0;border-left:0;border-top:1px solid var(--line)}.spec div{padding-bottom:12px}}
-
-/* the real shipped screens: stacked when they arrive, fanned once they are in view */
-.fan{position:relative;height:clamp(380px,46vw,580px)}
-.fan img{position:absolute;left:50%;top:50%;width:min(42%,236px);height:auto;aspect-ratio:9/19.3;object-fit:cover;border-radius:clamp(16px,2vw,26px);
-  background:#000;display:block;box-shadow:0 40px 60px -36px rgba(0,0,0,.7),0 0 0 1px var(--line);
-  transform:translate(-50%,-44%) scale(.92);opacity:0;transition:transform 1.3s var(--ease),opacity .8s ease}
-.fan img:nth-child(1){z-index:1}.fan img:nth-child(2){z-index:3}.fan img:nth-child(3){z-index:2}
-.fan.in img{opacity:1}
-.fan.in img:nth-child(1){transform:translate(-112%,-47%) rotate(-7deg) scale(.9);transition-delay:.12s}
-.fan.in img:nth-child(2){transform:translate(-50%,-52%)}
-.fan.in img:nth-child(3){transform:translate(12%,-47%) rotate(7deg) scale(.9);transition-delay:.2s}
-.fan:hover img:nth-child(1){transform:translate(-120%,-47%) rotate(-10deg) scale(.92)}
-.fan:hover img:nth-child(3){transform:translate(20%,-47%) rotate(10deg) scale(.92)}
-.fan-cap{position:absolute;left:0;right:0;bottom:0;text-align:center}
-@media (prefers-reduced-motion:reduce){.fan img{transition:none}}
-
-/* ClockedIn has no screenshots yet, so it gets an honest schematic */
-.schem{position:absolute;left:50%;top:50%;transform:translate(-50%,-52%);width:min(46%,230px);aspect-ratio:9/19.3;
-  border:7px solid var(--fg);border-radius:34px;background:var(--sunk);padding:22px 14px;display:flex;flex-direction:column;gap:9px;
-  font-family:var(--mono);font-size:10px;line-height:1.5;color:var(--fg-soft)}
-.schem .t{font-family:var(--display);font-weight:600;font-size:15px;color:var(--fg);letter-spacing:-.01em}
-.schem .clock{font-family:var(--display);font-weight:600;font-size:44px;line-height:1;color:var(--fg);letter-spacing:-.04em;margin:4px 0 6px}
-.schem .r{display:flex;justify-content:space-between;align-items:center;gap:6px;background:var(--card);border-radius:7px;padding:8px 9px;
-  opacity:0;transform:translateY(8px);transition:opacity .6s ease,transform .8s var(--ease)}
-.fan.in .schem .r{opacity:1;transform:none}
-.fan.in .schem .r:nth-of-type(2){transition-delay:.25s}.fan.in .schem .r:nth-of-type(3){transition-delay:.5s}.fan.in .schem .r:nth-of-type(4){transition-delay:.75s}
-.schem .d{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:0 0 auto}
-.schem .go{margin-top:auto;background:var(--fg);color:var(--bg);border-radius:9px;text-align:center;padding:10px 0;letter-spacing:.12em;text-transform:uppercase}
 
 /* ============ the stack, running past ============ */
 .marq{overflow:hidden;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:22px 0;
@@ -430,45 +410,7 @@ html.egg-open #cur,html.egg-open #ring,html.egg-open .ghost{display:none!importa
   html.cur-on,html.cur-on *{cursor:auto!important}
 }
 
-/* ---------- real screens, on the real hardware ---------- */
-.rig{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:36px;align-items:center;margin-top:26px}
-@media (max-width:860px){.rig{grid-template-columns:minmax(0,1fr);gap:26px}}
-.rig-stage{position:relative;min-height:452px;display:grid;place-items:center;border:1px solid var(--line);
-  border-radius:16px;background:radial-gradient(120% 95% at 50% -10%,var(--card),var(--sunk));overflow:hidden}
-.rig-flat{width:198px;aspect-ratio:9/19.3;border-radius:27px;background:#08080A;padding:6px;
-  box-shadow:0 44px 76px -48px rgba(0,0,0,.9),0 0 0 1px var(--line);transition:opacity .5s ease}
-.rig-flat img{width:100%;height:100%;object-fit:cover;border-radius:22px;display:block;background:#000}
-.rig canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .7s ease;
-  touch-action:pan-y;cursor:grab}
-.rig canvas:active{cursor:grabbing}
-.rig.on canvas{opacity:1}
-.rig.on .rig-flat{opacity:0;pointer-events:none}
-.rig-badge{position:absolute;left:15px;top:13px;z-index:2;font-family:var(--mono);font-size:9.5px;
-  letter-spacing:.15em;text-transform:uppercase;color:var(--fg-faint)}
-.rig-hint{position:absolute;right:15px;bottom:13px;z-index:2;font-family:var(--mono);font-size:9.5px;
-  letter-spacing:.1em;text-transform:uppercase;color:var(--fg-faint)}
-.rig-tabs{display:flex;gap:9px;flex-wrap:wrap}
-.rig-tabs button{padding:9px 15px;border:1px solid var(--line);border-radius:100px;background:var(--card);
-  color:var(--fg-soft);font-family:var(--display);font-weight:600;font-size:13.5px;cursor:pointer;
-  transition:border-color .25s ease,color .25s ease}
-.rig-tabs button[aria-pressed="true"]{border-color:var(--studio);color:var(--fg);
-  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--studio) 40%,transparent)}
-.rig-side h3{font-family:var(--display);font-weight:700;font-size:clamp(20px,2.2vw,27px);letter-spacing:-.02em;margin:18px 0 0}
-.rig-side .mono{display:block;margin-top:7px}
-.rig-cap{margin:12px 0 0;font-size:15.5px;font-weight:300;color:var(--fg-soft);min-height:3.2em}
-.rig-cap b{color:var(--fg);font-weight:500}
-.rig-thumbs{display:flex;gap:9px;margin-top:16px;overflow-x:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch}
-.rig-thumbs button{flex:0 0 auto;width:52px;padding:0;border:1px solid var(--line);border-radius:9px;
-  overflow:hidden;background:none;cursor:pointer;transition:border-color .25s ease,transform .25s ease}
-.rig-thumbs button:hover{transform:translateY(-2px)}
-.rig-thumbs button[aria-current="true"]{border-color:var(--studio);
-  box-shadow:0 0 0 2px color-mix(in srgb,var(--studio) 32%,transparent)}
-.rig-thumbs img{display:block;width:100%;aspect-ratio:9/19.3;object-fit:cover;background:#000}
-.rig-foot{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:16px}
-.rig-foot .go{padding:9px 15px;border:1px solid var(--line);border-radius:100px;background:none;color:var(--fg-soft);
-  font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
-.rig-foot .go:hover{border-color:var(--studio);color:var(--fg)}
-.rig-foot .go[hidden]{display:none!important}
+
 
 /* ==================== THE FIVE — the chooser ==================== */
 .five{margin:22px 0 6px;padding-top:24px;border-top:1px solid var(--line);position:relative}
@@ -653,15 +595,11 @@ html:not(.js) .five-keys{display:none}
 /* the device art — canvas and its flat stand-in share this box */
 .stage-art{position:absolute;inset:0;z-index:1;pointer-events:none;
   transform:translate3d(0,calc(var(--sp) * -70px),0);will-change:transform}
-.stage-art canvas{position:absolute;inset:0;width:100%;height:100%;
-  opacity:0;transition:opacity 1.1s ease}
-.stage.lit .stage-art canvas{opacity:1}
 /* flat poster: carries the hero until the model is up, and stays on small screens */
-.stage-poster{position:absolute;top:50%;left:72%;transform:translate(-50%,-50%) rotate(-6deg);
+.stage-poster{position:absolute;top:50%;left:81%;transform:translate(-50%,-50%) rotate(-6deg);
   width:min(24vw,232px);height:auto;aspect-ratio:9/19.3;object-fit:cover;border-radius:22px;
   background:#000;box-shadow:0 60px 90px -50px rgba(0,0,0,.95),0 0 0 1px rgba(255,255,255,.08);
   transition:opacity .8s ease}
-.stage.lit .stage-poster{opacity:0}
 @media (max-width:900px){
   .stage-poster{left:auto;right:-24%;top:auto;bottom:-12%;width:min(56vw,238px);
     transform:rotate(-9deg);opacity:.34}
@@ -760,11 +698,6 @@ html:not(.js) .five-keys{display:none}
 .fc .desc{font-size:15px}
 .fc:nth-child(n+3) .desc{font-size:14.5px}
 
-.rig{margin-top:56px}
-.rig-stage{border-radius:6px;min-height:520px}
-.rig-side h3{font-weight:600;font-size:clamp(28px,3vw,40px);letter-spacing:-.03em}
-.rig-tabs button{font-family:var(--body);font-weight:500}
-.rig-cap{font-size:17px}
 </style>
 
 <div id="ring" aria-hidden="true"><span class="cross"></span><span class="tile"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="lb"></span></div>
@@ -801,8 +734,7 @@ html:not(.js) .five-keys{display:none}
     <div class="stage-bg" aria-hidden="true"></div>
 
     <div class="stage-art" id="stageArt" aria-hidden="true">
-      <img class="stage-poster" id="stagePoster" src="assets/shots/firearrest-2.jpg"
-           alt="" width="540" height="1206" fetchpriority="high" decoding="async">
+      <div class="stage-poster q"><span class="t">Offline queue</span><span class="clock">3</span><span class="u">waiting on the phone</span><span class="r">Form <i class="d w"></i></span><span class="r">Photo <i class="d w"></i></span><span class="r">Photo <i class="d w"></i></span></div>
     </div>
 
     <div class="stage-dither" aria-hidden="true"></div>
@@ -827,7 +759,7 @@ html:not(.js) .five-keys{display:none}
     </div>
 
     <div class="stage-foot">
-      <span>On screen · <b>a shipped build</b>, queued offline</span>
+      <span>On screen · <b>an offline queue</b>, drawn as a diagram</span>
       <span class="stage-cue"><i></i>Scroll</span>
     </div>
   </section>
@@ -836,26 +768,26 @@ html:not(.js) .five-keys{display:none}
   <section class="story band" id="story" data-tone="dark" data-state="off">
     <div class="hold story-in">
       <div class="story-steps">
-        <article class="step" data-state="off" data-shot="assets/shots/firearrest-4.jpg">
+        <article class="step" data-state="off">
           <p class="eb">{ No signal }</p>
           <h2 class="h" data-split>Still saving.</h2>
           <p class="lead">Every inspection is written to the phone first. The network can wait.</p>
           <span class="sig step-state"><span class="dot"></span>No signal <em>saved on device</em></span>
-          <img class="step-shot" src="assets/shots/firearrest-4.jpg" alt="FireArrest: inspection pins dropped on the as-built drawing" width="540" height="1206" loading="lazy" decoding="async">
+          <div class="step-shot q" aria-hidden="true"><span class="t">Offline queue</span><span class="clock">3</span><span class="u">waiting on the phone</span><span class="r">Form <i class="d w"></i></span><span class="r">Photo <i class="d w"></i></span><span class="r">Photo <i class="d w"></i></span></div>
         </article>
-        <article class="step" data-state="sync" data-shot="assets/shots/firearrest-2.jpg">
+        <article class="step" data-state="sync">
           <p class="eb">{ Signal back }</p>
           <h2 class="h" data-split>The queue sends itself.</h2>
           <p class="lead">When the signal returns, a background job sends what was waiting and settles any conflicts.</p>
           <span class="sig step-state" data-state="sync"><span class="bars"><i></i><i></i><i></i><i></i></span>Signal back <em>sending</em></span>
-          <img class="step-shot" src="assets/shots/firearrest-2.jpg" alt="FireArrest: the dashboard leading with unsynced work" width="540" height="1206" loading="lazy" decoding="async">
+          <div class="step-shot q" aria-hidden="true"><span class="t">Offline queue</span><span class="clock">1</span><span class="u">left to send</span><span class="r">Form <i class="d ok"></i></span><span class="r">Photo <i class="d ok"></i></span><span class="r">Photo <i class="d go"></i></span></div>
         </article>
-        <article class="step" data-state="ok" data-shot="assets/shots/firearrest-5.jpg">
+        <article class="step" data-state="ok">
           <p class="eb">{ Force-quit }</p>
           <h2 class="h" data-split>Nothing is lost.</h2>
           <p class="lead">Kill the app. Restart the phone. The queue is still there.</p>
           <span class="sig step-state" data-state="ok"><span class="dot"></span>Synced <em>nothing lost</em></span>
-          <img class="step-shot" src="assets/shots/firearrest-5.jpg" alt="FireArrest: every pin with its status, held on the device" width="540" height="1206" loading="lazy" decoding="async">
+          <div class="step-shot q" aria-hidden="true"><span class="t">Offline queue</span><span class="clock">0</span><span class="u">nothing lost</span><span class="r">Form <i class="d ok"></i></span><span class="r">Photo <i class="d ok"></i></span><span class="r">Photo <i class="d ok"></i></span></div>
         </article>
       </div>
 
@@ -863,11 +795,11 @@ html:not(.js) .five-keys{display:none}
         <span class="glow"></span>
         <span class="sig"><span class="bars"><i></i><i></i><i></i><i></i></span><span class="dot"></span><span id="sigTxt">No signal</span> <em id="sigSub">saved on device</em></span>
         <div class="dev"><div class="dev-screen" id="devScreen">
-          <img class="on" src="assets/shots/firearrest-4.jpg" alt="" width="540" height="1206" decoding="async">
-          <img src="assets/shots/firearrest-2.jpg" alt="" width="540" height="1206" loading="lazy" decoding="async">
-          <img src="assets/shots/firearrest-5.jpg" alt="" width="540" height="1206" loading="lazy" decoding="async">
+          <div class="q on"><span class="t">Offline queue</span><span class="clock">3</span><span class="u">waiting on the phone</span><span class="r">Form <i class="d w"></i></span><span class="r">Photo <i class="d w"></i></span><span class="r">Photo <i class="d w"></i></span></div>
+          <div class="q"><span class="t">Offline queue</span><span class="clock">1</span><span class="u">left to send</span><span class="r">Form <i class="d ok"></i></span><span class="r">Photo <i class="d ok"></i></span><span class="r">Photo <i class="d go"></i></span></div>
+          <div class="q"><span class="t">Offline queue</span><span class="clock">0</span><span class="u">nothing lost</span><span class="r">Form <i class="d ok"></i></span><span class="r">Photo <i class="d ok"></i></span><span class="r">Photo <i class="d ok"></i></span></div>
         </div></div>
-        <span class="mono dev-cap">FireArrest · shipped build</span>
+        <span class="mono dev-cap">How the queue works · diagram</span>
       </div>
     </div>
   </section>
@@ -909,7 +841,7 @@ html:not(.js) .five-keys{display:none}
             <span class="fc-top"><i></i>02 · Studio<span class="rec">Start here</span></span>
             <h3>The quickest read</h3>
             <p class="kick">Big type · draggable gallery</p>
-            <p class="desc">Every project, with real screens from the shipped app in a gallery you drag.</p>
+            <p class="desc">Every project, in a gallery you drag.</p>
             <span class="fc-go"><span>Open Studio</span><em>↗</em></span>
           </span>
           <span class="fc-stage"><span class="shot fv-studio">
@@ -1001,12 +933,6 @@ html:not(.js) .five-keys{display:none}
           </dl>
           <a class="read" href="studio/">Read the full case in Studio →</a>
         </div>
-        <div class="fan">
-          <img src="assets/shots/firearrest-4.jpg" alt="FireArrest: inspection pins dropped on the as-built drawing" width="540" height="1206" loading="lazy" decoding="async">
-          <img src="assets/shots/firearrest-2.jpg" alt="FireArrest: the dashboard leading with unsynced work" width="540" height="1206" loading="lazy" decoding="async">
-          <img src="assets/shots/firearrest-6.jpg" alt="FireArrest: the task scheduler filtered by project" width="540" height="1206" loading="lazy" decoding="async">
-          <span class="mono fan-cap">Shipped build · real screens</span>
-        </div>
       </div>
     </article>
 
@@ -1023,17 +949,6 @@ html:not(.js) .five-keys{display:none}
           </dl>
           <a class="read" href="studio/">Read the full case in Studio →</a>
         </div>
-        <div class="fan">
-          <div class="schem" aria-hidden="true">
-            <span class="t">Morning shift</span>
-            <span class="clock">08:59</span>
-            <span class="r">Beacon in range <i class="d"></i></span>
-            <span class="r">Site A · inside fence <i class="d"></i></span>
-            <span class="r">Face ID verified <i class="d"></i></span>
-            <span class="go">Clock in</span>
-          </div>
-          <span class="mono fan-cap">Schematic · not a screenshot</span>
-        </div>
       </div>
     </article>
 
@@ -1049,12 +964,6 @@ html:not(.js) .five-keys{display:none}
             <div><dt>Stack</dt><dd>Flutter · ObjectBox · TFLite · ONNX</dd></div>
           </dl>
           <a class="read" href="studio/">Read the full case in Studio →</a>
-        </div>
-        <div class="fan">
-          <img src="assets/shots/hrm-4.jpg" alt="Sublime HR: a leave request showing the balance it spends" width="540" height="1206" loading="lazy" decoding="async">
-          <img src="assets/shots/hrm-2.jpg" alt="Sublime HR: clock in and out against a branch and job" width="540" height="1206" loading="lazy" decoding="async">
-          <img src="assets/shots/hrm-5.jpg" alt="Sublime HR: the employee record read from local storage" width="540" height="1206" loading="lazy" decoding="async">
-          <span class="mono fan-cap">Shipped build · real screens</span>
         </div>
       </div>
     </article>
@@ -1123,35 +1032,7 @@ html:not(.js) .five-keys{display:none}
     </div>
   </section>
 
-  <!-- 8 · real screens -->
-  <section class="scr band list" id="screens" data-tone="dark">
-    <div class="hold">
-      <p class="eb rv">{ On device }</p>
-      <h2 class="h" data-split>Real screens. Not mockups.</h2>
-      <div class="rig rv" id="rig">
-        <div class="rig-stage">
-          <span class="rig-badge" id="rigDev">Galaxy S21 Ultra · Android</span>
-          <div class="rig-flat"><img id="rigShot" src="assets/shots/firearrest-2.jpg" alt="FireArrest dashboard" width="540" height="1206" loading="lazy" decoding="async"></div>
-          <span class="rig-hint" id="rigHint">Screenshot · shipped build</span>
-        </div>
-        <div class="rig-side">
-          <div class="rig-tabs">
-            <button type="button" data-dev="android" aria-pressed="true">FireArrest · Android</button>
-            <button type="button" data-dev="ios" aria-pressed="false">Sublime HR · iOS</button>
-          </div>
-          <h3 id="rigApp">FireArrest</h3>
-          <span class="mono" id="rigMeta">v10 · shipped · Flutter</span>
-          <p class="rig-cap" id="rigCap"></p>
-          <div class="rig-thumbs" id="rigThumbs"></div>
-          <div class="rig-foot">
-            <button type="button" class="go" id="rig3d">View in 3D</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 9 · the rest, with honest status -->
+  <!-- 8 · the rest, with honest status -->
   <section class="scr" id="also">
     <div class="hold">
       <p class="eb rv">{ Also built }</p>
@@ -1489,7 +1370,6 @@ html:not(.js) .five-keys{display:none}
     els.forEach(function(el){ io.observe(el); });
   }
   onView('[data-split]', function(el){ el.classList.add('on'); });
-  onView('.fan', function(el){ el.classList.add('in'); }, {threshold:0.3});
 
   /* numbers count up once, with a long settle */
   onView('[data-count]', function(el){
@@ -1508,7 +1388,7 @@ html:not(.js) .five-keys{display:none}
   var story = document.getElementById('story');
   if(story){
     var steps = [].slice.call(story.querySelectorAll('.step')),
-        shots = [].slice.call(document.querySelectorAll('#devScreen img')),
+        shots = [].slice.call(document.querySelectorAll('#devScreen .q')),
         txt = document.getElementById('sigTxt'), sub = document.getElementById('sigSub');
     var LABEL = {off:['No signal','saved on device'], sync:['Signal back','sending'], ok:['Synced','nothing lost']};
     function activate(i){
@@ -1571,312 +1451,11 @@ html:not(.js) .five-keys{display:none}
 })();
 </script>
 
-<script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
-</script>
 <script type="module">
-/* ---------- the shipped apps, on the real handsets ----------
-   Flat screenshots render immediately. The 3D device is an enhancement:
-   three.js and the model are only fetched when someone asks for them
-   (or, on a desktop with a real pointer, when the section scrolls into view). */
-(function(){
-  var rig = document.getElementById('rig');
-  if(!rig) return;
-
-  var DEV = {
-    android: {
-      label:'Galaxy S21 Ultra · Android', app:'FireArrest',
-      meta:'v10 · live on both stores · Flutter',
-      model:'assets/models/galaxy-s21-ultra.glb', screen:'Screen',
-      spin:[0, Math.PI, 0], inset:[0.045, 0.012], glow:0.55,
-      shots:[
-        ['assets/shots/firearrest-1.jpg','The build number sits on the login screen. Support knows which version is in the field.'],
-        ['assets/shots/firearrest-2.jpg','<b>Unsynced work is the first thing you see.</b> Pins, photos, forms and tasks each show what is still queued.'],
-        ['assets/shots/firearrest-3.jpg','Clients, sites and projects are searched on the phone. No server needed.'],
-        ['assets/shots/firearrest-4.jpg','<b>Pins go straight onto the as-built drawing.</b> This is the part that has to work in a basement.'],
-        ['assets/shots/firearrest-5.jpg','Every pin keeps its status and the time it was worked, on the phone, until it syncs.'],
-        ['assets/shots/firearrest-6.jpg','The task scheduler. Filter by client, project or drawing.']
-      ]
-    },
-    ios: {
-      label:'iPhone 17 Pro · iOS', app:'Sublime HR',
-      meta:'2 live listings · multi-tenant · Flutter',
-      model:'assets/models/iphone-17-pro.glb', screen:'OLED',
-      spin:[0, Math.PI, 0], inset:[0.02, 0.01], glow:1.35,
-      shots:[
-        ['assets/shots/hrm-1.jpg','One codebase ships as two client apps. The build decides the logo.'],
-        ['assets/shots/hrm-2.jpg','<b>Clock in and out against a branch and a job.</b> Leave and balances are one tap away.'],
-        ['assets/shots/hrm-4.jpg','A leave request shows the balance it will use, and who approves it.'],
-        ['assets/shots/hrm-5.jpg','The employee record loads from the phone, so it opens with no connection.']
-      ]
-    }
-  };
-
-  var flat   = document.getElementById('rigShot'),
-      devLbl = document.getElementById('rigDev'),
-      appLbl = document.getElementById('rigApp'),
-      metaEl = document.getElementById('rigMeta'),
-      capEl  = document.getElementById('rigCap'),
-      thumbs = document.getElementById('rigThumbs'),
-      hint   = document.getElementById('rigHint'),
-      go     = document.getElementById('rig3d'),
-      tabs   = rig.querySelectorAll('.rig-tabs button');
-
-  var key = 'android', at = 0, three = null, want3d = false;
-
-  function paint(){
-    var d = DEV[key], s = d.shots[at];
-    flat.src = s[0]; flat.alt = d.app + ' — screen ' + (at + 1);
-    capEl.innerHTML = s[1];
-    devLbl.textContent = d.label; appLbl.textContent = d.app; metaEl.textContent = d.meta;
-    thumbs.querySelectorAll('button').forEach(function(b, i){ b.setAttribute('aria-current', String(i === at)); });
-    if(three) three.setShot(s[0]);
-  }
-  function buildThumbs(){
-    thumbs.innerHTML = '';
-    DEV[key].shots.forEach(function(s, i){
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.setAttribute('aria-label', 'Screen ' + (i + 1));
-      b.innerHTML = '<img src="' + s[0] + '" alt="" loading="lazy" decoding="async">';
-      b.addEventListener('click', function(){ at = i; paint(); });
-      thumbs.appendChild(b);
-    });
-  }
-  tabs.forEach(function(b){
-    b.addEventListener('click', function(){
-      if(key === b.dataset.dev) return;
-      key = b.dataset.dev; at = 0;
-      tabs.forEach(function(o){ o.setAttribute('aria-pressed', String(o === b)); });
-      buildThumbs(); paint();
-      if(three) three.load(DEV[key]);
-    });
-  });
-  buildThumbs(); paint();
-
-  /* ---------- 3D ---------- */
-  var booting = false;
-  function boot(){
-    if(booting || three) return; booting = true;
-    go.textContent = 'Loading device…';
-    Promise.all([
-      import('three'),
-      import('three/addons/loaders/GLTFLoader.js'),
-      import('three/addons/environments/RoomEnvironment.js')
-    ]).then(function(m){
-      three = make(m[0], m[1].GLTFLoader, m[2].RoomEnvironment);
-      three.load(DEV[key]);
-    }).catch(function(){
-      booting = false;
-      go.textContent = '3D unavailable';
-      go.disabled = true;
-    });
-  }
-  go.addEventListener('click', function(){ want3d = true; boot(); });
-
-  function make(THREE, GLTFLoader, RoomEnvironment){
-    var stage = rig.querySelector('.rig-stage');
-    var cv = document.createElement('canvas');
-    stage.appendChild(cv);
-
-    var renderer = new THREE.WebGLRenderer({canvas:cv, antialias:true, alpha:true});
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.32;
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-
-    var scene = new THREE.Scene();
-    var pmrem = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-
-    var camera = new THREE.PerspectiveCamera(26, 1, 0.01, 100);
-    var key1 = new THREE.DirectionalLight(0xffffff, 2.2); key1.position.set(2, 3, 4); scene.add(key1);
-    var key2 = new THREE.DirectionalLight(0xffffff, 0.9); key2.position.set(-3, 1, -2); scene.add(key2);
-
-    var pivot = new THREE.Group(); scene.add(pivot);
-    var loader = new GLTFLoader(), texloader = new THREE.TextureLoader();
-    var current = null, mat = null, yaw = 0, pitch = 0, drift = 0, dragging = false, px = 0, py = 0, raf = 0;
-
-    function size(){
-      var w = stage.clientWidth, h = stage.clientHeight;
-      renderer.setSize(w, h, false);
-      camera.aspect = w / h; camera.updateProjectionMatrix();
-    }
-    addEventListener('resize', size);
-
-    /* the screen mesh runs under the bezel (and around the curved edge on the
-       Galaxy), so the shot is inset on a black plate rather than mapped edge to edge */
-    function plate(img, d){
-      var c = document.createElement('canvas');
-      c.width = 1024; c.height = 2048;
-      var x = c.getContext('2d');
-      x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height);
-      var mx = c.width * d.inset[0], my = c.height * d.inset[1];
-      x.drawImage(img, mx, my, c.width - mx * 2, c.height - my * 2);
-      return c;
-    }
-    /* The screen mesh is a curved, unevenly-mapped panel: its own UVs bend the
-       hairline rules in a screenshot into waves. Re-project the shot flat onto
-       the screen's front face instead, in the model's own upright orientation,
-       so straight lines stay straight and every device reads the same way up. */
-    function planarUV(mesh){
-      var pos = mesh.geometry.attributes.position, uv = mesh.geometry.attributes.uv;
-      if(!pos || !uv) return;
-      mesh.updateWorldMatrix(true, false);
-      var v = new THREE.Vector3(), xs = new Float32Array(pos.count), ys = new Float32Array(pos.count);
-      var x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, i;
-      for(i = 0; i < pos.count; i++){
-        v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
-        xs[i] = v.x; ys[i] = v.y;
-        if(v.x < x0) x0 = v.x; if(v.x > x1) x1 = v.x;
-        if(v.y < y0) y0 = v.y; if(v.y > y1) y1 = v.y;
-      }
-      var w = Math.max(x1 - x0, 1e-6), h = Math.max(y1 - y0, 1e-6);
-      for(i = 0; i < pos.count; i++) uv.setXY(i, (xs[i] - x0) / w, (ys[i] - y0) / h);
-      uv.needsUpdate = true;
-    }
-
-    function setShot(url){
-      if(!mat) return;
-      var d = DEV[key];
-      texloader.load(url, function(t){
-        t = new THREE.CanvasTexture(plate(t.image, d));
-        t.colorSpace = THREE.SRGBColorSpace;
-        t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
-        t.flipY = true;
-        /* hairline rules in a screenshot alias badly on a tilted screen */
-        t.generateMipmaps = true;
-        t.minFilter = THREE.LinearMipmapLinearFilter;
-        t.magFilter = THREE.LinearFilter;
-        t.anisotropy = renderer.capabilities.getMaxAnisotropy();
-        t.needsUpdate = true;
-        mat.map = t;
-        /* a display makes its own light — drive it with emission so a light UI
-           does not read as grey under the scene's tone curve */
-        if('emissiveMap' in mat){
-          mat.emissiveMap = t;
-          mat.emissive = new THREE.Color(0xffffff);
-          mat.emissiveIntensity = d.glow;
-        }
-        mat.needsUpdate = true;
-      });
-    }
-
-    var loaded = null;
-    function load(d){
-      if(loaded === d.model){ setShot(DEV[key].shots[at][0]); return; }
-      loaded = d.model;
-      loader.load(d.model, function(gltf){
-        if(current) pivot.remove(current);
-        current = gltf.scene; mat = null;
-        current.rotation.set(d.spin[0], d.spin[1], d.spin[2]);
-        current.updateMatrixWorld(true);
-        current.traverse(function(o){
-          if(!o.isMesh) return;
-          var list = Array.isArray(o.material) ? o.material : [o.material];
-          list.forEach(function(mm){
-            if(!mm || mm.name !== d.screen) return;
-            mat = mm;
-            planarUV(o);
-          });
-        });
-        var box = new THREE.Box3().setFromObject(current);
-        var c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
-        current.position.sub(c);
-        pivot.add(current);
-        var fit = Math.max(s.x * (camera.aspect > 1 ? 0.62 : 1), s.y) / (2 * Math.tan(camera.fov * Math.PI / 360));
-        var dist = fit * 1.02 + s.z;
-        camera.position.set(0, 0, dist);
-        camera.near = Math.max(dist / 500, 0.01);
-        camera.far  = dist * 6;
-        camera.lookAt(0, 0, 0);
-        camera.updateProjectionMatrix();
-        setShot(DEV[key].shots[at][0]);
-        size();
-        rig.classList.add('on');
-        go.hidden = true; go.textContent = 'View in 3D';
-        hint.textContent = 'Drag to turn';
-        if(!raf) tick();
-      }, null, function(){ go.textContent = 'Model unavailable'; go.disabled = true; });
-    }
-
-    /* drag to turn */
-    cv.addEventListener('pointerdown', function(e){
-      dragging = true; px = e.clientX; py = e.clientY; cv.setPointerCapture(e.pointerId);
-    });
-    cv.addEventListener('pointermove', function(e){
-      if(!dragging) return;
-      yaw   += (e.clientX - px) * 0.008;
-      pitch  = Math.max(-0.55, Math.min(0.55, pitch + (e.clientY - py) * 0.005));
-      px = e.clientX; py = e.clientY;
-    });
-    function up(){ dragging = false; }
-    cv.addEventListener('pointerup', up);
-    cv.addEventListener('pointercancel', up);
-    /* a pointerup lost outside the canvas would otherwise leave it stuck in a drag */
-    addEventListener('pointerup', up);
-    addEventListener('pointercancel', up);
-    addEventListener('blur', up);
-
-    var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var t0 = 0, last = 0, awake = true, FRAME = 1000 / 30;
-
-    /* nothing renders while the section is off-screen or the tab is hidden,
-       and 30fps is plenty for a sway — a full-rate loop is what made this heavy */
-    function wake(on){
-      awake = on;
-      if(on && !raf) tick();
-    }
-    if(window.IntersectionObserver){
-      new IntersectionObserver(function(en){ wake(en[0].isIntersecting); },
-        {rootMargin:'120px'}).observe(rig);
-    }
-    document.addEventListener('visibilitychange', function(){ wake(!document.hidden); });
-
-    function tick(now){
-      if(!awake || document.hidden){ raf = 0; return; }
-      raf = requestAnimationFrame(tick);
-      now = now || performance.now();
-      if(!dragging && now - last < FRAME) return;
-      last = now;
-      /* the screen has to stay readable, so it sways rather than spins */
-      if(!dragging && !reduce){
-        if(!t0) t0 = now;
-        var t = (now - t0) / 1000;
-        drift = Math.sin(t * 0.42) * 0.3;
-        pivot.rotation.x = pitch + Math.sin(t * 0.29) * 0.045;
-      } else {
-        pivot.rotation.x = pitch;
-      }
-      pivot.rotation.y = yaw + drift;
-      renderer.render(scene, camera);
-    }
-    return {load:load, setShot:setShot};
-  }
-
-  /* on a desktop with a real pointer, warm it up when the section arrives */
-  if(window.IntersectionObserver && matchMedia('(pointer:fine)').matches && innerWidth >= 900){
-    var conn = navigator.connection || {};
-    if(!conn.saveData && !/2g/.test(conn.effectiveType || '')){
-      new IntersectionObserver(function(en, ob){
-        if(en[0].isIntersecting){ ob.disconnect(); boot(); }
-      }, {rootMargin:'200px'}).observe(rig);
-    }
-  }
-})();
-</script>
-
-<script type="module">
-/* ---------- the stage: the real handset, lit, with the cursor moving the key light ----------
-   The flat shot carries the hero immediately. three.js and the model are an
-   upgrade, fetched only on a desktop-class pointer that is not asking for less
-   motion — the same bargain the device rig below makes. */
+/* ---------- the stage: scrolling lifts the drawing ---------- */
 (function(){
   var stage = document.getElementById('stage');
   if(!stage) return;
-
-  var art  = document.getElementById('stageArt'),
-      foot = stage.querySelector('.stage-foot');
 
   /* scroll progress drives the parallax and the camera dolly */
   var sp = 0, ticking = false;
@@ -1893,181 +1472,6 @@ html:not(.js) .five-keys{display:none}
   addEventListener('scroll', onScroll, {passive:true});
   addEventListener('resize', onScroll);
   onScroll();
-
-  var slow = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
-  if(slow || !fine || innerWidth < 900) return;
-
-  /* pointer position, normalised to the viewport and smoothed in the loop */
-  var tx = 0, ty = 0, cx = 0, cy = 0;
-  addEventListener('pointermove', function(e){
-    tx = (e.clientX / innerWidth) * 2 - 1;
-    ty = (e.clientY / innerHeight) * 2 - 1;
-  }, {passive:true});
-
-  var DEV = {
-    model:'assets/models/galaxy-s21-ultra.glb', screen:'Screen',
-    shot:'assets/shots/firearrest-2.jpg',
-    spin:[0, Math.PI, 0], inset:[0.045, 0.012], glow:0.62
-  };
-
-  Promise.all([
-    import('three'),
-    import('three/addons/loaders/GLTFLoader.js'),
-    import('three/addons/environments/RoomEnvironment.js')
-  ]).then(function(m){
-    build(m[0], m[1].GLTFLoader, m[2].RoomEnvironment);
-  }).catch(function(){ /* the flat shot is already a complete hero */ });
-
-  function build(THREE, GLTFLoader, RoomEnvironment){
-    var cv = document.createElement('canvas');
-    art.appendChild(cv);
-
-    var renderer = new THREE.WebGLRenderer({canvas:cv, antialias:true, alpha:true, powerPreference:'low-power'});
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-
-    var scene = new THREE.Scene();
-    var pmrem = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-
-    var camera = new THREE.PerspectiveCamera(28, 1, 0.01, 100);
-
-    /* a cold key the cursor carries, a warm low bounce, and a rim to cut the dark */
-    var key  = new THREE.DirectionalLight(0xBFD0F2, 2.5); key.position.set(2, 3, 4);  scene.add(key);
-    var fill = new THREE.DirectionalLight(0xC98A52, 0.85); fill.position.set(-3, -2, 1); scene.add(fill);
-    var rim  = new THREE.DirectionalLight(0xffffff, 1.5); rim.position.set(-2, 2, -4); scene.add(rim);
-
-    var pivot = new THREE.Group(); scene.add(pivot);
-    var loader = new GLTFLoader(), texloader = new THREE.TextureLoader();
-    var mat = null, dist = 1, raf = 0;
-
-    function size(){
-      var w = stage.clientWidth, h = stage.clientHeight;
-      if(!w || !h) return;
-      renderer.setSize(w, h, false);
-      camera.aspect = w / h; camera.updateProjectionMatrix();
-      /* sit the handset where the vertical rule falls, and centre it when narrow */
-      pivot.position.x = camera.aspect > 1.15 ? dist * 0.30 : 0;
-    }
-    addEventListener('resize', size);
-
-    /* the screen mesh runs under the bezel, so the shot goes on a black plate */
-    function plate(img){
-      var c = document.createElement('canvas');
-      c.width = 1024; c.height = 2048;
-      var x = c.getContext('2d');
-      x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height);
-      var mx = c.width * DEV.inset[0], my = c.height * DEV.inset[1];
-      x.drawImage(img, mx, my, c.width - mx * 2, c.height - my * 2);
-      return c;
-    }
-    /* re-project the shot flat onto the screen's front face so hairlines stay straight */
-    function planarUV(mesh){
-      var pos = mesh.geometry.attributes.position, uv = mesh.geometry.attributes.uv;
-      if(!pos || !uv) return;
-      mesh.updateWorldMatrix(true, false);
-      var v = new THREE.Vector3(), xs = new Float32Array(pos.count), ys = new Float32Array(pos.count);
-      var x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, i;
-      for(i = 0; i < pos.count; i++){
-        v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
-        xs[i] = v.x; ys[i] = v.y;
-        if(v.x < x0) x0 = v.x; if(v.x > x1) x1 = v.x;
-        if(v.y < y0) y0 = v.y; if(v.y > y1) y1 = v.y;
-      }
-      var w = Math.max(x1 - x0, 1e-6), h = Math.max(y1 - y0, 1e-6);
-      for(i = 0; i < pos.count; i++) uv.setXY(i, (xs[i] - x0) / w, (ys[i] - y0) / h);
-      uv.needsUpdate = true;
-    }
-
-    loader.load(DEV.model, function(gltf){
-      var o3 = gltf.scene;
-      o3.rotation.set(DEV.spin[0], DEV.spin[1], DEV.spin[2]);
-      o3.updateMatrixWorld(true);
-      o3.traverse(function(o){
-        if(!o.isMesh) return;
-        (Array.isArray(o.material) ? o.material : [o.material]).forEach(function(mm){
-          if(!mm || mm.name !== DEV.screen) return;
-          mat = mm; planarUV(o);
-        });
-      });
-      var box = new THREE.Box3().setFromObject(o3);
-      var c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
-      o3.position.sub(c);
-      pivot.add(o3);
-
-      var fit = Math.max(s.x * 0.62, s.y) / (2 * Math.tan(camera.fov * Math.PI / 360));
-      dist = fit * 1.24 + s.z;
-      camera.position.set(0, 0, dist);
-      camera.near = Math.max(dist / 500, 0.01);
-      camera.far  = dist * 6;
-      camera.lookAt(0, 0, 0);
-      camera.updateProjectionMatrix();
-
-      texloader.load(DEV.shot, function(t){
-        if(mat){
-          var tex = new THREE.CanvasTexture(plate(t.image));
-          tex.colorSpace = THREE.SRGBColorSpace;
-          tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
-          tex.flipY = true;
-          tex.generateMipmaps = true;
-          tex.minFilter = THREE.LinearMipmapLinearFilter;
-          tex.magFilter = THREE.LinearFilter;
-          tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-          tex.needsUpdate = true;
-          mat.map = tex;
-          if('emissiveMap' in mat){
-            mat.emissiveMap = tex;
-            mat.emissive = new THREE.Color(0xffffff);
-            mat.emissiveIntensity = DEV.glow;
-          }
-          mat.needsUpdate = true;
-        }
-        size();
-        stage.classList.add('lit');
-        if(!raf) tick();
-      });
-    }, null, function(){ /* keep the flat shot */ });
-
-    var t0 = performance.now(), last = 0, STEP = 1000 / 36;
-    function tick(){
-      /* stop paying for frames once the stage is off screen, or the tab is */
-      if(document.hidden || stage.getBoundingClientRect().bottom < 0){ raf = 0; return; }
-      raf = requestAnimationFrame(tick);
-
-      /* rAF still paces us, but we only pay for a redraw 36 times a second */
-      var now = performance.now();
-      if(now - last < STEP) return;
-      last = now;
-
-      cx += (tx - cx) * 0.09;
-      cy += (ty - cy) * 0.09;
-      var t = (performance.now() - t0) / 1000;
-
-      /* the handset leans toward the cursor and breathes */
-      pivot.rotation.y = cx * 0.42 + Math.sin(t * 0.35) * 0.05;
-      pivot.rotation.x = cy * 0.26 + Math.sin(t * 0.5) * 0.03;
-      pivot.position.y = Math.sin(t * 0.6) * 0.018 - sp * 0.12;
-
-      /* the key light is the cursor */
-      key.position.set(cx * 5 + 1.5, -cy * 4 + 2.5, 4);
-      rim.intensity = 1.2 + Math.abs(cx) * 0.7;
-
-      /* scrolling pushes the camera in and lets the room go dark */
-      camera.position.z = dist * (1 - sp * 0.16);
-      renderer.toneMappingExposure = 1.15 * (1 - sp * 0.55);
-      renderer.render(scene, camera);
-    }
-
-    /* re-enter the loop when the stage scrolls back into view */
-    function maybeWake(){
-      if(!raf && !document.hidden && stage.getBoundingClientRect().bottom > 0 && mat) tick();
-    }
-    addEventListener('scroll', maybeWake, {passive:true});
-    document.addEventListener('visibilitychange', maybeWake);
-  }
 })();
 </script>
 

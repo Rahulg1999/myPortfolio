@@ -28,7 +28,7 @@ one-person portfolio can use.
    does not go on the page. *(Mitti, Fieldwire)*
 6. **Lists are parallel fragments.** Same grammar, same length:
    "PIN. Geofence. Biometrics." *(VGV, Fieldwire)*
-7. **Proof comes before the ask.** Store listings and real screens sit above
+7. **Proof comes before the ask.** Store listings sit above
    the contact block. *(Fieldwire, Mitti)*
 8. **Buttons say what happens.** "Email me", "Download résumé (PDF)",
    "Open RahulOS". Never "Learn more", "Explore", "Discover".
