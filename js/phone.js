@@ -7,11 +7,11 @@
 
   var APPS = window.RGContent.apps;
   var shelf = $('store').querySelector('.shelf');
-  window.RGContent.published.forEach(({name, app, links}) => {
+  window.RGContent.published.forEach(({name, app, links, icon: art}) => {
     const project = APPS[app];
     const row = el('div', 'shelf-r');
     const icon = el('img');
-    icon.src = project.icon; icon.alt = '';
+    icon.src = art || project.icon; icon.alt = '';
     const label = el('b', '', name);
     label.appendChild(el('small', '', project.info[0].slice(1).join(' ')));
     row.append(icon, label);
@@ -115,7 +115,7 @@
   function svgIcon(path, stroke){
     return '<svg viewBox="0 0 24 24" fill="none" stroke="' + (stroke || '#fff') + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + path + '"/></svg>';
   }
-  var TINT = {fa:'#FF6B4F', ci:'#6E9BFF', hr:'#35D6B4', se:'#4FE0A0', cr:'#F672B4', rp:'#9C8FFF', nr:'#FF3DF2'};
+  var TINT = {fa:'#FF6B4F', ci:'#6E9BFF', hr:'#35D6B4', pw:'#FF6B6B', ww:'#A9CC86', se:'#4FE0A0', cr:'#F672B4', rp:'#9C8FFF', nr:'#FF3DF2'};
   var CHEV = '<svg class="chev" viewBox="0 0 9 15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 1.5l6 6-6 6"/></svg>';
   var TICK = '<span class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span>';
   var ICO = {
@@ -133,24 +133,12 @@
   var STACKC = ['#0A84FF','#5E5CE6','#FF9F0A','#30D158','#FF375F','#64D2FF'];
 
   function mockFor(id){
-    if(id === 'ci') return '<div class="ax-mock" style="--mbg:linear-gradient(160deg,#1D3FA8,#0E1F57)"><div class="am">'
-      + '<span class="am-k">Morning shift · Site A</span><span class="am-big">08:59</span>'
-      + '<div class="am-row"><span class="grow"><b>PIN</b><small>4 digits, entered</small></span>' + TICK + '</div>'
-      + '<div class="am-row"><span class="grow"><b>Geofence</b><small>Inside the site boundary</small></span>' + TICK + '</div>'
-      + '<div class="am-row"><span class="grow"><b>Face</b><small>Matched on the phone</small></span>' + TICK + '</div>'
-      + '<button class="am-btn" type="button" data-clockin>Clock in</button></div></div>';
     if(id === 'se') return '<div class="ax-mock" style="--mbg:#0F1A14"><div class="am">'
       + '<span class="am-k">All systems · last 24 h</span>'
       + '<div class="am-tiles"><div><b>6</b><small>APIs</small></div><div><b>99.9%</b><small>uptime</small></div><div><b>1</b><small>slow</small></div></div>'
       + ['POST /auth/login|142 ms|','POST /sync|211 ms|','GET /inspections|98 ms|','GET /reports|1.2 s|warn'].map(function(r){ r = r.split('|');
           return '<div class="am-row"><span class="am-dot ' + r[2] + '"></span><span class="grow"><b style="font-family:var(--mono);font-size:13px">' + r[0] + '</b></span><span style="color:rgba(255,255,255,.6);font-size:13px">' + r[1] + '</span></div>'; }).join('')
       + '<div class="am-gem">✦ <b>Gemini</b> drafted 6 test cases for <span style="font-family:var(--mono)">POST /sync</span>. Ready for review.</div></div></div>';
-    if(id === 'cr') return '<div class="ax-mock" style="--mbg:#1E0F18"><div class="am">'
-      + '<span class="am-k">Pipeline · this week</span>'
-      + '<div class="am-tiles"><div><b>12</b><small>new</small></div><div><b>7</b><small>followed up</small></div><div><b>3</b><small>enrolled</small></div></div>'
-      + [['Meta','#1877F2','Enquiry · Class 11 Physics','WhatsApp sent ✓✓'],['Google','#EA4335','Enquiry · NEET crash course','Follow-up 2'],['Website','#5A5852','Callback request','New'],['Meta','#1877F2','Enquiry · JEE batch','Enrolled']].map(function(r){
-          return '<div class="am-row"><span class="am-src" style="background:' + r[1] + '">' + r[0] + '</span><span class="grow"><b>' + r[2] + '</b><small>Traced to its ad</small></span><span class="am-tick">' + r[3] + '</span></div>'; }).join('')
-      + '</div></div>';
     if(id === 'rp') return '<div class="ax-mock" style="--mbg:#120F2B"><div class="am">'
       + '<div class="am-live"><span class="tag"><i></i>LIVE</span><b>Mock test 12.<br>Physics.</b></div>'
       + '<span class="am-pill">Weak wifi · audio first, video catches up</span>'
@@ -178,7 +166,7 @@
       + '<div class="ax-large" id="axTop"><span class="ax-icon">' + iconHTML + '</span><div><h2>' + a.name + '</h2><small>' + a.kick + '</small>'
       + '<div class="ax-cta">' + (store ? '<a class="ax-pill" href="' + store[1] + '" target="_blank" rel="noopener noreferrer">GET</a><em>Free on<br>' + (a.links || []).map(function(l){ return l[0]; }).join(' &amp; ') + '</em>' : a.play ? '<a class="ax-pill" href="game/">PLAY</a><em>Runs in<br>your browser</em>' : '<em>Not on a<br>public store</em>') + '</div></div></div>'
       + (a.info ? '<div class="ax-info" role="list" tabindex="0">' + a.info.map(function(c){ return '<div class="ax-cell" role="listitem"><s>' + c[0] + '</s><b>' + c[1] + '</b><small>' + c[2] + '</small></div>'; }).join('') + '</div>' : '')
-      + '<div id="axShots"><h4 class="ax-h">' + (a.shots ? 'Screens' : 'Preview · sample data') + (a.shots ? '<span>' + a.shots.length + ' screens · swipe</span>' : '') + '</h4>';
+      + '<div id="axShots"><h4 class="ax-h">' + (a.rebuilt ? 'Screens · sample data' : a.shots ? 'Screens' : 'Preview · sample data') + (a.shots ? '<span>' + a.shots.length + ' screens · swipe</span>' : '') + '</h4>';
     if(a.shots){
       html += '<div class="ax-shots" tabindex="0" id="axStrip">' + a.shots.map(function(src, i){ return '<img src="' + src + '" alt="' + a.captions[i] + '" width="540" height="1206" loading="' + (i < 2 ? 'eager' : 'lazy') + '">'; }).join('') + '</div>'
         + '<div class="ax-dots" id="axDots">' + a.shots.map(function(_, i){ return '<i' + (i ? '' : ' class="on"') + '></i>'; }).join('') + '</div>';
@@ -266,15 +254,13 @@
       }, {passive: true});
     }
     var sw = $('axSignal'); if(sw) sw.addEventListener('click', function(){ setSignal(!online); });
-    var ck = win.querySelector('[data-clockin]');
-    if(ck) ck.addEventListener('click', function(){ if(window.SFX) SFX.fence(); var tm = new Date().toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}); ck.classList.add('done'); ck.textContent = 'Clocked in · ' + tm; });
   }
   document.querySelectorAll('[data-app]').forEach(function(b){ b.addEventListener('click', function(){ visitApp(b.dataset.app); }); });
   addEventListener('keydown', function(e){ if(e.key === 'Escape' && anySheet()){ toggleCC(false); dismiss(); } });
 
   /* ---------- notifications: the phone is alive ---------- */
-  var NOTES = [['fa','v10.0.0 is live on the App Store and Google Play.'],['cr','Phase 1 is live for the client.'],
-               ['ci','Morning shift. PIN, geofence and face checked.'],['nr','A shooter is hiding in here. Tap to play.'],['se','Gemini drafted the test cases.']];
+  var NOTES = [['fa','v10 is live on the App Store and Google Play.'],['cr','New lead from Meta. WhatsApp follow-up sent.'],
+               ['ci','Morning shift. Site, beacon and biometrics checked.'],['nr','A shooter is hiding in here. Tap to play.'],['se','Gemini drafted the test cases.']];
   var ni = 0, noteT = 0, noteHide = 0, noteApp = 'fa';
   function anySheet(){ return !$('folder').hidden || !$('store').hidden || !$('appWin').hidden || !$('cc').hidden; }
   function showNote(){

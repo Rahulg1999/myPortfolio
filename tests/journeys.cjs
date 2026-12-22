@@ -60,20 +60,19 @@ async function recruiter(browser){
     await p.waitForTimeout(850);
     await snap(p,p.url().split('#')[1]);
   }
-  assert.equal(await p.locator('.p-listings a[target]').count(),8);
+  assert.equal(await p.locator('.p-listings a[target]').count(),16);
   assert.equal(await p.locator('#contact a[href^="mailto:"]').count(),1);
   await followSection(p,'footer a[href="#home"]');
   const download = p.waitForEvent('download');
   await p.click('.cv');
   assert.equal((await download).suggestedFilename(),'Rahul-Gupta-CV.pdf');
-  for(const id of ['firearrest','sublime-hr']){
+  for(const id of ['firearrest','sublime-hr','poswave-people','funnel-crm','weweed']){
     await p.locator('#'+id+' .p-gallery button').click();
     await p.keyboard.press('ArrowRight');
     assert.match(await p.locator('.p-viewer strong').textContent(), /2 \/ /);
     await p.keyboard.press('Escape');
   }
-  await p.click('.p-ticket button');
-  await p.click('.p-ticket button');
+  for (let i = 0; i < 3; i++) await p.click('.p-ticket button');
   assert.match(await p.locator('.p-receipt').textContent(),/Synced/);
   assert.equal(await p.evaluate(()=>performance.getEntriesByType('resource').filter(r=>/world\.js|three\.js|\.glb/.test(r.name)).length),0);
   await followSection(p,'.identity');
@@ -347,7 +346,7 @@ async function mobile(browser){
 async function phone(browser){
   const p=await setup(browser,390,844,{hasTouch:true,reducedMotion:'reduce'});
   await p.goto(url+'#phone');
-  for(const app of ['fa','hr','ci','se','cr','rp','nr']){
+  for(const app of ['fa','hr','ci','pw','ww','se','cr','rp','nr']){
     await p.tap('.app[data-app="'+app+'"]');
     await p.tap('[data-to=axGet]');
     await p.tap('.ax-back');
@@ -355,7 +354,7 @@ async function phone(browser){
   }
   await p.tap('#storeBtn');
   await p.waitForSelector('#store');
-  assert.equal(await p.locator('#store .get').count(),8);
+  assert.equal(await p.locator('#store .get').count(),16);
   await p.goBack();
   await p.tap('.app[data-app="fa"]');
   await p.tap('.ax-back');

@@ -237,6 +237,7 @@ html.cur-live #xh{opacity:1}
 @media (max-width:860px){.spec{border-left:0;padding-left:0;border-top:1px solid var(--rule-soft);padding-top:16px}}
 .spec dt{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-faint);white-space:nowrap}
 .spec dd{margin:0;font-family:var(--mono);font-size:12px;color:var(--ink);font-variant-numeric:tabular-nums}
+.spec dd a{color:inherit;text-underline-offset:3px}
 .tags{display:flex;flex-wrap:wrap;gap:5px 12px;margin-top:18px}
 .tag{font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;color:var(--ink-soft);border-bottom:1px solid var(--rule);padding:2px 0}
 
@@ -346,7 +347,7 @@ footer{padding:0 0 40px}
 
   <div class="stats rise">
     <div class="stat"><p class="n"><span class="cnt" data-to="4">4</span><span>+</span></p><p class="anno">Years shipping Flutter</p></div>
-    <div class="stat"><p class="n"><span class="cnt" data-to="10">10</span></p><p class="anno">Major releases shipped</p></div>
+    <div class="stat"><p class="n"><span class="cnt" data-to="8">8</span></p><p class="anno">Apps on the stores</p></div>
     <div class="stat"><p class="n"><span class="cnt" data-to="50">50</span><span>+</span></p><p class="anno">Client systems at the firm</p></div>
     <div class="stat"><p class="n"><span class="cnt" data-to="6">6</span><span>+</span></p><p class="anno">Developers mentored</p></div>
     <div class="stat"><p class="n">Dec<span> '21</span></p><p class="anno">Dev → Mobile Lead</p></div>
@@ -403,7 +404,7 @@ footer{padding:0 0 40px}
           <h2><span class="ln"><i>FireArrest</i></span></h2>
           <p class="role">Flutter · Offline-first fire-safety compliance</p>
         </div>
-        <span class="rev live">v10.0.0 · IN SERVICE</span>
+        <span class="rev live">v10 · IN SERVICE</span>
       </div>
       <div class="proj-body">
         <div>
@@ -414,12 +415,13 @@ footer{padding:0 0 40px}
         </div>
         <dl class="spec">
           <dt>Role</dt><dd>Lead developer</dd>
-          <dt>Build</dt><dd>10.0.0+62</dd>
+          <dt>Build</dt><dd>10.0</dd>
           <dt>Platform</dt><dd>iOS · Android</dd>
           <dt>Sync</dt><dd>WorkManager / BackgroundFetch</dd>
           <dt>Local DB</dt><dd>Drift + sqlite3</dd>
           <dt>Auth</dt><dd>Company ID + MFA / OTP</dd>
           <dt>Envs</dt><dd>DEV · TEST · UAT · LIVE</dd>
+          <dt>Get it</dt><dd><a href="https://apps.apple.com/us/app/firearrest/id1503296820" target="_blank" rel="noopener noreferrer" aria-label="FireArrest on App Store">App Store</a> · <a href="https://play.google.com/store/apps/details?id=com.firearrest" target="_blank" rel="noopener noreferrer" aria-label="FireArrest on Google Play">Google Play</a></dd>
         </dl>
       </div>
     </article>
@@ -460,16 +462,18 @@ footer{padding:0 0 40px}
       </div>
       <div class="proj-body">
         <div>
-          <p>Clock-in built for sites, not desks. PIN. Geofence. Biometrics. A shift can only start where it should. Offline sync sits behind it, because warehouses eat signal. Shipped as an enterprise product with a team of six.</p>
+          <p>Clock-in built for sites, not desks. Site geofence. Beacon. Biometrics. A shift can only start where it should. Offline sync sits behind it, because warehouses eat signal. Shipped as an enterprise product with a team of six.</p>
           <div class="tags">
             <span class="tag">getx</span><span class="tag">geolocator</span><span class="tag">local_auth</span><span class="tag">firebase</span><span class="tag">push notifications</span><span class="tag">offline sync</span>
           </div>
         </div>
         <dl class="spec">
           <dt>Role</dt><dd>Core developer, team of 6+</dd>
-          <dt>Gates</dt><dd>PIN · geofence · biometric</dd>
+          <dt>Gates</dt><dd>Geofence · beacon · biometric</dd>
           <dt>Live view</dt><dd>Real-time attendance</dd>
           <dt>State</dt><dd>GetX</dd>
+          <dt>Get it</dt><dd><a href="https://apps.apple.com/us/app/clockedin-mobile/id6474187808" target="_blank" rel="noopener noreferrer" aria-label="ClockedIn Mobile on App Store">App Store</a> · <a href="https://play.google.com/store/apps/details?id=com.mobile.clockedin" target="_blank" rel="noopener noreferrer" aria-label="ClockedIn Mobile on Google Play">Google Play</a></dd>
+          <dt>MyClockedIn</dt><dd><a href="https://apps.apple.com/us/app/myclockedin/id717204344" target="_blank" rel="noopener noreferrer" aria-label="MyClockedIn on App Store">App Store</a> · <a href="https://play.google.com/store/apps/details?id=com.mtc.clockedin" target="_blank" rel="noopener noreferrer" aria-label="MyClockedIn on Google Play">Google Play</a></dd>
         </dl>
       </div>
     </article>
@@ -485,17 +489,20 @@ footer{padding:0 0 40px}
       </div>
       <div class="proj-body">
         <div>
-          <p>Face check-in that runs entirely on the phone. MobileFaceNet matches the face and a MiniFASNet model checks it is real, so no face image leaves the device. If the framing is off, it coaches the person instead of failing them. I also built leave, clock-in and reports for the two client builds that share this codebase.</p>
+          <p>Face check-in that runs entirely on the phone. MobileFaceNet matches the face and a MiniFASNet model checks it is real, so no face image leaves the device. If the framing is off, it coaches the person instead of failing them. I also built leave, clock-in and reports for the HR product, which now ships as four branded apps.</p>
           <div class="tags">
             <span class="tag">getx</span><span class="tag">objectbox</span><span class="tag">oauth2</span><span class="tag">tflite</span><span class="tag">onnx runtime</span><span class="tag">multi-flavor builds</span>
           </div>
         </div>
         <dl class="spec">
           <dt>Role</dt><dd>Feature developer</dd>
-          <dt>Tenancy</dt><dd>Two clients, one codebase</dd>
+          <dt>Tenancy</dt><dd>Four brands, one product</dd>
           <dt>Storage</dt><dd>ObjectBox · MinIO/S3</dd>
           <dt>Auth</dt><dd>OAuth2 · tenant header</dd>
           <dt>Liveness</dt><dd>On device · MobileFaceNet + ONNX anti-spoof</dd>
+          <dt>Get it</dt><dd><a href="https://apps.apple.com/us/app/sublime-hr/id6811366878" target="_blank" rel="noopener noreferrer" aria-label="Sublime HR on App Store">App Store</a> · <a href="https://play.google.com/store/apps/details?id=com.sublimity.sublimehr" target="_blank" rel="noopener noreferrer" aria-label="Sublime HR on Google Play">Google Play</a></dd>
+          <dt>ClockedIn One</dt><dd><a href="https://apps.apple.com/us/app/clockedin-one/id6762593773" target="_blank" rel="noopener noreferrer" aria-label="ClockedIn One on App Store">App Store</a> · <a href="https://play.google.com/store/apps/details?id=com.clockedin.one" target="_blank" rel="noopener noreferrer" aria-label="ClockedIn One on Google Play">Google Play</a></dd>
+          <dt>Zaad HR</dt><dd><a href="https://apps.apple.com/us/app/zaad-hr/id6786253172" target="_blank" rel="noopener noreferrer" aria-label="Zaad HR on App Store">App Store</a> · <a href="https://play.google.com/store/apps/details?id=com.zaadhr.basradelight" target="_blank" rel="noopener noreferrer" aria-label="Zaad HR on Google Play">Google Play</a></dd>
         </dl>
       </div>
     </article>
@@ -504,6 +511,32 @@ footer{padding:0 0 40px}
       <div class="proj-head">
         <span class="proj-idx">W-05</span>
         <div>
+          <h2><span class="ln"><i>PosWave People</i></span></h2>
+          <p class="role">Flutter · HR, attendance &amp; shift GPS</p>
+        </div>
+        <span class="rev">LIVE</span>
+      </div>
+      <div class="proj-body">
+        <div>
+          <p>Some staff clock in at one place and work somewhere else. I built GPS tracking that starts at clock-in and stops at clock-out, and says so before it asks. Points save on the phone and upload in batches. Beacon clock-in and leave changes sit beside it.</p>
+          <div class="tags">
+            <span class="tag">getx</span><span class="tag">geolocator</span><span class="tag">foreground service</span><span class="tag">beacons</span><span class="tag">objectbox</span>
+          </div>
+        </div>
+        <dl class="spec">
+          <dt>Role</dt><dd>Core developer</dd>
+          <dt>GPS</dt><dd>On shift only</dd>
+          <dt>Offline</dt><dd>Saved on the phone, sent in batches</dd>
+          <dt>Checks</dt><dd>Beacon · face</dd>
+          <dt>Get it</dt><dd><a href="https://apps.apple.com/au/app/poswave-people/id6820889100" target="_blank" rel="noopener noreferrer" aria-label="PosWave People on App Store">App Store</a> · <a href="https://play.google.com/store/apps/details?id=com.poswave.people" target="_blank" rel="noopener noreferrer" aria-label="PosWave People on Google Play">Google Play</a></dd>
+        </dl>
+      </div>
+    </article>
+
+    <article class="proj rise">
+      <div class="proj-head">
+        <span class="proj-idx">W-06</span>
+        <div>
           <h2><span class="ln"><i>WhatsApp-Led Funnel CRM</i></span></h2>
           <p class="role">Next.js 16 · React 19 · Postgres</p>
         </div>
@@ -511,12 +544,14 @@ footer{padding:0 0 40px}
       </div>
       <div class="proj-body">
         <div>
-          <p>The web side. A CRM for a business that sells over WhatsApp. Every lead keeps the source it first came from, and every write records who made it. Worklists show the cases that need a person: failed sends, likely duplicates, paid but no access.</p>
+          <p>The web side. A CRM for a business that sells over WhatsApp. Leads arrive from Meta lead forms, Google Ads and the website. Follow-ups go out on WhatsApp, with delivered and read status. Ad spend syncs from Meta and Google, so each lead shows its cost. Every lead keeps the source it first came from. Every write records who made it. Worklists show the cases that need a person: failed sends, likely duplicates, paid but no access.</p>
           <div class="tags">
             <span class="tag">next 16</span><span class="tag">react 19</span><span class="tag">typescript</span><span class="tag">drizzle-orm</span><span class="tag">postgres</span><span class="tag">bcryptjs</span><span class="tag">tailwind 4</span>
           </div>
         </div>
         <dl class="spec">
+          <dt>Leads</dt><dd>Meta · Google Ads · website</dd>
+          <dt>Follow-up</dt><dd>WhatsApp</dd>
           <dt>Queries</dt><dd>Filtered in Postgres</dd>
           <dt>Sessions</dt><dd>DB-backed, httpOnly</dd>
           <dt>Access</dt><dd>Role-based, proxy gate</dd>
@@ -529,7 +564,32 @@ footer{padding:0 0 40px}
 
     <article class="proj rise">
       <div class="proj-head">
-        <span class="proj-idx">W-06</span>
+        <span class="proj-idx">W-07</span>
+        <div>
+          <h2><span class="ln"><i>WeWeed</i></span></h2>
+          <p class="role">Flutter · Community app</p>
+        </div>
+        <span class="rev">LIVE</span>
+      </div>
+      <div class="proj-body">
+        <div>
+          <p>A UK community and directory for women gardeners. The website was there; I built the native parts that put it on both stores. Push notifications with images, Apple in-app purchase for memberships, and recovery when a web page crashes.</p>
+          <div class="tags">
+            <span class="tag">flutter</span><span class="tag">webview</span><span class="tag">in-app purchase</span><span class="tag">storekit</span><span class="tag">push notifications</span>
+          </div>
+        </div>
+        <dl class="spec">
+          <dt>Role</dt><dd>Flutter developer</dd>
+          <dt>Payments</dt><dd>Apple in-app purchase</dd>
+          <dt>Platform</dt><dd>iOS · Android</dd>
+          <dt>Get it</dt><dd><a href="https://apps.apple.com/gb/app/weweed/id6844052505" target="_blank" rel="noopener noreferrer" aria-label="WeWeed on App Store">App Store</a> · <a href="https://play.google.com/store/apps/details?id=com.weweed.app" target="_blank" rel="noopener noreferrer" aria-label="WeWeed on Google Play">Google Play</a></dd>
+        </dl>
+      </div>
+    </article>
+
+    <article class="proj rise">
+      <div class="proj-head">
+        <span class="proj-idx">W-08</span>
         <div>
           <h2><span class="ln"><i>Rankplus</i></span></h2>
           <p class="role">Flutter · Exam prep, Class 8–12 / JEE / NEET</p>
@@ -611,7 +671,6 @@ footer{padding:0 0 40px}
     <div class="tb-cell"><span class="anno">Drawn by</span><span class="tb-val">Rahul Gupta</span></div>
     <div class="tb-cell"><span class="anno">Email</span><a href="mailto:rahul3099gupta@gmail.com">rahul3099gupta@gmail.com</a></div>
     <div class="tb-cell"><span class="anno">Résumé</span><a href="../assets/Rahul-Gupta-CV.pdf" download>CV.pdf ↓</a></div>
-    <div class="tb-cell"><span class="anno">Phone</span><a href="tel:+917891848737">+91 78918 48737</a></div>
     <div class="tb-cell"><span class="anno">LinkedIn</span><a href="https://linkedin.com/in/rahul-gupta-894602188" target="_blank" rel="noopener noreferrer">rahul-gupta-894602188</a></div>
     <div class="tb-cell"><span class="anno">GitHub</span><a href="https://github.com/Rahulg1999" target="_blank" rel="noopener noreferrer">github.com/Rahulg1999</a></div>
   </div>

@@ -47,7 +47,8 @@
 .pro .p-case { display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:6%; padding-block:calc(var(--space)*.65) }
 .pro .p-case + .p-case { border-top:var(--rule) }
 .pro .p-case h3 { display:flex; align-items:center; gap:14px; font-size:clamp(34px, 3.55vw, 54px) }
-.pro .p-case h3 img, .pro .p-listings img { border-radius:23% }
+.pro .p-case h3 img, .pro .p-case h3 svg, .pro .p-listings img { border-radius:23% }
+.pro .p-case h3 svg { width:50px; height:50px; padding:11px; flex:none; fill:none; stroke:#fff; stroke-width:1.8; stroke-linejoin:round }
 .pro .p-copy strong { display:block; margin:12px 0 20px; font-size:.92em; color:var(--brick) }
 .pro small { font:500 13px/1.5 var(--mono); color:#5f5263; display:block; margin-top:20px }
 .pro .p-case .p-actions { margin-top:14px; font-size:15px }
@@ -63,6 +64,12 @@
 }
 .pro #sublime-hr .p-gallery { background:#77c4b1 }
 .pro #sublime-hr .p-gallery::before { background:#c1f1ca }
+.pro #poswave-people .p-gallery { background:#e98a86 }
+.pro #poswave-people .p-gallery::before { background:#ffd3c9 }
+.pro #funnel-crm .p-gallery { background:#8fbfa2 }
+.pro #funnel-crm .p-gallery::before { background:#f3e3b4 }
+.pro #weweed .p-gallery { background:#d79ab8 }
+.pro #weweed .p-gallery::before { background:#f7efd8 }
 .pro .p-gallery button { position:absolute; inset:0; background:none; color:var(--plum); outline-offset:-6px; width:100% }
 .pro .p-gallery img {
   top:47%; left: 50%; width: min(38%, 222px); height:auto; position:absolute; border-radius: 14% / 6.4%;
@@ -113,18 +120,13 @@
 }
 .pro .p-demo { grid-area:auto; background-color:#94bde6; display:grid; place-items:center; padding:36px 16px }
 .pro .p-demo::before { background:#c8ebff }
-.pro .p-ticket {
-  position:relative; width:min(330px,100%); padding:clamp(20px,2.5vw,40px); background:#fffdf8;
-  font-size:16px; line-height:1.25; border-radius:12px; box-shadow:4px 12px 36px #291e3726;
-}
-.pro .p-ticket p, .pro .p-ticket .p-label { display:flex; justify-content:space-between; gap:8px }
-.pro .p-ticket .p-label { color:#19488b; font-size:11px; margin:0 }
-.pro .p-ticket strong { display:block; font:700 clamp(54px,5vw,78px)/1.25 var(--display); letter-spacing:-.06em; margin:14px 0 20px; border-bottom:2px dashed #291e3733 }
-.pro .p-ticket p:not(.p-label) span { color:#11764d; font-weight:700 }
-.pro .p-receipt { margin-top:20px; font:600 12px/1.35 var(--mono); text-align:center }
-.pro .p-ticket button { width:100%; padding:14px; margin-top:10px; border-radius:10px; background:#2053a0; color:white; font-weight:700; outline-color:var(--plum) }
+.pro .p-ticket { position:relative; display:grid; grid-template-columns:min(230px,46%) minmax(0,190px); align-items:center; justify-content:center; gap:clamp(16px,2vw,30px); width:100% }
+.pro .p-ticket img { width:100%; height:auto; border:5px solid #211a29; border-radius:14% / 6.4%; background:#fff; box-shadow:4px 12px 26px #3d183440 }
+.pro .p-ticket .p-label { color:#19488b; font-size:11px; margin:0 0 10px }
+.pro .p-receipt { min-height:5.2em; font:700 clamp(17px,1.4vw,20px)/1.3 var(--body, inherit); color:var(--plum) }
+.pro .p-ticket button { width:100%; min-height:48px; padding:12px 14px; margin-top:12px; border-radius:10px; background:#221e55; color:white; font-weight:700; outline-color:var(--plum) }
 .pro .p-ticket button:hover { background:var(--plum) }
-.pro .p-ticket .p-done { background:#12674b }
+.pro .p-done .p-receipt { color:#0b5b3d }
 .pro .p-viewer { background:var(--plum); color:var(--paper); width:min(480px,96vw); max-width:96vw; max-height:98dvh; margin:auto; padding:12px; border:0; border-radius:20px }
 .pro .p-viewer::backdrop { background:rgba(31,20,40,.8) }
 .pro .p-viewer img { display:block; width:auto; height:min(72dvh, 182vw); max-height:calc(98dvh - 154px); margin:auto; border-radius:14px; touch-action:pan-y pinch-zoom; user-select:none; -webkit-user-drag:none }
@@ -173,7 +175,8 @@
   .pro .p-gallery img { border-width:4px; width:36% }
   .pro .p-demo { min-height:0 }
   .pro .p-gallery span { bottom:4%; padding:10px 16px; font-size:14px }
-  .pro .p-case h3 img { width:42px; height:42px }
+  .pro .p-case h3 :is(img,svg) { width:42px; height:42px }
+  .pro .p-case h3 svg { padding:9px }
   .pro .p-label { margin-bottom:16px }
   .pro .p-actions { gap:8px 20px; font-size:15px }
   .pro .p-case { padding-block:36px }
