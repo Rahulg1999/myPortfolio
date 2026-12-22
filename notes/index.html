@@ -186,6 +186,7 @@ html.cur-live .wet.w2{opacity:.3}
 .r-facts{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-family:var(--mono);font-size:12px}
 .r-facts dt{color:var(--ink-faint);text-transform:uppercase;letter-spacing:.08em;white-space:nowrap}
 .r-facts dd{margin:0}
+.r-facts dd a{color:inherit;text-underline-offset:3px}
 
 /* minor grid */
 .minor{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px}
@@ -291,7 +292,7 @@ footer{padding:56px 0 42px;font-family:var(--mono);font-size:11.5px;letter-spaci
 </section>
 
 <section class="sec hold" id="work">
-  <div class="sec-label"><h2 data-words>Selected work</h2><span class="mono">02 / Six of them</span></div>
+  <div class="sec-label"><h2 data-words>Selected work</h2><span class="mono">02 / Eight of them</span></div>
   <div class="rows">
 
     <article class="row fade">
@@ -308,6 +309,7 @@ footer{padding:56px 0 42px;font-family:var(--mono);font-size:11.5px;letter-spaci
           <dt>Store</dt><dd>Drift + sqlite3</dd>
           <dt>Auth</dt><dd>Company ID + MFA</dd>
           <dt>Envs</dt><dd>dev · test · uat · live</dd>
+          <dt>Get it</dt><dd><a href="https://apps.apple.com/us/app/firearrest/id1503296820" target="_blank" rel="noopener noreferrer" aria-label="FireArrest on App Store">App Store</a> · <a href="https://play.google.com/store/apps/details?id=com.firearrest" target="_blank" rel="noopener noreferrer" aria-label="FireArrest on Google Play">Google Play</a></dd>
         </dl>
       </div>
     </article>
@@ -340,6 +342,8 @@ footer{padding:56px 0 42px;font-family:var(--mono);font-size:11.5px;letter-spaci
           <dt>Role</dt><dd>Core developer</dd>
           <dt>Gates</dt><dd>Geofence · beacon · biometric</dd>
           <dt>State</dt><dd>GetX</dd>
+          <dt>Get it</dt><dd><a href="https://apps.apple.com/us/app/clockedin-mobile/id6474187808" target="_blank" rel="noopener noreferrer" aria-label="ClockedIn Mobile on App Store">App Store</a> · <a href="https://play.google.com/store/apps/details?id=com.mobile.clockedin" target="_blank" rel="noopener noreferrer" aria-label="ClockedIn Mobile on Google Play">Google Play</a></dd>
+          <dt>MyClockedIn</dt><dd><a href="https://apps.apple.com/us/app/myclockedin/id717204344" target="_blank" rel="noopener noreferrer" aria-label="MyClockedIn on App Store">App Store</a> · <a href="https://play.google.com/store/apps/details?id=com.mtc.clockedin" target="_blank" rel="noopener noreferrer" aria-label="MyClockedIn on Google Play">Google Play</a></dd>
         </dl>
       </div>
     </article>
@@ -354,9 +358,12 @@ footer{padding:56px 0 42px;font-family:var(--mono);font-size:11.5px;letter-spaci
         <p class="r-note">Face check-in that runs entirely on the phone. MobileFaceNet matches the face and a MiniFASNet model checks it is real, so no face image leaves the device. If the framing is off, it coaches the person instead of failing them. I also built leave, clock-in and reports for the HR product, which now ships as four branded apps.</p>
         <dl class="r-facts">
           <dt>Role</dt><dd>Feature developer</dd>
-          <dt>Tenancy</dt><dd>Two clients, one codebase</dd>
+          <dt>Tenancy</dt><dd>Four brands, one product</dd>
           <dt>Store</dt><dd>ObjectBox · MinIO/S3</dd>
           <dt>Liveness</dt><dd>On device · no image leaves the phone</dd>
+          <dt>Get it</dt><dd><a href="https://apps.apple.com/us/app/sublime-hr/id6811366878" target="_blank" rel="noopener noreferrer" aria-label="Sublime HR on App Store">App Store</a> · <a href="https://play.google.com/store/apps/details?id=com.sublimity.sublimehr" target="_blank" rel="noopener noreferrer" aria-label="Sublime HR on Google Play">Google Play</a></dd>
+          <dt>ClockedIn One</dt><dd><a href="https://apps.apple.com/us/app/clockedin-one/id6762593773" target="_blank" rel="noopener noreferrer" aria-label="ClockedIn One on App Store">App Store</a> · <a href="https://play.google.com/store/apps/details?id=com.clockedin.one" target="_blank" rel="noopener noreferrer" aria-label="ClockedIn One on Google Play">Google Play</a></dd>
+          <dt>Zaad HR</dt><dd><a href="https://apps.apple.com/us/app/zaad-hr/id6786253172" target="_blank" rel="noopener noreferrer" aria-label="Zaad HR on App Store">App Store</a> · <a href="https://play.google.com/store/apps/details?id=com.zaadhr.basradelight" target="_blank" rel="noopener noreferrer" aria-label="Zaad HR on Google Play">Google Play</a></dd>
         </dl>
       </div>
     </article>
@@ -364,12 +371,31 @@ footer{padding:56px 0 42px;font-family:var(--mono);font-size:11.5px;letter-spaci
     <article class="row fade">
       <div class="r-top">
         <span class="r-num">05</span>
+        <div><h3 class="r-name">PosWave People</h3><p class="r-kicker">Flutter · HR, attendance &amp; shift GPS</p></div>
+        <span class="r-meta">Live on both stores</span>
+      </div>
+      <div class="r-body">
+        <p class="r-note">Some staff clock in at one place and work somewhere else. I built GPS tracking that starts at clock-in and stops at clock-out, and says so before it asks. Points save on the phone and upload in batches. Beacon clock-in and leave changes sit beside it.</p>
+        <dl class="r-facts">
+          <dt>Role</dt><dd>Core developer</dd>
+          <dt>GPS</dt><dd>On shift only</dd>
+          <dt>Checks</dt><dd>Beacon · face</dd>
+          <dt>Get it</dt><dd><a href="https://apps.apple.com/au/app/poswave-people/id6820889100" target="_blank" rel="noopener noreferrer" aria-label="PosWave People on App Store">App Store</a> · <a href="https://play.google.com/store/apps/details?id=com.poswave.people" target="_blank" rel="noopener noreferrer" aria-label="PosWave People on Google Play">Google Play</a></dd>
+        </dl>
+      </div>
+    </article>
+
+    <article class="row fade">
+      <div class="r-top">
+        <span class="r-num">06</span>
         <div><h3 class="r-name">WhatsApp Funnel CRM</h3><p class="r-kicker">Next.js 16 · React 19 · Postgres</p></div>
         <span class="r-meta">Live · Phase 1</span>
       </div>
       <div class="r-body">
-        <p class="r-note">The web side. A CRM for a business that sells over WhatsApp. Every lead keeps the source it first came from, and every write records who made it.</p>
+        <p class="r-note">The web side. A CRM for a business that sells over WhatsApp. Leads arrive from Meta lead forms, Google Ads and the website. Follow-ups go out on WhatsApp, with delivered and read status. Ad spend syncs from Meta and Google, so each lead shows its cost. Every lead keeps the source it first came from.</p>
         <dl class="r-facts">
+          <dt>Leads</dt><dd>Meta · Google Ads · website</dd>
+          <dt>Follow-up</dt><dd>WhatsApp</dd>
           <dt>Queries</dt><dd>Filtered in Postgres</dd>
           <dt>Sessions</dt><dd>DB-backed, httpOnly</dd>
           <dt>Audit</dt><dd>Every write attributed</dd>
@@ -379,7 +405,23 @@ footer{padding:56px 0 42px;font-family:var(--mono);font-size:11.5px;letter-spaci
 
     <article class="row fade">
       <div class="r-top">
-        <span class="r-num">06</span>
+        <span class="r-num">07</span>
+        <div><h3 class="r-name">WeWeed</h3><p class="r-kicker">Flutter · community app</p></div>
+        <span class="r-meta">Live on both stores</span>
+      </div>
+      <div class="r-body">
+        <p class="r-note">A UK community and directory for women gardeners. The website was there; I built the native parts that put it on both stores. Push notifications with images, Apple in-app purchase for memberships, and recovery when a web page crashes.</p>
+        <dl class="r-facts">
+          <dt>Role</dt><dd>Flutter developer</dd>
+          <dt>Payments</dt><dd>Apple in-app purchase</dd>
+          <dt>Get it</dt><dd><a href="https://apps.apple.com/gb/app/weweed/id6844052505" target="_blank" rel="noopener noreferrer" aria-label="WeWeed on App Store">App Store</a> · <a href="https://play.google.com/store/apps/details?id=com.weweed.app" target="_blank" rel="noopener noreferrer" aria-label="WeWeed on Google Play">Google Play</a></dd>
+        </dl>
+      </div>
+    </article>
+
+    <article class="row fade">
+      <div class="r-top">
+        <span class="r-num">08</span>
         <div><h3 class="r-name">Rankplus</h3><p class="r-kicker">Flutter · exam prep for Class 8–12 / JEE / NEET</p></div>
         <span class="r-meta">Delisted · rebranding</span>
       </div>
