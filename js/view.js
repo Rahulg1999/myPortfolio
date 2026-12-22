@@ -32,10 +32,15 @@ export function sceneryCutaway(scene) {
     };
     node.material = Array.isArray(node.material) ? node.material.map(adapt) : adapt(node.material);
   });
-  return (camera,car) => {
+  const update = (camera,car) => {
     camera.updateMatrixWorld();
     focus.value.set(car.x,car.y+1.6,car.z).applyMatrix4(camera.matrixWorldInverse);
   };
+  // Other views, such as the lake reflection, must not cut scenery away.
+  let held = 0;
+  update.pause = () => { held = focus.value.z; focus.value.z = 1e6; };
+  update.resume = () => { focus.value.z = held; };
+  return update;
 }
 
 // Aim at the centre of the actual free rectangle. Fit an orbiting car of

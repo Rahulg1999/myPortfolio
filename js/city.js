@@ -169,7 +169,9 @@ function crownLobe(lite) {
 
 // Instanced buildings, plantings, bridge and street furniture. Instances share
 // geometry and materials. No per-house scene traversal or texture allocation.
-export function createCity({scene, camera, scale, width, depth, dead, outline, rnd, canvas, tex, addSolid, tickers, lite, segDist}) {
+export function createCity({scene, camera, scale, width, depth, dead, outline, rnd, canvas, tex, addSolid: solid, tickers, lite, segDist}) {
+  const placed = [], lights = [];
+  const addSolid = (x, z, r, h) => { placed.push([x, z, r]); solid(x, z, r, h); };
   const [plan, g] = canvas(width * scale, depth * scale);
   const cast = streets(g, scale, width, depth, dead, rnd);
   const stone = new THREE.MeshLambertMaterial({flatShading: true, toneMapped: false});
@@ -178,9 +180,12 @@ export function createCity({scene, camera, scale, width, depth, dead, outline, r
   const crowns = stone.clone();
   crowns.vertexColors = true;
   crowns.userData.wind = 'crown';
+  crowns.userData.surface = 'leaf';
+  stone.userData.surface = 'stone';
   const blade = palmBlade(lite);
   const leaves = new THREE.MeshLambertMaterial({flatShading: true, side: THREE.DoubleSide, toneMapped: false});
   leaves.userData.wind = 'frond';
+  leaves.userData.surface = 'leaf';
   const spike = new THREE.ConeGeometry(1, 1, 7);
   const column = new THREE.CylinderGeometry(1, 1, 1, 8);
   const dome = new THREE.SphereGeometry(1, 12, 5, 0, TAU, 0, Math.PI / 2);
@@ -196,6 +201,7 @@ export function createCity({scene, camera, scale, width, depth, dead, outline, r
   }
   const block = (...args) => instance(box, ...args);
   const facade = new THREE.MeshLambertMaterial({map: windowTile(canvas, tex), toneMapped: false});
+  facade.userData.surface = 'facade';
   const walls = new Map();
   function wallFor(bays, levels) {
     const key = bays * 10 + levels;
@@ -234,6 +240,11 @@ export function createCity({scene, camera, scale, width, depth, dead, outline, r
         const u = (i - (bays - 1) / 2) * 3.2;
         addSolid(x + dx * u, z + dz * u, 3.05, h + 1);
       }
+    }
+    // Window light spills on the ground along the front of the building.
+    for (let i = 0; i < bays; i += 2) {
+      const u = (i - (bays - 1) / 2) * 3.2;
+      lights.push({x: x + dx * u, z: z + dz * u, r: 9, power: .3});
     }
     foot(x, z, angle ? 3 : w / 2, angle ? w / 2 : 3);
     cast(x, z, angle ? 3 : w / 2, angle ? w / 2 : 3, h);
@@ -321,7 +332,9 @@ export function createCity({scene, camera, scale, width, depth, dead, outline, r
   }
   pennants.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
   pennants.setAttribute('color', new THREE.Float32BufferAttribute(pigment, 3));
-  scene.add(new THREE.Mesh(pennants, new THREE.MeshBasicMaterial({vertexColors: true, side: THREE.DoubleSide, toneMapped: false})));
+  const cloth = new THREE.MeshBasicMaterial({vertexColors: true, side: THREE.DoubleSide, toneMapped: false});
+  cloth.userData.surface = 'cloth';
+  scene.add(new THREE.Mesh(pennants, cloth));
   // Southern approach. Pink ramparts frame the opening view without blocking the camera.
   for (const s of [-1, 1]) {
     for (let z = 96; z <= 119; z += 2) {
@@ -331,6 +344,7 @@ export function createCity({scene, camera, scale, width, depth, dead, outline, r
       if (!(z % 4)) {
         block(coral, s * 9, .85, z, 1.1, 1.7, 1.1);
         instance(dome, cream, s * 9, 1.7, z, .65, .5, .65);
+        if (!(z % 8)) lights.push({x: s * 9, y: 2.45, z, r: 11, power: .62});
       }
       addSolid(s * 9, z, .5, 1.6);
       cast(s * 9, z, .5, 1, 1.55);
@@ -369,7 +383,7 @@ export function createCity({scene, camera, scale, width, depth, dead, outline, r
     palm(s * 15, -103, 11);
     garden(s * 7, -114, 8);
   }
-  const kit={scene,block,instance,foliage,column,dome,spike,box,wallFor,facade,cast,foot,addSolid,lite,chhatri,canvas,tex,tickers};
+  const kit={scene,block,instance,foliage,column,dome,spike,box,wallFor,facade,cast,foot,addSolid,lite,chhatri,canvas,tex,tickers,lights};
   hawa(kit);
   jantar(kit);
   amer(kit);
@@ -377,6 +391,29 @@ export function createCity({scene, camera, scale, width, depth, dead, outline, r
   palace(48, -83, 5, 2, peach, Math.PI / 2);
   palace(18, -49, 3, 2, coral, Math.PI / 2);
   for (const [x, z] of [[25, -38], [38, -52], [41, -72], [22, -88], [10, -76], [-10, -36], [-9, -75]]) palm(x, z, 8);
+  // Lantern posts stand on the kerb, clear of side roads, buildings and signs.
+  function lantern(x, z) {
+    const other = routes.slice(x > -10 && x < 10 ? 2 : 0);
+    if (other.some(r => r.some(([u, v], i) => i && segDist(x, z, ...r[i - 1], u, v) < 5.6))) return;
+    if (placed.some(([u, v, r]) => Math.hypot(x - u, z - v) < r + 2.4)) return;
+    instance(column, plum, x, .3, z, .3, .6, .3);
+    instance(column, plum, x, 2.3, z, .09, 4.2, .09);
+    instance(column, ochre, x, 4.3, z, .3, .12, .3);
+    instance(column, cream, x, 4.68, z, .23, .66, .23);
+    instance(spike, plum, x, 5.25, z, .42, .5, .42);
+    addSolid(x, z, .22, 5.4);
+    contact(x, z, 1);
+    cast(x, z, .1, .1, 4.6);
+    lights.push({x, y: 4.7, z, r: 13, power: .95});
+  }
+  for (const s of [-1, 1]) {
+    for (const z of [86, 66, 43, 31, 3, -5, -22, -66, -78, -88])
+      if (!(s > 0 && z < -20 && z > -62)) lantern(s * 8.7, z);
+    for (const z of [98, 74, 56, 32, -2, -36, -48]) lantern(s * (s < 0 ? 42.4 : 40.4), z);
+  }
+  for (const x of [20, 43]) lights.push({x, z: -110, r: 15, power: .8});
+  for (const z of [6, 14, 22]) lights.push({x: -55, z, r: 10, power: .75}, {x: 74, z, r: 13, power: .95});
+  for (const z of [-20, -10]) lights.push({x: -56, z, r: 10, power: .6});
   // An uninterrupted parapet marks the exact collision boundary.
   const edge = outline(width, depth, 26, 214);
   edge.forEach(([x, z], i) => {
@@ -488,16 +525,51 @@ export function createCity({scene, camera, scale, width, depth, dead, outline, r
 
   g.fillStyle = 'rgba(51,23,75,.29)';
   g.fill();
-  const road = new THREE.Mesh(new THREE.PlaneGeometry(width, depth).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({map: tex(plan)}));
+  const paved = new THREE.MeshBasicMaterial({map: tex(plan)});
+  paved.userData.surface = 'road';
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(width, depth).rotateX(-Math.PI / 2), paved);
   road.userData.keepSurface = true;
   scene.add(road);
-  const surround = new THREE.Mesh(new THREE.PlaneGeometry(750, 750).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({color: 0xf1b37b}));
+  const sand = new THREE.MeshBasicMaterial({color: 0xf1b37b});
+  sand.userData.surface = 'sand';
+  const surround = new THREE.Mesh(new THREE.PlaneGeometry(750, 750).rotateX(-Math.PI / 2), sand);
   surround.position.y = -.05;
   surround.userData.keepSurface = true;
   scene.add(surround);
 
+  // Rangoli painted on the forecourts, laid over the paving as worn decals.
+  {
+    const [mandala, m] = canvas(512, 512);
+    m.translate(256, 256);
+    const petals = (n, r, long, wide, color, turn = 0) => {
+      m.fillStyle = color;
+      for (let i = 0; i < n; i++) {
+        m.save(); m.rotate(TAU * (i + turn) / n); m.translate(0, -r);
+        m.beginPath(); m.moveTo(0, long / 2); m.quadraticCurveTo(-wide, 0, 0, -long / 2); m.quadraticCurveTo(wide, 0, 0, long / 2); m.fill();
+        m.restore();
+      }
+    };
+    const hoop = (r, w, color) => { m.strokeStyle = color; m.lineWidth = w; m.beginPath(); m.arc(0, 0, r, 0, TAU); m.stroke(); };
+    hoop(238, 7, '#fff1d2'); hoop(224, 4, '#c8452f');
+    petals(32, 204, 34, 15, '#fff1d2'); petals(16, 160, 78, 40, '#c8452f'); petals(16, 160, 50, 22, '#ffb43c');
+    petals(16, 160, 74, 22, '#17716f', .5);
+    hoop(116, 6, '#fff1d2'); petals(12, 78, 72, 38, '#c23a6d'); petals(12, 80, 44, 20, '#ffd98a');
+    hoop(36, 9, '#17716f'); petals(8, 17, 32, 15, '#fff1d2');
+    const paint = new THREE.MeshBasicMaterial({map: tex(mandala), transparent: true, opacity: .8, depthWrite: false, toneMapped: false});
+    paint.userData.surface = 'decal';
+    const spots = [[56.4, 14, 3.9], [33, -104.6, 3.4], [-51.4, -26.6, 1.9], [12.4, 86, 1.7], [-12.4, 86, 1.7], [12, 30, 1.8], [-12, 30, 1.8]];
+    const decals = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), paint, spots.length);
+    spots.forEach(([x, z, r], i) => {
+      dummy.position.set(x, .018, z); dummy.rotation.set(0, i, 0); dummy.scale.set(r, 1, r); dummy.updateMatrix();
+      decals.setMatrixAt(i, dummy.matrix);
+    });
+    decals.renderOrder = -1; decals.userData.keepSurface = true; decals.position.y = .001;
+    scene.add(decals);
+  }
+
   // Aravalli silhouettes beyond the city wall.
   const distant = new THREE.MeshBasicMaterial({fog: false, toneMapped: false});
+  distant.userData.surface = 'hills';
   const hills = new THREE.IcosahedronGeometry(1, 0);
   for (let i = 0; i < 64; i++) {
     const a = TAU * i / 64;
@@ -511,7 +583,9 @@ export function createCity({scene, camera, scale, width, depth, dead, outline, r
   wash.addColorStop(.5, '#ffddba');
   wash.addColorStop(1, '#ed9e6f');
   skyPaint.fillStyle = wash; skyPaint.fillRect(0, 0, 8, 256);
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(360, 32, 24), new THREE.MeshBasicMaterial({map: tex(skyMap), side: THREE.BackSide, fog: false, toneMapped: false}));
+  const heavens = new THREE.MeshBasicMaterial({map: tex(skyMap), side: THREE.BackSide, fog: false, toneMapped: false});
+  heavens.userData.surface = 'sky';
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(360, 32, 24), heavens);
   scene.add(sky);
   tickers.push(() => sky.position.copy(camera.position));
   for (const [x, y, z, size] of [[-17, 16, 53, 3.25], [47, 31, -112, 7], [36, 20, 31, 4], [-49, 27, 112, 5]]) {
@@ -562,7 +636,7 @@ export function createCity({scene, camera, scale, width, depth, dead, outline, r
     scene.add(mesh);
   }
   return {
-    plan,
+    plan, lights,
     nearRoad: (x, z, tolerance) => routes.some(r => r.some(([u, v], i) => {
       if (!i) return false;
       return segDist(x, z, ...r[i - 1], u, v) < tolerance;

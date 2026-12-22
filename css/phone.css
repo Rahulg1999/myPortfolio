@@ -387,9 +387,11 @@ span.ax-act{visibility:hidden}
 .wd-pin:hover,.wd-pin:focus-visible{transform:translate(-50%,-50%) scale(1.1);border-color:var(--fg)}
 .wd-pin i{width:8px;height:8px;border-radius:50%;background:#6A665E}
 .wd-pin.got i{background:var(--ok);box-shadow:0 0 8px var(--ok)}
-.wd-load{position:absolute;inset:0;display:grid;place-items:center;background:var(--ink);font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--ok);transition:opacity .8s ease;pointer-events:none}
-.wd.ready .wd-load{opacity:0}
-.wd-load span::after{content:'▌';animation:blink 1s steps(1) infinite}
+.wd-load{position:absolute;inset:0;z-index:4;background:#1a1230;transition:opacity .7s ease,transform .9s cubic-bezier(.4,0,.2,1),visibility 0s .9s}
+.wd-load canvas{position:absolute;inset:0;width:100%;height:100%}
+.wd-load span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:600 18px var(--body);color:#fff7e8}
+.wd-load.drawing span{width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.wd.built .wd-load{opacity:0;visibility:hidden;transform:scale(1.12)}
 @keyframes blink{50%{opacity:0}}
 .wd-b.locked{color:var(--faint)}
 .wd-b.new{border-color:var(--wait);color:var(--wait);animation:pulse 1.6s infinite}

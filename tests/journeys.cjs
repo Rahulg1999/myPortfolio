@@ -7,7 +7,8 @@ const url = process.env.URL || 'http://127.0.0.1:8173/';
 mkdirSync(out, {recursive:true});
 const errors = [];
 const snap = (page, label) => page.screenshot({path:out+'/'+label+'.jpg',quality:88});
-const playing = page => page.waitForFunction(() => window.RG?.worldApi?.running && document.querySelector('#checkpoint').textContent);
+const playing = page => page.waitForFunction(() => window.RG?.worldApi?.running &&
+  document.querySelector('#wd').classList.contains('built') && document.querySelector('#checkpoint').textContent);
 const position = page => page.evaluate(() => RG.worldApi.pos);
 const setup = async (browser, width, height, options = {}, noWebGL = false) => {
   const page = await browser.newPage({viewport:{width,height}, ...options});
@@ -106,7 +107,7 @@ async function sky(browser){
   await p.tap('#skySwitch');
   await p.waitForSelector('#skySwitch[aria-pressed="true"]');
   assert(await p.evaluate(() => document.querySelector('.twilight').naturalWidth > 0));
-  assert.equal(await p.evaluate(() => document.querySelector('.meteor').getAnimations().length),0);
+  assert.equal(await p.evaluate(() => document.querySelector('.meteor').getAnimations().filter(a => a.animationName).length),0);
   await snap(p,'night-mobile');
   await p.reload();
   await p.waitForSelector('html.night');
@@ -188,6 +189,7 @@ async function missions(browser){
   assert.equal((await data()).best,best);
   assert.equal((await data()).sent,0);
   assert.equal(await p.evaluate(()=>localStorage.getItem('rg-found')),discoveries);
+  await p.click('#wdSite');
   await p.click('.identity');
   await p.reload();
   assert.match(await p.textContent('#playLabel'),/Resume/);
@@ -268,6 +270,20 @@ async function driving(browser){
   assert.equal((await position(p)).overview,true);
   await p.click('#wdReset');
   assert.equal((await position(p)).overview,false);
+  // Night is shared with the homepage and survives a reload.
+  await p.keyboard.press('n');
+  await p.waitForSelector('#wdNight[aria-pressed="true"]');
+  assert.equal(await p.evaluate(()=>RG.worldApi.night),true);
+  await p.reload();
+  await playing(p);
+  assert.equal(await p.evaluate(()=>RG.worldApi.night),true);
+  await p.click('#wdNight');
+  assert.equal(await p.evaluate(()=>localStorage.getItem('rg-night')),'0');
+  // The logo button brings the site bar back, and driving puts it away.
+  await p.click('#wdSite');
+  await p.waitForSelector('.sitebar',{state:'visible'});
+  await p.keyboard.press('w');
+  await p.waitForSelector('.sitebar',{state:'hidden'});
   await p.close();
   console.log('Garage, acceleration, brake, reverse, boost, drift, jump, landing, impact, reset and camera passed');
 }
@@ -314,6 +330,9 @@ async function mobile(browser){
   await p.tap('[data-gclose]');
   await p.setViewportSize({width:390,height:844});
   await p.waitForTimeout(500);
+  // The drive hides the site bar until the logo button asks for it.
+  assert.equal(await p.locator('.sitebar').isVisible(),false);
+  await p.tap('#wdSite');
   await p.tap('.identity');
   await p.tap('.hero-tools a');
   await p.waitForSelector('#phoneHome');

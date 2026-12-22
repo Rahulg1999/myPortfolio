@@ -3,6 +3,8 @@ import {createFinish} from './finish.js';
 import {signalTower, observatory} from './landmarks.js';
 import {streetAtlas, sights, sightById} from './atlas.js';
 import {sceneryCutaway, garageView} from './view.js';
+import {createSurface} from './surface.js';
+import {createRides} from './rides.js';
 import {createMissions} from './missions.js';
 import {drive, autopilot, createNavigator} from './drive.js';
 import {createCity, ramps} from './city.js';
@@ -100,6 +102,10 @@ export async function createWorld(renderer, RG){
   await Promise.all([['fa', 'assets/icons/app-firearrest.png'], ['ci', 'assets/icons/app-clockedin.png'], ['hr', 'assets/icons/app-sublimehr.png']]
     .map(async ([k, s]) => { icons[k] = await loadImg(s); }));
 
+  // Report progress, then give the browser a moment between heavy steps.
+  const stage = async (value, label) => { RG.stage?.(value, label); await new Promise(r => setTimeout(r)); };
+  await stage(.30, 'Unrolling the city plan');
+
   /* ---------- scene ---------- */
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(INK);
@@ -110,7 +116,7 @@ export async function createWorld(renderer, RG){
   room.dispose();
   pm.dispose();
   const camera = new THREE.PerspectiveCamera(40, 1, 0.5, 500);
-  scene.add(new THREE.HemisphereLight(0xfff6ef, 0xb69dae, 1.62));
+  const hemi = new THREE.HemisphereLight(0xfff6ef, 0xb69dae, 1.62); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff2d8, 2.55); sun.position.set(-52, 70, 32); scene.add(sun);
   const rimL = new THREE.DirectionalLight(0xc5d6ff, .76); rimL.position.set(30, 20, -60); scene.add(rimL);
 
@@ -146,10 +152,13 @@ export async function createWorld(renderer, RG){
   }
 
   const addSolid = (x, z, r, h = 50) => solids.push({x, z, r, h});
-  const {nearRoad} = createCity({
+  await stage(.46, 'Raising Hawa Mahal');
+  const {nearRoad, lights} = createCity({
     scene, camera, scale: S, width: BW, depth: BH, dead: DEAD,
     outline, rnd: mulberry(19), canvas, tex, addSolid, tickers, lite, segDist
   });
+
+  await stage(.64, 'Filling Man Sagar lake');
 
   /* ---------- labels and building parts ---------- */
   const ICON = {
@@ -579,6 +588,7 @@ export async function createWorld(renderer, RG){
     }
   });
 
+  await stage(.76, 'Opening the bazaars');
   /* Knock over the stack on the approach bridge. */
   floorText('My stack.', 'Knock it over', 0, 100, 13);
   const crates = [];
@@ -623,13 +633,15 @@ export async function createWorld(renderer, RG){
   } catch {}
   addEventListener('pagehide', savePosition);
 
+  await stage(.84, 'Hanging the lanterns');
   const clearSight = sceneryCutaway(scene);
   const updateTrees = treeShadows(renderer,scene,sun,lite,reduced);
+  const surface = createSurface({renderer,scene,camera,sun,hemi,rim:rimL,width:BW,depth:BH,lights,lite,reduced,clear:clearSight,tex});
   const carRoot = new THREE.Group(), body = new THREE.Group();
   carRoot.add(body);
   const RIDES = [
-    ['rover', 'Rover', 'All-rounder'], ['racer', 'Racer', 'Low and quick'],
-    ['truck', 'Hauler', 'Big wheels'], ['hover', 'Hover', 'No wheels at all']
+    ['rover', 'Rover', 'All-rounder'], ['racer', 'Racer', 'Rally coupe'],
+    ['truck', 'Hauler', 'Painted lorry'], ['hover', 'Hover', 'Flying rickshaw']
   ];
   const PAINTS = [['Marigold', 0xFFB400], ['Amber', 0xF0954D], ['Signal', 0x3DDC97], ['Ink', 0x23252B], ['Magenta', 0xFF3DF2], ['Cobalt', 0x2F6BFF]];
   const TRAILS = [['off', 'Off'], ['code', 'Code'], ['ribbon', 'Light ribbon'], ['sparks', 'Sparks']];
@@ -648,15 +660,14 @@ export async function createWorld(renderer, RG){
   const cabGlass = std(0x1c3443, 0.24, 0.25);
   const rb = (w, h, d, r, m, x, y, z) => { const o = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, r), m); o.position.set(x, y, z); body.add(o); return o; };
   const bxm = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); body.add(o); return o; };
-  function lamps(y, zf, zb, sx){
+  function lamps(y, zf, zb, sx, own){
     [-sx, sx].forEach(x => {
-      bxm(0.5, 0.22, 0.1, lampM, x, y, zf);
+      if (!own) bxm(0.5, 0.22, 0.1, lampM, x, y, zf);
       const lg = sprite(0xFFE6C0, 1.8, 0.8); lg.position.set(x, y, zf - 0.14); body.add(lg);
       const light = sprite(0xff3722,1.55,.16);
       light.position.set(x,style.ride === 'rover' ? 1.32 : y,zb+.16);
       body.add(light);
       tailLights.push(light);
-      if (style.ride !== 'rover') bxm(0.45, 0.18, 0.1, tailM, x, y, zb);
     });
   }
   function antenna(x, y, z, h){
@@ -686,12 +697,18 @@ export async function createWorld(renderer, RG){
     }
     wheel.add(strips);
   }
+  let fans = [];
+  const rides = createRides({body, canvas, tex, lamps, antenna, plate, tyreGeo, mat: {
+    shell: shellMat, trim: trimMat, lamp: lampM, tail: tailM, glass: cabGlass, dark: MAT.dark, metal: MAT.pin,
+    cream: MAT.cream, rubber: MAT.rubber, cloth: strap, canvasRoll: bedroll
+  }});
   function buildRide(){
     const paint = (PAINTS[style.paint] || PAINTS[0])[1];
     shellMat.color.setHex(paint);
     const trim = paint === AMBER ? 0x23252B : AMBER;
     trimMat.color.setHex(trim); trimMat.emissive.setHex(trim);
     if (hoverGlow) hoverGlow.material.color.setHex((TCOLS[style.tcol] || TCOLS[0])[1]);
+    rides.tint((TCOLS[style.tcol] || TCOLS[0])[1]);
     if (builtRide === style.ride) return;
     builtRide = style.ride;
     // The tyre cache and sprite geometry are shared. Release only ride-owned buffers.
@@ -705,48 +722,15 @@ export async function createWorld(renderer, RG){
     wheels.forEach(w => { w.pivot.traverse(dispose); carRoot.remove(w.pivot); });
     owned.forEach(g => g.dispose());
     wheels.length = tailLights.length = 0;
-    hoverGlow = null; body.position.y = 0;
+    hoverGlow = null; fans = []; body.position.y = 0;
     let wpos = [];
-    if (style.ride === 'racer'){
-      rb(2.5, 0.62, 4.6, 0.28, shellMat, 0, 0.8, 0);
-      rb(0.34, 0.64, 4.62, 0.1, trimMat, -0.42, 0.8, 0); rb(0.34, 0.64, 4.62, 0.1, trimMat, 0.42, 0.8, 0);
-      rb(1.7, 0.5, 1.6, 0.24, MAT.glass, 0, 1.3, 0.4);
-      bxm(2.6, 0.1, 0.6, MAT.dark, 0, 1.6, 2.05); bxm(0.12, 0.45, 0.12, MAT.dark, -0.8, 1.35, 2.05); bxm(0.12, 0.45, 0.12, MAT.dark, 0.8, 1.35, 2.05);
-      bxm(2.62,.1,.48,MAT.dark,0,.49,-2.12);
-      for (const sign of [-1,1]){
-        bxm(.08,.32,.7,trimMat,sign*1.29,1.63,2.05);
-        rb(.36,.22,.24,.05,MAT.dark,sign*.82,.5,2.23);
+    let special = null;
+    if (style.ride !== 'rover' && rides[style.ride]){
+      special = rides[style.ride]((TCOLS[style.tcol] || TCOLS[0])[1]);
+      wheelR = special.wheelR; wpos = special.wheels; fans = special.fans || [];
+      if (special.glow){
+        hoverGlow = sprite((TCOLS[style.tcol] || TCOLS[0])[1], 5, special.glow); hoverGlow.position.set(0, 0.3, 0); body.add(hoverGlow);
       }
-      lamps(0.85, -2.31, 2.31, 0.8); antenna(-0.95, 1.1, 1.7, 0.9); plate(0.62, 2.31);
-      wheelR = 0.5; wpos = [[-1.3, -1.5, 1], [1.3, -1.5, 1], [-1.35, 1.5, 0], [1.35, 1.5, 0]];
-    } else if (style.ride === 'truck'){
-      rb(2.8, 0.9, 4.8, 0.3, shellMat, 0, 1.45, 0);
-      rb(2.6, 1.3, 1.8, 0.3, shellMat, 0, 2.5, -1.3);
-      rb(2.3, 0.7, 0.12, 0.05, MAT.glass, 0, 2.7, -2.22);
-      bxm(2.82, 0.16, 4.82, trimMat, 0, 1.2, 0);
-      [-1.32, 1.32].forEach(x => bxm(0.14, 0.5, 2.6, MAT.dark, x, 2.1, 1.0));
-      bxm(1.6, 0.18, 0.3, lampM, 0, 3.24, -1.6);
-      rb(2.68,.49,.13,.055,shellMat,0,2.08,2.32);
-      bxm(2.82,.09,.2,trimMat,0,2.35,2.32);
-      bxm(2.13,.54,.1,cabGlass,0,2.66,-.39);
-      for(const sign of [-1,1]){
-        bxm(.1,.64,1.22,cabGlass,sign*1.28,2.65,-1.31);
-        bxm(.17,.1,2.65,trimMat,sign*1.32,2.36,1);
-      }
-      lamps(1.55, -2.42, 2.42, 0.95); antenna(-1.1, 3.15, -0.6, 1.5); plate(1.15, 2.42);
-      wheelR = 0.8; wpos = [[-1.55, -1.6, 1], [1.55, -1.6, 1], [-1.55, 1.6, 0], [1.55, 1.6, 0]];
-    } else if (style.ride === 'hover'){
-      rb(2.6, 0.75, 4.2, 0.37, shellMat, 0, 1.7, 0);
-      bxm(2.64, 0.14, 4.24, trimMat, 0, 1.55, 0);
-      const can = new THREE.Mesh(new THREE.SphereGeometry(1.05, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), MAT.glass); can.scale.set(1, 0.8, 1.4); can.position.set(0, 2.05, 0.3); body.add(can);
-      [-1.25, 1.25].forEach(x => bxm(0.12, 0.6, 1.2, MAT.dark, x, 2.2, 1.6));
-      hoverGlow = sprite((TCOLS[style.tcol] || TCOLS[0])[1], 6, 0.75); hoverGlow.position.set(0, 0.4, 0); body.add(hoverGlow);
-      for (const sign of [-1,1]){
-        rb(.44,.35,2.46,.13,MAT.dark,sign*1.28,1.42,.18);
-        rb(.28,.12,2.38,.06,antMat,sign*1.39,1.45,.28);
-      }
-      lamps(1.72, -2.12, 2.12, 0.8); antenna(-0.9, 2.05, 1.5, 1.0); plate(1.5, 2.12);
-      wheelR = 0.55; wpos = [];
     } else {
       // Short-wheelbase field wagon with a luggage rack and full-size spare.
       rb(2.64, 1.14, 4.28, 0.18, shellMat, 0, 1.22, 0);
@@ -787,7 +771,7 @@ export async function createWorld(renderer, RG){
       lamps(1.49, -2.15, 2.17, 1.01); antenna(-1.05, 2.72, 1.82, 0.92); plate(0.78, 2.27);
       wpos = [[-1.28, -1.35, 1], [1.28, -1.35, 1], [-1.28, 1.35, 0], [1.28, 1.35, 0]];
     }
-    const tw = style.ride === 'truck' ? 0.66 : 0.5, wg = tyreGeo(wheelR, tw);
+    const tw = special ? special.tw : 0.5, wg = tyreGeo(wheelR, tw);
     const rim = new THREE.CylinderGeometry(wheelR * 0.6, wheelR * 0.6, tw * 0.86, 36), hub = new THREE.CylinderGeometry(wheelR * 0.2, wheelR * 0.24, tw * 0.98, 20);
     wpos.forEach(([x, z, front]) => {
       const pivot = new THREE.Group(); pivot.position.set(x, wheelR, z);
@@ -795,6 +779,7 @@ export async function createWorld(renderer, RG){
       const r = new THREE.Mesh(rim, MAT.pin); w.add(r);
       const h = new THREE.Mesh(hub, trimMat); w.add(h);
       if (style.ride === 'rover' || style.ride === 'truck') treads(w, wheelR, tw);
+      if (special) rides.dress(w, special);
       carRoot.add(pivot); wheels.push({pivot, w, front});
     });
     carRoot.traverse(obj=>{ if(obj.isMesh && !obj.material.transparent) obj.receiveShadow=true; });
@@ -1176,6 +1161,20 @@ export async function createWorld(renderer, RG){
   if (mini) $('wdMini').addEventListener('click', e => { e.currentTarget.blur(); openMap(); });
   mapUI.addEventListener('click', e => { if (e.target === mapUI || e.target.closest('[data-wdclose]')) closeMap(); });
   $('wdHome').addEventListener('click', e => { e.currentTarget.blur(); RG.toHome(); });
+  const nightBtn = $('wdNight');
+  function setNight(on, instant){
+    surface.adopt(carRoot); surface.setNight(on, instant);
+    nightBtn.setAttribute('aria-pressed', String(on));
+    nightBtn.querySelector('span').textContent = on ? 'Day' : 'Night';
+    nightBtn.setAttribute('aria-label', on ? 'Night. Switch to day' : 'Day. Switch to night');
+  }
+  function toggleNight(){
+    const on = !surface.night;
+    setNight(on);
+    try { localStorage.setItem('rg-night', on ? '1' : '0'); } catch {}
+    RG.syncNight?.(on);
+  }
+  nightBtn.addEventListener('click', e => { e.currentTarget.blur(); toggleNight(); });
   const side = document.querySelector('.wd-side'), menuBtn = $('wdMenu');
   function menu(open){
     side.classList.toggle('open', open); menuBtn.setAttribute('aria-expanded', String(open));
@@ -1204,6 +1203,7 @@ export async function createWorld(renderer, RG){
     else if (e.code === 'KeyM') openMap();
     else if (e.code === 'KeyG') openGarage();
     else if (e.code === 'KeyH') RG.toHome();
+    else if (e.code === 'KeyN' && !e.repeat) toggleNight();
     else if (e.code === 'KeyR') respawn();
   });
   addEventListener('keyup', e => { const k = CODES[e.code]; if (k) keys[k] = false; });
@@ -1611,7 +1611,8 @@ export async function createWorld(renderer, RG){
     }
     body.position.y = sus.y + (hoverGlow ? Math.sin(T * 3) * 0.14 : 0);
     { const q = clamp(sus.y * 0.5, -0.14, 0.1); body.scale.set(1 - q * 0.5, 1 + q, 1 - q * 0.5); body.rotation.x += sus.v * 0.0035; }
-    if (hoverGlow) hoverGlow.material.opacity = 0.55 + 0.25 * Math.sin(T * 6);
+    if (hoverGlow) hoverGlow.material.opacity = 0.34 + 0.12 * Math.sin(T * 6);
+    if (!reduced) for (const f of fans) f.rotation.y += dt * (14 + Math.abs(car.vf) * .7);
     wheels.forEach(w => { w.w.rotation.x = -car.spin; if (w.front) w.pivot.rotation.y = car.turn * 0.45; });
     const above = car.y - (car.floor || 0);
     carShadow.position.y = 0.04 - above;
@@ -1760,6 +1761,8 @@ export async function createWorld(renderer, RG){
   gUI.addEventListener('click', e => { if (e.target === gUI || e.target.closest('[data-gclose]')) closeGarage(); });
   garageBtn(); applyStyle();
 
+  await stage(.92, 'Starting the engine');
+
   /* ---------- the loop ---------- */
   // Drop the full-screen effects first when sustained frame time rises.
   const finish = createFinish(renderer);
@@ -1820,6 +1823,7 @@ export async function createWorld(renderer, RG){
     miniT += dt; if (mx && miniT > 0.12){ miniT = 0; drawMap(mx, mini.width, mini.height, false); }
     skidU.uTime.value = T;
     updateTrees(T,lite || tier>1);
+    surface.update(dt,T,car,finish.active);
     finish.draw(scene,camera);
     frames++;
   }
@@ -1828,6 +1832,8 @@ export async function createWorld(renderer, RG){
     start(){
       if (running) return;
       running = true; wd.hidden = false; size();
+      let dark = false; try { dark = localStorage.getItem('rg-night') === '1'; } catch {}
+      setNight(dark, true);
       if (window.SFX) SFX.engineOn();
       last = performance.now(); raf = requestAnimationFrame(frame);
       requestAnimationFrame(() => wd.classList.add('ready'));
@@ -1845,7 +1851,8 @@ export async function createWorld(renderer, RG){
     goTo, driveTo: setTarget,
     jump(x, z, a = 0){ relocate(x,z,a); },
     get pos(){ return {...car, target, drift:!!keys.drift, boost:!!keys.boost, ride:style.ride, overview}; },
-    get debug(){ return {renderer, scene, camera, frames}; },
+    get debug(){ return {renderer, scene, camera, frames, mirror:surface.mirror}; },
+    get night(){ return surface.night; },
     get quality(){ return {tier, dpr: DPR(), steps: TIERS.length, effects: finish.active}; },
     get running(){ return running; }
   };

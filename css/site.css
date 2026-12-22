@@ -152,7 +152,7 @@ html.immersive{overflow:hidden}
 #wd .wd-map-in p{color:var(--paper)}
 .wd-map-in{max-width:100%}
 @media(min-width:1080px) and (min-height:645px){
-  #mission{left:24px;top:auto;bottom:110px;transform:none}
+  #mission{left:24px;top:auto;bottom:128px;transform:none}
   .wd-toast{top:60px}
 }
 @media(max-width:880px){

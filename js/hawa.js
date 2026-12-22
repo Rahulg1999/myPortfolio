@@ -63,7 +63,9 @@ function sandstone(lite) {
   const map = new THREE.CanvasTexture(tile);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 4;
-  return new THREE.MeshLambertMaterial({map, toneMapped: false});
+  const material = new THREE.MeshLambertMaterial({map, toneMapped: false});
+  material.userData.surface = 'lattice';
+  return material;
 }
 
 function balcony() {

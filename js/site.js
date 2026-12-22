@@ -10,6 +10,22 @@
       closeMenu(); nav.focus();
     }
   });
+  // The drive has the whole screen. The logo button brings this bar back.
+  const site = $('wdSite');
+  function showBar(open){
+    if (root.classList.contains('bar-open') === open) return;
+    root.classList.toggle('bar-open', open);
+    site.setAttribute('aria-expanded', String(open));
+    if (open) document.querySelector('.identity').focus({preventScroll:true});
+    else { closeMenu(); if (root.classList.contains('world')) $('wd').focus({preventScroll:true}); }
+  }
+  site.onclick = () => showBar(!root.classList.contains('bar-open'));
+  document.addEventListener('pointerdown', event => {
+    if (!event.target.closest('.sitebar,#wdSite')) showBar(false);
+  });
+  document.addEventListener('keydown', event => {
+    if (!['Tab','Enter',' ','Shift'].includes(event.key)) showBar(false);
+  });
   const time = new Intl.DateTimeFormat('en-IN', {timeZone:'Asia/Kolkata', hour:'numeric', minute:'2-digit', hour12:false});
   const tick = () => $('indiaTime').textContent = time.format(new Date());
   tick(); setInterval(tick, 15000);
@@ -28,8 +44,53 @@
     }
   }
   addEventListener('scroll', updateNav, {passive:true});
+  // The loading picture draws in a worker. Building the city keeps this thread
+  // busy, and the drawing must not stop while it does.
+  let picture = null;
+  function startPicture(){
+    const box = $('wdLoad'), text = $('wdStage'), canvas = $('wdBuild');
+    let finish, view = null, worker = null, last = 0;
+    const done = new Promise(resolve => finish = resolve);
+    const size = () => ({w:box.clientWidth || innerWidth, h:box.clientHeight || innerHeight, dpr:Math.min(devicePixelRatio || 1,2)});
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const queue = [];
+    const send = m => {
+      if (worker) worker.postMessage(m);
+      else if (view) { if (m.stage) view.stage(m.stage,m.label); else { canvas.width = m.w*m.dpr; canvas.height = m.h*m.dpr; view.size(m.w,m.h,m.dpr); } }
+      else queue.push(m);
+    };
+    const resize = () => send(size());
+    addEventListener('resize',resize);
+    if (canvas.transferControlToOffscreen && window.Worker){
+      try {
+        const surface = canvas.transferControlToOffscreen();
+        worker = new Worker('js/blueprint.js',{type:'module'});
+        worker.onmessage = finish; worker.onerror = () => { box.classList.remove('drawing'); finish(); };
+        worker.postMessage({canvas:surface,still,font:new URL('assets/fonts/dm-sans.woff2',location.href).href,...size()},[surface]);
+      } catch { worker = null; finish(); }
+    } else import('./blueprint.js').then(({createScene}) => {
+      view = createScene(canvas.getContext('2d')); view.still(still);
+      send(size()); queue.forEach(send);
+      const loop = now => { if (!view) return; if (view.frame(now)) finish(); last = requestAnimationFrame(loop); };
+      last = requestAnimationFrame(loop);
+    }).catch(finish);
+    box.classList.add('drawing');
+    return {
+      stage(value,label){ if (label) text.textContent = label; send({stage:value,label}); },
+      async end(){
+        this.stage(1,'Ready to drive');
+        await Promise.race([done,new Promise(r => setTimeout(r,4000))]);
+        $('wd').classList.add('built');
+        removeEventListener('resize',resize);
+        setTimeout(() => { worker?.postMessage({stop:1}); cancelAnimationFrame(last); view = null; },1000);
+      }
+    };
+  }
   let loading;
   async function build(){
+    picture ||= startPicture();
+    RG.stage = (value,label) => picture.stage(value,label);
+    RG.stage(.10,'Surveying the pink city');
     const [THREE, {createWorld}] = await Promise.all([import('three'), import('./world.js')]);
     const renderer = new THREE.WebGLRenderer({canvas:$('gl'), antialias:true, powerPreference:'high-performance'});
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -64,7 +125,7 @@
     const [view, app] = location.hash.split('/');
     const world = view === '#world', phone = view === '#phone';
     const wasImmersive = root.classList.contains('immersive');
-    closeMenu();
+    closeMenu(); showBar(false);
     $('unsupported').hidden = true;
     if (!world && RG.worldApi?.running) RG.worldApi.pause();
     // A hash-only switch keeps the reading position, including midway through a case.
@@ -98,7 +159,14 @@
       try {
         RG.worldApi = await (loading ||= build());
         if(location.hash !== '#world') return;
+        const first = !$('wd').classList.contains('built');
         RG.worldApi.start();
+        if (first && picture){
+          // Let the first frames compile and draw behind the picture.
+          while (RG.worldApi.running && RG.worldApi.debug.frames < 3) await new Promise(r => setTimeout(r,60));
+          await picture.end();
+          if(location.hash !== '#world') return;
+        }
         $('wd').focus({preventScroll:true});
         try { localStorage.setItem('rg-visited','1'); } catch {}
       } catch (error) { loading = null; console.warn('3D view unavailable',error); fallback(); }

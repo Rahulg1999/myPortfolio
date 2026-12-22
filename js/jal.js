@@ -31,6 +31,7 @@ export function jal({scene, block, instance, foliage, column, dome, spike, canva
   const map = tex(tile);
   map.wrapS = THREE.RepeatWrapping;
   const gallery = new THREE.MeshLambertMaterial({map,toneMapped:false});
+  gallery.userData.surface = 'lattice';
   function arcade(w,d,count,side,y,height){
     const geo = new THREE.BoxGeometry();
     const uv = geo.attributes.uv;
@@ -143,6 +144,7 @@ function lakeSurface({scene,block,canvas,tex,tickers,lite,reduced,x,z,depth,leng
       diffuseColor *= texture2D(map, waterUV);
     `);
   };
+  lake.userData.surface = 'water';
   if(!reduced) tickers.push((dt,t)=>{time.value=t;});
   const water = new THREE.Mesh(new THREE.PlaneGeometry(38,43).rotateX(-Math.PI/2).rotateY(-Math.PI/2),lake);
   water.position.set(84.5,.09,z);

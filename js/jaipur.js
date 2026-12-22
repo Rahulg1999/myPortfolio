@@ -64,6 +64,8 @@
     toggle.title = on ? 'See Jaipur by day' : 'See Jaipur at night';
     try { localStorage.setItem(key,on ? '1' : '0'); } catch {}
   }
+  // The drive shares the same sky, so a change there shows here as well.
+  if (window.RG) RG.syncNight = on => { if (on !== root.classList.contains('night')) selectNight(on); };
   toggle.hidden = false;
   toggle.addEventListener('pointerenter',prepare);
   toggle.addEventListener('focus',prepare);

@@ -30,6 +30,10 @@ The game demonstrates offline queueing, retrying after a lost acknowledgement, a
 - Edit professional copy in `index.html`. Keep store URLs, screenshots and app details in `js/content.js`. The FireArrest launcher icon came from the original Android project.
 - `js/site.js` manages navigation, activation and fallback. `js/drive.js`, `js/city.js`, `js/world.js` and `js/missions.js` handle vehicle physics, city rendering, world interactions and progression.
 - `js/atlas.js` draws from the road centre lines and defines the scenic viewpoints. The four original models in `js/hawa.js`, `js/jantar.js`, `js/amer.js` and `js/jal.js` share the city's instanced geometry. The attraction descriptions use [Rajasthan Tourism's guide to Jaipur](https://www.tourism.rajasthan.gov.in/jaipur.html) as a reference.
+- `js/surface.js` adds the shader detail: slab and sandstone tones, blown sand, rooms behind windows, haze, the lake reflection, and the whole day to night change. Materials opt in with `userData.surface`. Phones compile a lighter version, and the reflection only runs while the full-screen effects do.
+- `js/rides.js` builds the Racer, Hauler and Hover. The Rover stays in `js/world.js`.
+- `js/blueprint.js` draws the loading screen in a worker. `js/world.js` reports real progress to it through `stage()`.
+- The drive hides the site bar. The logo button (`#wdSite`) brings it back.
 - `js/wind.js` animates leaves in the vertex shader and reuses the deformation for their shadows. `js/view.js` handles camera obstructions and garage framing. `js/finish.js` adds highlight bloom and depth-based contact shading on supported WebGL 2 screens. Touch devices and low quality settings retain the baked lighting, soft tree shadows and lamp glows. Reduced motion holds foliage and water still.
 - Scroll reveals use IntersectionObserver. Navigation, keyboard focus, printing and reading without JavaScript work independently of those transitions.
 - The main page uses local fonts and Three.js r160. Neon Runner uses its own compatible r128. Licenses are in `assets/fonts`, `js/vendor` and `game/js/vendor`. Some older views use external fonts or scripts.

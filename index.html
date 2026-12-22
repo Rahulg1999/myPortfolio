@@ -35,7 +35,7 @@
 <script defer src="js/jaipur.js"></script>
 </head>
 <body>
-<header class="sitebar">
+<header class="sitebar" id="sitebar">
   <a class="identity" href="#home" aria-label="Rahul.OS home">
     <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="currentColor"/><path d="M10 29V11h12a7 7 0 0 1 4 13l5 5h-7l-8-9h6a2 2 0 0 0 0-4h-7v13" fill="#fff9ed"/><circle cx="29" cy="10" r="3" fill="#ff7140"/></svg>
     RAHUL<span>.OS</span>
@@ -440,12 +440,14 @@ granted ▌</span><span><b>fieldops</b><small>A terminal you type into.</small><
     <span class="wd-isl wait" id="wdIsl"><span class="wd-dot"></span><span id="wdIslTx">JAIPUR</span><span class="wd-prog"><i></i></span></span>
     <span class="wd-r"><span id="wdFound">0/12 found</span><span class="wd-bars" id="wdBars" data-n="2" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span>
   </div>
+  <button class="wd-site" type="button" id="wdSite" aria-expanded="false" aria-controls="sitebar" aria-label="Show the site menu"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M10 29V11h12a7 7 0 0 1 4 13l5 5h-7l-8-9h6a2 2 0 0 0 0-4h-7v13" fill="currentColor"/><circle cx="29" cy="10" r="3" fill="#ff7140"/></svg></button>
   <div class="wd-side">
     <button class="wd-b wd-menu" type="button" id="wdMenu" aria-expanded="false" aria-label="Driving options, map and garage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path class="m-closed" d="M5 12h.01M12 12h.01M19 12h.01"/><path class="m-open" d="M6 6l12 12M18 6L6 18"/></svg></button>
     <button class="wd-b" type="button" id="wdHome"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span>Phone</span></button>
     <button class="wd-b" type="button" id="wdMapBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/></svg><span>Map</span></button>
     <button class="wd-b" type="button" data-snd aria-label="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="s-on" d="M4 9h4l5-4v14l-5-4H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="s-off" d="M4 9h4l5-4v14l-5-4H4zM17 9l5 6M22 9l-5 6"/></svg><span class="snd-tx">Sound on</span></button>
     <button class="wd-b locked" type="button" id="wdGarageBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15l1.6-5h10.8l1.6 5M4 15h16v3H4zM7 18v2M17 18v2"/></svg><span id="wdGarageTx">Garage · 0/12</span></button>
+    <button class="wd-b" type="button" id="wdNight" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg><span>Night</span></button>
     <button class="wd-b" id="wdCamera" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg><span>Camera</span></button>
     <button class="wd-b" id="wdReset"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 4v7h7"/></svg><span>Reset</span></button>
   </div>
@@ -460,7 +462,7 @@ granted ▌</span><span><b>fieldops</b><small>A terminal you type into.</small><
     <button id="continue">Next mission</button>
   </dialog>
   <button class="wd-mini" type="button" id="wdMini" aria-label="Open the map"><canvas id="wdMiniCv" width="184" height="380"></canvas></button>
-  <div class="wd-keys" aria-hidden="true"><span><kbd>WASD</kbd>drive</span><span><kbd>Space</kbd>jump</span><span><kbd>E</kbd>drift</span><span><kbd>Shift</kbd>boost</span><span><kbd>M</kbd>map</span><span><kbd>G</kbd>garage</span><span><kbd>R</kbd>reset</span><span>or click to go</span></div>
+  <div class="wd-keys" aria-hidden="true"><span><kbd>WASD</kbd>drive</span><span><kbd>Space</kbd>jump</span><span><kbd>E</kbd>drift</span><span><kbd>Shift</kbd>boost</span><span><kbd>M</kbd>map</span><span><kbd>G</kbd>garage</span><span><kbd>N</kbd>night</span><span><kbd>R</kbd>reset</span><span>or click to go</span></div>
   <div class="wd-card" id="wdCard" hidden role="status" aria-live="polite">
     <span class="wd-ic" id="wdCardIc"></span>
     <span class="wd-tx"><b id="wdCardT"></b><small id="wdCardS"></small></span>
@@ -496,7 +498,7 @@ granted ▌</span><span><b>fieldops</b><small>A terminal you type into.</small><
       <p class="wd-gl">Trail colour</p><div class="wd-sws" id="gTcol"></div>
     </div>
   </div>
-  <div class="wd-load"><span>Loading Jaipur</span></div>
+  <div class="wd-load" id="wdLoad"><canvas id="wdBuild" aria-hidden="true"></canvas><span id="wdStage" role="status">Building Jaipur</span></div>
 </div>
 
 </body>
