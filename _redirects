@@ -1,10 +1,10 @@
-# Netlify: send working notes and tests to the home page instead of serving them.
-/TODO.md          /  302!
-/PROJECT_PLAN.md  /  302!
-/COPY.md          /  302!
-/DESIGN.md        /  302!
-/README.md        /  302!
-/tests/*          /  302!
-/.DS_Store        /  302!
-/game/.DS_Store   /  302!
-/game/classic/music/.DS_Store  /  302!
+# Send working notes and tests to the home page instead of serving them.
+/TODO.md          /  302
+/PROJECT_PLAN.md  /  302
+/COPY.md          /  302
+/DESIGN.md        /  302
+/README.md        /  302
+/.DS_Store        /  302
+/game/.DS_Store   /  302
+/game/classic/music/.DS_Store  /  302
+/tests/*          /  302

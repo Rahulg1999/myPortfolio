@@ -1,6 +1,6 @@
 # Rahul.OS
 
-Rahul Gupta’s portfolio is a static site. Serve the repository root over HTTP so the browser can load JavaScript modules. Netlify can publish the root directory without a build command.
+Rahul Gupta’s portfolio is a static site. Serve the repository root over HTTP so the browser can load JavaScript modules. Cloudflare Pages publishes the root directory from `main`, with no build command. `_redirects` keeps working notes and tests off the live site, and `404.html` handles wrong addresses.
 
     python3 -m http.server 8173 --bind 127.0.0.1
 
