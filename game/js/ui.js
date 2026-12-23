@@ -6,6 +6,7 @@ import { CUT_BONUS } from './game.js';
 import { GUNS, BASE, hasGun, carried } from './arms.js';
 import { canFull, standalone } from './stage.js';
 const LOCK = '<svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>';
+const KITE = '<path class="tail" d="M24 50q6 5 0 10t0 10"/><path class="face" d="M24 4L44 25 24 50 4 25z"/>';
 const $ = id => document.getElementById(id), MEDALS = ['Bronze', 'Silver', 'Gold', 'Neon'];
 const pop = (el, c) => { el.classList.remove(c); void el.offsetWidth; el.classList.add(c); };
 export const medalOf = l => save.best[l.id] ? l.medals.filter(m => save.best[l.id] <= m).length : 0;
@@ -31,10 +32,16 @@ export class Ui {
     for (const el of $('opts').querySelectorAll('[data-k]')) el.oninput = () => { const k = el.dataset.k; opt[k] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? +el.value : el.value; if (el.type === 'range') el.nextElementSibling.value = el.value; levels(); if (k === 'quality') { this.app.game.ink.scale = 1; this.app.game.ink.resize(); } persist(); };
     const n = diyaCount(); $('threads').innerHTML = THREADS.map((t, i) => `<button ${n < t.need ? 'disabled' : ''} aria-pressed="${save.thread === i}" data-i="${i}"><i style="background:#${t.col.toString(16).padStart(6, '0')}"></i>${t.name}${n < t.need ? `, ${t.need - n} more diyas` : ''}</button>`).join(''); for (const b of $('threads').children) b.onclick = () => { save.thread = +b.dataset.i; persist(); this.app.game.fx.thread(); this.settings(); };
   }
+  /* The day hangs on one kite string. A kite's colour is its medal; only the picked one says its name. */
   menu() {
-    $('levels').innerHTML = LEVELS.map((l, i) => { const o = isOpen(i), b = save.best[l.id], d = (save.diyas[l.id] || []).length; return `<button data-i="${i}" ${o ? '' : 'data-shut'} aria-pressed="${l === this.pick}"><span class="hi">${l.when}</span><b>${l.name}</b><span class="best">${b ? `<i class="medal m${medalOf(l)}"></i>${fmtTime(b)}` : o ? 'Not run yet' : LOCK + 'Locked'}</span></button>`; }).join('');
-    for (const b of $('levels').children) b.onclick = () => { const l = LEVELS[+b.dataset.i], same = l === this.pick; this.pick = l; this.menu(); this.app.preview(l); if (same && isOpen(+b.dataset.i) && b.dataset.t) this.start(l); $('levels').children[+b.dataset.i].focus({ preventScroll: true }); };
-    const i = LEVELS.indexOf(this.pick), o = isOpen(i); $('runWhat').textContent = o ? this.pick.name : 'Finish ' + LEVELS[i - 1].name + ' first'; $('run').disabled = !o; const fresh = BASE.filter(k => save.cuts >= GUNS[k].need && !save.seen.includes(k)); $('arms').classList.toggle('new', !!fresh.length); $('armsWhat').textContent = fresh.length ? 'New: ' + GUNS[fresh.at(-1)].name : GUNS[carried()].name; $('pitch').textContent = i === 0 && !save.cleared.chandpole ? 'The network is down in Jaipur. Carry the data by hand.' : this.pick.line; $('endlessBest').textContent = save.endless ? 'Best ' + save.endless + ' m' : 'Rooftops with no finish';
+    const at = LEVELS.indexOf(this.pick), open = isOpen(at), last = LEVELS[at - 1]; document.body.classList.toggle('fresh', !Object.keys(save.cleared).length && !save.endless && !opt.all);
+    $('levels').innerHTML = LEVELS.map((l, i) => {
+      const o = isOpen(i), b = save.best[l.id], m = medalOf(l), on = i === at, says = b ? 'best ' + fmtTime(b) + (m ? ', ' + MEDALS[m - 1].toLowerCase() : '') : o ? 'not run yet' : 'locked';
+      return `<button data-i="${i}" ${o ? '' : 'data-shut'} aria-pressed="${on}" aria-label="${l.name}, ${l.when.toLowerCase()}, ${says}" style="--q:${(1 - ((i - 3) / 3.5) ** 2).toFixed(3)}"><svg class="kite k${m}" viewBox="0 0 48 78" aria-hidden="true"><g class="halo">${KITE}</g>${KITE}<path class="spar" d="M24 4V50M4 25Q24 13 44 25"/>${o ? `<text x="24" y="33">${i + 1}</text>` : '<path class="bolt" d="M18 24h12v9H18zM20.5 24v-2.5a3.5 3.5 0 0 1 7 0V24"/>'}</svg>${on ? `<span class="tag"><b>${l.name}</b>${b ? `<span>${fmtTime(b)}</span>` : o ? '' : `<span>Finish ${last.name} first</span>`}</span>` : ''}</button>`;
+    }).join('');
+    for (const b of $('levels').children) b.onclick = () => { const l = LEVELS[+b.dataset.i]; this.pick = l; this.menu(); this.app.preview(l); $('levels').children[+b.dataset.i].focus({ preventScroll: true }); };
+    $('run').disabled = !open; $('run').lastElementChild.textContent = open ? 'Run' : 'Locked'; $('run').setAttribute('aria-label', open ? 'Run ' + this.pick.name : 'Locked. Finish ' + last.name + ' first');
+    const fresh = BASE.filter(k => save.cuts >= GUNS[k].need && !save.seen.includes(k)); $('arms').classList.toggle('new', !!fresh.length); $('arms').setAttribute('aria-label', 'Weapons, ' + (fresh.length ? 'new: ' + GUNS[fresh.at(-1)].name : 'carrying ' + GUNS[carried()].name)); $('endless').setAttribute('aria-label', 'Endless' + (save.endless ? ', best ' + save.endless + ' metres' : ''));
   }
   /* ---------- weapon room: one tap picks a gun, there is no second step ---------- */
   room(k) { this.app.game.room = k; this.gunAt = k; this.screen('guns'); this.show(k, true); $('gunStrip').querySelector('[aria-pressed=true]')?.focus({ preventScroll: true }); }

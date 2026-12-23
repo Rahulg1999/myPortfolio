@@ -41,15 +41,14 @@
   <button data-t="dash"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5l7 7-7 7M12 5l7 7-7 7"/></svg>Dash</button><button data-t="duck"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l10 9M9 5l8 7M3 20h18M15 15h5"/></svg>Slide</button><button data-t="swap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>Swap</button><button data-t="fire"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M18 6l-2.5 2.5M8.5 15.5L6 18"/></svg>Fire</button><button data-t="pause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
 </div>
 
-<!-- Menu -->
+<!-- Menu: one button first. Endless and Weapons join it once a level is cleared -->
 <main id="menu" class="screen">
-  <header><a class="back" href="../#neon-runner">← <span>Rahul’s</span> portfolio</a><nav><button data-open="how">How to play</button><button data-open="set">Settings</button></nav></header>
+  <header><a class="ico back" href="../#neon-runner" aria-label="Back to Rahul’s portfolio" title="Rahul’s portfolio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></a><nav><button class="ico" data-open="how" aria-label="How to play" title="How to play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9a4 4 0 1 1 5.6 3.7c-1.1.5-1.6 1.2-1.6 2.3M12 19v.2"/></svg></button><button class="ico" data-open="set" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.5v5M8 14.5v5"/></svg></button></nav></header>
   <section class="title">
     <h1 aria-label="Neon Runner"><span>Neon</span><span>Runner</span></h1>
-    <p id="pitch">The network is down in Jaipur. Carry the data by hand.</p>
-    <div class="cta"><button id="run" class="go"><b>Run</b><span id="runWhat">Chandpole</span></button><button id="endless" class="alt"><b>Endless</b><span id="endlessBest">Rooftops with no finish</span></button><button id="arms" class="alt"><b>Weapons</b><span id="armsWhat">Popper</span></button></div>
+    <div class="cta"><button id="run" class="go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15L20 12z"/></svg><b>Run</b></button><button id="endless" class="alt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8.5a3.5 3.5 0 1 0 0 7c4 0 6-7 10-7a3.5 3.5 0 1 1 0 7c-4 0-6-7-10-7z"/></svg><b>Endless</b></button><button id="arms" class="alt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21V11M7 11L3 4M7 11l4-7M3 4q4 5 8 0M15 13h.1M19 9h.1M21 15h.1"/></svg><b>Weapons</b></button></div>
   </section>
-  <section class="day" aria-label="Levels"><div id="levels" class="strip"></div></section>
+  <section class="day" aria-label="Levels"><svg class="thread" viewBox="0 0 700 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 10Q350 82 700 10"/><path d="M0 10Q350 82 700 10"/></svg><div id="levels"></div></section>
 </main>
 
 <!-- Weapon room -->

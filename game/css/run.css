@@ -47,10 +47,36 @@ body:not([data-screen=load]) #load{opacity:0;pointer-events:none}
 .strip [aria-pressed=true]{background:var(--gold)}.strip [aria-pressed=true] .hi{color:var(--ink)}.strip button:hover:not([aria-pressed=true]){background:#fff}
 .strip [data-shut]{background:#e8dcc6}.strip [data-shut] :is(b,.best){color:var(--soft)}.strip [data-shut][aria-pressed=true]{background:#f3cf83}.strip [data-shut][aria-pressed=true] :is(b,.best){color:var(--ink)}
 .strip button:active{background:#f3dfb9}.strip button:focus-visible{outline-offset:-6px;box-shadow:inset 0 0 0 9px #fff}
-#arms.new{background:#c2255c;color:#fff}
 .medal{width:15px;height:15px;transform:rotate(45deg);border:2px solid var(--ink);display:inline-block;flex:none}
 .m0{background:transparent}.m1{background:#c77c43}.m2{background:#c9d2dc}.m3{background:var(--gold)}.m4{background:var(--rani)}
 .strip [aria-pressed=true] .m3{background:#fff3b0}
+
+/* ---------- launch ----------
+   A title, one button, and the day on a kite string. The strip behind the string and the white edge round each kite keep them readable over every level. */
+.screen header .ico{width:52px;height:52px;padding:0;justify-content:center}
+.ico svg,#menu .cta svg{width:26px;height:26px;flex:none;fill:none;stroke:currentColor;stroke-width:2.7;stroke-linecap:round;stroke-linejoin:round}
+#menu{--day:160px;--sag:26px}
+#menu header{position:relative;z-index:3}#menu .title{position:relative;z-index:2;pointer-events:none}#menu .cta{pointer-events:auto}
+#menu h1{width:fit-content;font-size:clamp(64px,min(14.4cqw,27cqh),236px);transform:rotate(-2.2deg);transform-origin:0 60%;filter:drop-shadow(7px 9px 0 var(--ink))}
+#menu .cta{margin-top:34px}#menu .cta button{flex-direction:row;align-items:center;gap:12px;box-shadow:0 7px 0 var(--ink)}
+#menu .cta b{font-size:19px}#menu #run{min-width:230px;min-height:82px;padding:10px 34px 12px 28px;justify-content:center}#menu #run b{font-size:38px;letter-spacing:-.035em}#menu #run svg{width:36px;height:36px;fill:currentColor}
+#menu .cta button:not(:disabled):active{transform:translateY(7px);box-shadow:0 0 0 var(--ink)}#menu .cta button:disabled{box-shadow:none}
+#menu .cta button:focus-visible{box-shadow:0 0 0 3px #fff}
+#menu .new{position:relative}#menu .new::after{content:"";position:absolute;top:-10px;right:-10px;width:18px;height:18px;background:var(--rani);border:3px solid var(--ink);transform:rotate(45deg)}
+.fresh #menu .alt{display:none}
+#menu .day{position:relative;height:var(--day)}
+#menu .day::before{content:"";position:absolute;inset:-46px 0 calc(-1*max(18px,var(--sb)));background:linear-gradient(to top,rgb(37 18 46/.86) 0 42%,rgb(37 18 46/.5) 72%,transparent);pointer-events:none}
+.thread{position:absolute;left:0;top:0;width:100%;height:calc(var(--sag)*1.85);overflow:visible}.thread path{fill:none;stroke:var(--ink);stroke-width:8;vector-effect:non-scaling-stroke}.thread path+path{stroke:var(--gold);stroke-width:3.5}
+#levels{position:relative;display:grid;grid-template-columns:repeat(7,1fr);height:100%}
+#levels button{position:relative;display:grid;justify-items:center;align-content:start;min-width:0;padding:calc(var(--q)*var(--sag) + 2px) 0 0;outline-offset:-5px}#levels button:focus-visible{box-shadow:inset 0 0 0 8px #fff;border-radius:6px}
+.kite{width:52px;height:84px;overflow:visible;transform-origin:50% 0;transition:transform .2s cubic-bezier(.2,.9,.3,1.5)}
+.kite path{fill:none;stroke:var(--ink);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}.kite .face{fill:var(--paper);stroke-width:4.5}.kite .spar{stroke-width:1.6;opacity:.35}.kite .halo path{stroke:#fff;stroke-width:9.5}.kite .halo .tail{stroke-width:7}
+.kite text{font:800 22px "Bricolage Grotesque";text-anchor:middle;fill:var(--ink)}.kite.k1 .face{fill:#d98f55}.kite.k2 .face{fill:#c9d2dc}.kite.k3 .face{fill:var(--gold)}.kite.k4 .face{fill:#f77ba9}
+#levels [data-shut] .face{fill:#cdbfd2}#levels [data-shut] .bolt{stroke-width:2.4}
+#levels [aria-pressed=true] .kite{transform:scale(1.4)}#levels [aria-pressed=true]:not([data-shut]) .k0 .face{fill:#fff}
+@media (hover:hover){#menu .cta button:not(:disabled):hover{transform:translateY(-3px);box-shadow:0 10px 0 var(--ink)}#levels button:hover .kite{transform:rotate(-6deg)}#levels [aria-pressed=true]:hover .kite{transform:scale(1.4) rotate(-4deg)}}
+.tag{position:absolute;top:calc(var(--q)*var(--sag) + 92px);display:flex;align-items:baseline;gap:9px;white-space:nowrap;background:var(--gold);color:var(--ink);border:3px solid var(--ink);padding:3px 12px 5px;border-radius:4px}.tag b{font-weight:800;font-size:21px;letter-spacing:-.02em;line-height:1.1}.tag span{font-weight:600;font-size:15px;font-variant-numeric:tabular-nums}
+#levels button:first-child .tag{left:0}#levels button:last-child .tag{right:0}
 
 /* ---------- weapon room ---------- */
 .count{background:var(--paper);border:3px solid var(--ink);border-radius:5px;min-height:48px;padding:0 14px;display:flex;align-items:center;gap:.35em;font-weight:600}.count b{font-size:21px}
@@ -118,5 +144,13 @@ body:not(.can-swap) [data-t=swap],body:not(.can-fire) [data-t=fire]{display:none
 @container (max-height:480px){.title h1{font-size:min(14.5cqw,34cqh);line-height:.9}.title h1 span{display:inline}.title h1 span+span{margin-left:.2em}.title p{margin:9px 0 8px;font-size:15px;padding:3px 10px}.title{align-self:center;padding-bottom:0}.strip button{min-height:62px;padding:6px 10px}.strip .hi{display:none}.screen{padding-block:8px 10px}.go,.alt{min-height:48px;padding:5px 18px 6px}.cta .go{min-width:150px}.room h2{font-size:min(10cqw,21cqh)}.title.room p{margin-top:7px;font-size:14px}.title.room #gKind{display:none}.room{width:min(620px,72cqw);display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}.room h2,.title.room #gLine{flex-basis:100%;margin:0}.title.room #gLine{flex:none;margin-right:60%;white-space:nowrap}#gStats{margin:0;padding:4px 12px 6px;gap:16px}#gStats i{width:14px}#gLock{padding:5px 12px 8px;min-width:0}#gLock b{font-size:15px}#resGun{padding-block:3px;margin-bottom:6px}#result .sheet{padding:14px 18px;margin:8px max(12px,var(--sl))}#resTime{font-size:46px!important}#medals{margin:6px 0 8px}#medals li{padding:5px 0}.made{display:none}#resStats div{display:flex;gap:6px;align-items:baseline}#resStats{margin-bottom:8px;gap:18px}.strip button{flex-basis:104px}.strip b{font-size:15px}#resStats dd{font-size:16px}#bossbar{top:80px}}
 @container (max-height:480px) and (max-width:720px){.room{width:92cqw}}
 @container (max-height:345px){.screen{padding-block:5px}.screen header :is(a,button),.count{min-height:44px}.title h1{line-height:.82}.strip button{min-height:56px}.room h2{font-size:min(10cqw,17cqh)}.title h1{font-size:min(13cqw,29cqh)}.title p{margin:5px 0 6px}}
+/* phones on their side: Run sits by the right thumb, the title keeps the left */
+@container (max-height:480px){#menu{--day:112px;--sag:18px}#menu h1{font-size:min(12cqw,26cqh);line-height:.8;filter:drop-shadow(4px 5px 0 var(--ink))}#menu h1 span{display:block}#menu h1 span+span{margin:0}#menu .title{padding-right:0}
+  #menu .cta{position:fixed;right:max(20px,var(--sr));bottom:calc(max(10px,var(--sb)) + var(--day) + 10px);margin:0;flex-wrap:nowrap;flex-direction:row-reverse;align-items:flex-end;gap:10px}#menu .cta .alt{flex-direction:column;justify-content:center;gap:1px;min-height:62px;padding:4px 11px 6px}#menu .cta .alt b{font-size:14px}#menu .cta .alt svg{width:24px;height:24px}
+  #menu #run{min-width:164px;min-height:74px;padding:6px 22px 9px 16px}#menu #run b{font-size:32px}#menu #run svg{width:30px;height:30px}
+  .kite{width:36px;height:58px}#levels [aria-pressed=true] .kite{transform:scale(1.35)}.tag{top:calc(var(--q)*var(--sag) + 64px);padding:1px 9px 3px}.tag b{font-size:17px}.tag span{font-size:14px}}
+@container (max-height:480px) and (max-width:700px){#menu h1{font-size:min(9.2cqw,26cqh)}#menu #run{min-width:122px;padding-inline:12px 16px}#menu #run b{font-size:26px}#menu .cta{gap:8px;right:max(14px,var(--sr))}#menu .cta .alt{padding-inline:8px}}
+@container (max-height:345px){#menu{--day:104px}#menu h1{font-size:min(9.2cqw,22cqh)}}
+@container (max-width:720px) and (min-height:481px){#menu{--day:150px}#menu h1{font-size:clamp(60px,21cqw,130px)}.kite{width:40px;height:65px}.tag{top:calc(var(--q)*var(--sag) + 74px)}#menu .cta .alt{flex:1 1 40%}#menu #run{flex:1 1 100%}}
 @media (prefers-reduced-motion:reduce){*,*::before{animation-duration:.01s!important;transition:none!important}#say.on,#combo.on,#clock.gain #bonus{animation-duration:2s!important;animation-timing-function:steps(1)!important}}
 .nojs{position:fixed;inset:auto 0 0;background:var(--paper);padding:20px;z-index:30}

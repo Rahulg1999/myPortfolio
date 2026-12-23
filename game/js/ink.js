@@ -23,7 +23,7 @@ export const U = {
   uShadow: { value: null },
   uShadowMat: { value: new T.Matrix4() },
   uAtlas: { value: null },
-  uFlash: { value: 0 },
+  uFlash: { value: 0 }, uDot: { value: 5 }, uRich: { value: 1 }, /* print-dot size, and 0 on slow devices to skip the extra shading */
   uSkyA: { value: new T.Vector3() }, uSkyB: { value: new T.Vector3() }, uSkyC: { value: new T.Vector3() },
   uCloud: { value: new T.Vector3() }, uCloudShade: { value: new T.Vector3() }, uSunCol: { value: new T.Vector3() },
   uCloudAmt: { value: .5 }
@@ -69,7 +69,7 @@ precision highp float;
 varying vec3 vP; varying vec3 vN; varying vec4 vColor; varying vec4 vUv; varying vec4 vMeta;
 uniform vec3 uSun,uLight,uShade,uFogCol,uPaper,uFeet; uniform vec2 uFog; uniform float uNight,uFlash;
 uniform highp sampler2D uShadow; uniform sampler2D uAtlas; uniform mat4 uShadowMat;
-uniform vec3 uTint; uniform float uHit,uView;
+uniform vec3 uTint; uniform float uHit,uView,uDot,uRich;
 ${WAVE_GLSL}
 float line(float d,float w){ float a=max(fwidth(d),1e-4); return 1.-smoothstep(w-a,w+a,abs(d)); }
 float grid(float x,float s,float w){ return line((fract(x/s+.5)-.5)*s,w); }
@@ -98,7 +98,7 @@ void main(){
   vec2 uv=vUv.xy, dim=vUv.zw; vec2 e=min(uv,dim-uv); float edge=min(e.x,e.y);
   vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N;
   float dist=distance(vP,cameraPosition); float near=1.-smoothstep(26.,70.,dist);
-  float ink=0.; float glow=0.; float lit;
+  float ink=0.; float glow=0.; float lit; float fall=0.; float under=0.;
   vec2 wv=uView>.5?vec2(1.,0.):wash(vP);
   float on=wv.x;
 
@@ -134,6 +134,7 @@ void main(){
       float sill=max(abs(q.x)-hw-.3,abs(q.y+.09)-.09); base=mix(base,lime,step(sill,0.)); ink=max(ink,line(sill,.022)*fine);
     }
     ink=max(ink,step(.988,vnoise(uv*vec2(.6,7.)+seed*70.))*.3*near);
+    fall=smoothstep(1.,20.,top); under=1.-smoothstep(1.05,2.1,top);
   } else if(style<3.5){                           // run-on wall: indigo block print
     vec2 g=uv/1.5; vec2 f=fract(g)-.5; vec2 i=floor(g);
     float petal=length(f)-.25-.07*cos(atan(f.y,f.x)*6.);
@@ -174,6 +175,11 @@ void main(){
   if(uView>.5) lit=step(.0,dot(N,normalize(uSun+vec3(0.,.55,0.))));
   float topf=step(.7,N.y); float side=mix(.93,1.,topf);
   vec3 shaded=mix(mix(base*uShade,base*.7,.42),base*uLight*side,lit);
+  if(uRich>.5){ /* walls warm at the parapet and cool towards the street, a sunlit edge, and print dots in distant shade */
+    float k=1.-glow; shaded*=mix(vec3(1.05,1.02,.97),vec3(.74,.68,.86),fall*k)*(1.-.2*under*k); shaded+=uLight*lit*(1.-topf)*smoothstep(.32,.06,edge)*step(3.,min(dim.x,dim.y))*step(max(dim.x,dim.y),98.)*.13*near*k;
+    float am=(1.-lit)*(1.-topf*.5)*smoothstep(18.,60.,dist)*(1.-smoothstep(150.,300.,dist))*k;
+    if(am>.01){ float dt=length(fract(mat2(.707,-.707,.707,.707)*gl_FragCoord.xy/uDot)-.5); shaded*=1.-.14*smoothstep(.36,.26,dt)*am; }
+  }
   /* hatching inside shadow, close up only */
   float hs=grid((vP.x+vP.z)*.72+vP.y*1.05,.42,.028)*(1.-lit)*near*.32*(1.-topf*.4);
   shaded=mix(shaded,shaded*.72,hs);
@@ -202,7 +208,7 @@ void main(){
 }`;
 
 const shared = names => Object.fromEntries(names.map(n => [n, U[n]]));
-const surfaceUniforms = ['uTime', 'uSun', 'uLight', 'uShade', 'uFogCol', 'uFog', 'uPaper', 'uNight', 'uWave', 'uFeet', 'uShadow', 'uShadowMat', 'uAtlas', 'uFlash'];
+const surfaceUniforms = ['uTime', 'uSun', 'uLight', 'uShade', 'uFogCol', 'uFog', 'uPaper', 'uNight', 'uWave', 'uFeet', 'uShadow', 'uShadowMat', 'uAtlas', 'uFlash', 'uDot', 'uRich'];
 export function inkMaterial({ view = false, double = false } = {}) {
   return new T.ShaderMaterial({
     vertexShader: vert, fragmentShader: frag, side: double ? T.DoubleSide : T.FrontSide, blending: T.NoBlending,
@@ -212,19 +218,21 @@ export function inkMaterial({ view = false, double = false } = {}) {
 
 /* ---------- sky ---------- */
 const skyMat = new T.ShaderMaterial({
-  depthWrite: false, depthTest: false, blending: T.NoBlending, side: T.BackSide,
-  uniforms: shared(['uSun', 'uSkyA', 'uSkyB', 'uSkyC', 'uCloud', 'uCloudShade', 'uSunCol', 'uCloudAmt', 'uPaper', 'uNight', 'uTime', 'uWave']),
-  vertexShader: `varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.); }`,
+  depthWrite: false, depthTest: true, depthFunc: T.LessEqualDepth, blending: T.NoBlending, side: T.BackSide, /* drawn last, only where nothing covers it */
+  uniforms: shared(['uSun', 'uSkyA', 'uSkyB', 'uSkyC', 'uCloud', 'uCloudShade', 'uSunCol', 'uCloudAmt', 'uPaper', 'uNight', 'uTime', 'uWave', 'uDot', 'uRich']),
+  vertexShader: `varying vec3 vD; void main(){ vD=position; gl_Position=(projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.)).xyww; }`,
   fragmentShader: `precision highp float; varying vec3 vD;
-    uniform vec3 uSun,uSkyA,uSkyB,uSkyC,uCloud,uCloudShade,uSunCol,uPaper; uniform float uCloudAmt,uNight;
+    uniform vec3 uSun,uSkyA,uSkyB,uSkyC,uCloud,uCloudShade,uSunCol,uPaper; uniform float uCloudAmt,uNight,uDot,uRich;
     ${WAVE_GLSL}
     float fbm(vec2 p){ return vnoise(p)*.55+vnoise(p*2.1+7.)*.28+vnoise(p*4.3+3.)*.17; }
     void main(){
       vec3 d=normalize(vD); float h=clamp(d.y*1.35+.04,0.,1.);
-      float b=floor(pow(h,.62)*9.)/8.;
+      float hh=pow(h,.62)*9.; float b=floor(hh);
+      if(uRich>.5) b+=step(length(fract(mat2(.707,-.707,.707,.707)*gl_FragCoord.xy/(uDot*1.5))-.5),.62*smoothstep(.45,1.,fract(hh))); b/=8.; /* dots between the bands */
       vec3 c=b<.45?mix(uSkyC,uSkyB,b/.45):mix(uSkyB,uSkyA,(b-.45)/.55);
       float id=.02;
-      float s=dot(d,normalize(uSun)); float disc=step(mix(.9965,.9978,uNight),s);
+      vec3 sn=normalize(uSun); float s=dot(d,sn);
+      if(uRich>.5&&s>.35){ vec3 sx=normalize(cross(vec3(0.,1.,0.),sn)); float a=atan(dot(d,cross(sn,sx)),dot(d,sx)); c=mix(c,uSunCol,step(.5,fract(a*2.5465+uTime*.012))*smoothstep(.35,.99,s)*mix(.3,.1,uNight)); } /* slow sun rays */ float disc=step(mix(.9965,.9978,uNight),s);
       c=mix(c,mix(c,uSunCol,.35),step(.984,s)); c=mix(c,uSunCol,disc); if(disc>.5) id=.1;
       if(uNight>.5&&d.y>.05){ vec2 g=d.xz/(d.y+.4)*34.; vec2 f=fract(g)-.5; float r=hash(floor(g));
         c=mix(c,vec3(1.,.95,.8),step(length(f),.07*step(.86,r)*(1.+sin(uTime*2.+r*90.)*.4))); }
@@ -257,7 +265,7 @@ const finalMat = new T.ShaderMaterial({
         vec2 o=i<4?vec2(i==0?1.:i==1?-1.:0.,i==2?1.:i==3?-1.:0.):vec2(i<6?.71:-.71,i==4||i==6?.71:-.71); o*=uPx*uW;
         vec4 q=texture2D(tCol,vUv+o); float dq=texture2D(tDepth,vUv+o).r; dm=min(dm,dq);
         s+=step(.0019,abs(q.a-c0.a));
-        if(uNight>.5){ vec3 g=texture2D(tCol,vUv+o*7.).rgb+texture2D(tCol,vUv+o*17.).rgb*.7; bl+=max(g-1.12,0.); }
+        if(uNight>.5){ vec3 g=texture2D(tCol,vUv+o*(i<4?8.:17.)).rgb; bl+=max(g-.66,0.)*(i<4?2.:1.4); }
       }
       float dist=lin(dm); float fade=1.-smoothstep(90.,uFog.y*.8,dist)*.86;
       float e=smoothstep(.2,3.2,s)*fade;
@@ -280,6 +288,21 @@ const finalMat = new T.ShaderMaterial({
 });
 export const F = finalMat.uniforms;
 
+/* Takes the stair steps off every ink line. The first thing to go when a device falls behind. */
+const smoothMat = new T.ShaderMaterial({
+  depthTest: false, depthWrite: false, blending: T.NoBlending, uniforms: { t: { value: null }, px: { value: new T.Vector2() } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }',
+  fragmentShader: `precision highp float; varying vec2 vUv; uniform sampler2D t; uniform vec2 px; const vec3 L=vec3(.299,.587,.114);
+    void main(){
+      vec3 m=texture2D(t,vUv).rgb; float a=dot(texture2D(t,vUv-px).rgb,L),b=dot(texture2D(t,vUv+px*vec2(1.,-1.)).rgb,L),c=dot(texture2D(t,vUv+px*vec2(-1.,1.)).rgb,L),d=dot(texture2D(t,vUv+px).rgb,L),e=dot(m,L);
+      float lo=min(e,min(min(a,b),min(c,d))),hi=max(e,max(max(a,b),max(c,d)));
+      if(hi-lo<max(.04,hi*.1)){ gl_FragColor=vec4(m,1.); return; }
+      vec2 dir=vec2(c+d-a-b,a+c-b-d); dir=clamp(dir/(min(abs(dir.x),abs(dir.y))+max((a+b+c+d)*.03125,.0078)),-6.,6.)*px;
+      vec3 p=.5*(texture2D(t,vUv-dir*.1667).rgb+texture2D(t,vUv+dir*.1667).rgb),q=p*.5+.25*(texture2D(t,vUv-dir*.5).rgb+texture2D(t,vUv+dir*.5).rgb); float z=dot(q,L);
+      gl_FragColor=vec4(z<lo||z>hi?p:q,1.);
+    }`
+});
+
 const shadowMat = new T.ShaderMaterial({
   side: T.DoubleSide,
   vertexShader: `void main(){ vec3 p=position;
@@ -297,14 +320,14 @@ export class Ink {
     r.outputColorSpace = T.LinearSRGBColorSpace; r.autoClear = false; r.shadowMap.enabled = false;
     this.scene = new T.Scene(); this.view = new T.Scene();
     this.cam = new T.PerspectiveCamera(78, 1, .08, 1400); this.vcam = new T.PerspectiveCamera(58, 1, .02, 20);
-    this.sky = new T.Mesh(new T.BoxGeometry(10, 10, 10), skyMat); this.sky.frustumCulled = false; this.sky.renderOrder = -10;
+    this.sky = new T.Mesh(new T.BoxGeometry(10, 10, 10), skyMat); this.sky.frustumCulled = false; this.sky.renderOrder = 10;
     this.scene.add(this.sky);
     this.quad = new T.Mesh(new T.PlaneGeometry(2, 2), finalMat); this.quad.frustumCulled = false;
     this.qs = new T.Scene(); this.qs.add(this.quad); this.qc = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     this.scam = new T.OrthographicCamera(-70, 70, 70, -70, 1, 420);
     this.srt = new T.WebGLRenderTarget(2048, 2048, { depthTexture: new T.DepthTexture(2048, 2048, T.UnsignedIntType), minFilter: T.NearestFilter, magFilter: T.NearestFilter });
     U.uShadow.value = this.srt.depthTexture; U.uAtlas.value = atlas();
-    this.scale = opt.quality === 'auto' ? save.scale || 1 : 1; this.slow = 0; this.fast = 0; this.frame = 0; this.shadowAt = new T.Vector3(1e9, 0, 0); this.shadowOn = -99;
+    this.scale = opt.quality === 'auto' ? save.scale || 1 : 1; this.slow = 0; this.fast = 0; this.rich = save.rich !== false; this.drops = 0; this.frame = 0; this.shadowAt = new T.Vector3(1e9, 0, 0); this.shadowOn = -99;
     this.resize();
   }
   resize() {
@@ -315,15 +338,19 @@ export class Ink {
     this.rt?.dispose(); this.rt?.depthTexture?.dispose();
     this.rt = new T.WebGLRenderTarget(W, H, { depthTexture: new T.DepthTexture(W, H, T.UnsignedIntType), minFilter: T.NearestFilter, magFilter: T.NearestFilter });
     F.tCol.value = this.rt.texture; F.tDepth.value = this.rt.depthTexture; F.uPx.value.set(1 / W, 1 / H);
+    this.smoothed?.dispose(); this.smoothed = null; const rich = U.uRich.value = this.rich && opt.quality !== 'low' ? 1 : 0; U.uDot.value = 5 * clamp(H / 810, .8, 2.4);
+    if (rich) { this.smoothed = new T.WebGLRenderTarget(W, H, { depthBuffer: false }); smoothMat.uniforms.t.value = this.smoothed.texture; smoothMat.uniforms.px.value.set(1 / W, 1 / H); }
     F.uW.value = clamp(H / 760, 1, 2.2); F.uAspect.value = w / h;
     this.cam.aspect = this.vcam.aspect = w / h; this.cam.updateProjectionMatrix(); this.vcam.updateProjectionMatrix();
   }
-  /* Drop or restore resolution when the frame rate leaves the comfortable range. */
+  /* When the frame rate leaves the comfortable range, first drop the extra shading, then resolution. After two tries the extras stay off. */
   adapt(dt) {
     if (opt.quality !== 'auto' || dt > .2) return;
     this.slow = dt > .0225 ? this.slow + dt : Math.max(0, this.slow - dt * 2);
     this.fast = dt < .0175 ? this.fast + dt : 0;
-    if (this.slow > 1.2 && this.scale > .55) { this.scale = Math.max(.55, this.scale * .85); this.slow = this.fast = 0; save.scale = this.scale; this.resize(); }
+    if (this.slow > 1.2 && this.rich) { this.rich = save.rich = false; this.drops++; this.slow = this.fast = 0; this.resize(); }
+    else if (this.fast > 14 && this.scale >= 1 && !this.rich && this.drops < 2) { this.rich = save.rich = true; this.fast = 0; this.resize(); }
+    else if (this.slow > 1.2 && this.scale > .55) { this.scale = Math.max(.55, this.scale * .85); this.slow = this.fast = 0; save.scale = this.scale; this.resize(); }
     else if (this.fast > 14 && this.scale < 1) { this.scale = Math.min(1, this.scale * 1.1); this.fast = 0; save.scale = this.scale; this.resize(); }
   }
   shadows(focus) {
@@ -344,7 +371,8 @@ export class Ink {
     this.shadows(focus);
     r.setRenderTarget(this.rt); r.clear(true, true, false); r.render(this.scene, this.cam);
     if (showView) { const gl = r.getContext(); gl.depthRange(0, .01); r.render(this.view, this.vcam); gl.depthRange(0, 1); }
-    r.setRenderTarget(null); r.render(this.qs, this.qc);
+    this.quad.material = finalMat; r.setRenderTarget(this.smoothed); r.render(this.qs, this.qc);
+    if (this.smoothed) { this.quad.material = smoothMat; r.setRenderTarget(null); r.render(this.qs, this.qc); }
   }
 }
 

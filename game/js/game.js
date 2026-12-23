@@ -33,7 +33,7 @@ export class Game {
   /* ---------- loading ---------- */
   unload() { this.boss?.dispose(); this.boss = null; this.foes.clear(); this.fx.clear(); for (const o of [...this.props.children]) { o.material?.dispose?.(); o.traverse(q => { if (q.userData.own) q.geometry.dispose(); }); o.removeFromParent(); } if (this.level) trash(this.level.group); this.level = null; }
   load(def, seed) {
-    this.unload(); this.def = def; const mood = def.mood || LEVELS[(seed || 0) % 5].mood; const L = this.level = new Level(def, seed || 11); setMood(mood); resetWaves();
+    this.unload(); this.def = def; const mood = def.mood || LEVELS[(seed || 0) % 5].mood; const L = this.level = new Level(def, seed || 11); L.mood = mood; setMood(mood); resetWaves();
     if (def.endless) { this.er = { z: 14, y: 0, x: 0, n: 0, chunks: [] }; L.fall = -13; L.start = { x: 0, y: 0, z: 8, yaw: 0 }; const g = L.g; L.roof(0, 2, 13, 24, 0, { rail: ['s'] }); L.group.add(g.build(mat)); this.er.z = -10; L.sky(40); const w = new Geo(); w.quad([-90, -30, 0], [90, -30, 0], [90, 60, 0], [-90, 60, 0], C.rani, { style: S.water, both: true, keep: true }); this.wall = w.build(matBoth); this.wall.position.z = 60; L.group.add(this.wall); L.g = null; addWave(0, 0, 0, 1e6, 1e5); while (this.er.n < 7) this.grow(); }
     else { def.build(L); if (def.thali) { let k = Math.round((L.route.length - 1) * def.thali); while (k && (typeof L.route[k][0] !== 'number' || L.route[k][3])) k--; const q = L.route[k]; L.item('baati', q[0], q[1] + 1.1, q[2]); } if (!L.noCity && !L.pitCity) { /* built inside the level */ } L.sky(def.boss ? 30 : 55, { y: def.id === 'stepwell' ? 4 : 0 }); L.done(); addWave(L.start.x, L.start.y, L.start.z, 15, 15); }
     this.ink.scene.add(L.group); this.dress(); this.reset();
@@ -61,7 +61,7 @@ export class Game {
   }
   prune(z) {
     const e = this.er, L = this.level; while (e.chunks.length && e.chunks[0].z > z + 30) { const c = e.chunks.shift(); trash(c.m); const dead = new Set(c.boxes); L.world.boxes = L.world.boxes.filter(b => !dead.has(b)); for (const b of c.boxes) { b.on = false; L.world.cells(b, k => { const l = L.world.grid.get(k); if (l) { const i = l.indexOf(b); if (i >= 0) l.splice(i, 1); if (!l.length) L.world.grid.delete(k); } }); } }
-    for (const f of [...this.foes.list]) if (f.z > z + 25) { for (const q of f.tail) q.removeFromParent(); this.foes.drop(f); this.foes.list.splice(this.foes.list.indexOf(f), 1); } this.hookMs = this.hookMs.filter((m, i) => { if (m.position.z > z + 25) { m.removeFromParent(); return false; } return true; }); L.hooks = L.hooks.filter(h => h.z <= z + 25); L.tips.length = 0;
+    for (const f of [...this.foes.list]) if (f.z > z + 25) { this.foes.drop(f); this.foes.list.splice(this.foes.list.indexOf(f), 1); } this.hookMs = this.hookMs.filter((m, i) => { if (m.position.z > z + 25) { m.removeFromParent(); return false; } return true; }); L.hooks = L.hooks.filter(h => h.z <= z + 25); L.tips.length = 0;
   }
   reset() {
     const L = this.level; this.time = 0; this.baatiT = 0; this.calmT = 0; this.holdT = 0; this.loop = 0; this.backT = -99; this.told = false; this.clock = 0; this.found = []; this.moving = false; this.cuts = 0; this.combo = 0; this.comboT = 0; this.bestCombo = 0; this.falls = 0; this.got = []; this.point = null; this.deadT = 0; this.endT = 0; this.finished = false; this.trail = []; this.trailT = 0; this.levelT = 0; this.shown = new Set(); this.hurtV = 0;
@@ -106,6 +106,8 @@ export class Game {
     this.cuts++; save.cuts++; if (!opt.all) for (const k of BASE) if (GUNS[k].need === save.cuts) { this.found.push(k); this.ui.say(GUNS[k].name + ' unlocked', 'Pick it in Weapons'); play('diya'); } this.combo = this.comboT > 0 ? this.combo + 1 : 1; this.comboT = 3.2; this.bestCombo = Math.max(this.bestCombo, this.combo); if (!cut) play('cut'); this.ui.cut(this.combo, cut); if (this.p.dashes < 2) this.p.dashes++; if (this.p.hp < 3) { this.p.hp++; this.ui.hearts(this.p.hp); } this.hitstop = Math.max(this.hitstop, .03);
   }
   onBossDown() { this.ui.boss(false); this.bossEnd = 0; this.ui.say('वो काटा!', 'The city is back online'); addWave(0, 0, 0, 900, 40, 90); }
+  /* 0 on the first level, 6 on the last. Endless warms up as you go. The Charkhi is hard enough by itself, so its guards stay calm. */
+  get heat() { return this.boss?.awake ? 0 : this.er ? Math.min(6, this.er.n / 5) : LEVELS.indexOf(this.def); }
   get shownTime() { return Math.max(0, this.clock - this.cuts * CUT_BONUS); }
   finish() {
     if (this.finished) return; this.finished = true; this.state = 'done'; this.endT = 0; const d = this.def, id = d.id; const res = { def: d, cuts: this.cuts, falls: this.falls, combo: this.bestCombo, diyas: this.got.length, total: this.level.diyas.length, found: this.found };
