@@ -4,17 +4,19 @@ import { spot } from './stage.js';
 export class Input {
   constructor(canvas, onPause) {
     this.keys = new Set(); this.dx = this.dy = 0; this.hits = {}; this.fire = false; this.canvas = canvas; this.stick = [0, 0]; this.t = {}; this.touch = isTouch; this.onPause = onPause; this.live = false; this.pad = [];
-    addEventListener('keydown', e => { if (!this.live) return; const c = e.code; if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ControlLeft'].includes(c) || (e.ctrlKey && !e.metaKey)) e.preventDefault(); if (e.repeat) return; this.keys.add(c); if (c === 'Space') this.hits.jump = true; if (c === 'ShiftLeft' || c === 'ShiftRight') this.hits.dash = true; if (c === 'KeyE' || c === 'KeyF') this.hits.line = true; if (c === 'KeyQ') this.hits.swap = 1; if (/^Digit[123]$/.test(c)) this.hits.gun = +c[5]; });
+    addEventListener('keydown', e => { if (!this.live) return; const c = e.code; if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ControlLeft'].includes(c) || (e.ctrlKey && !e.metaKey)) e.preventDefault(); if (e.repeat) return; this.keys.add(c); if (c === 'Space') this.hits.jump = true; if (c === 'ShiftLeft' || c === 'ShiftRight') this.hits.dash = true; if (c === 'KeyQ') this.hits.swap = 1; if (/^Digit[123]$/.test(c)) this.hits.gun = +c[5]; });
     addEventListener('keyup', e => this.keys.delete(e.code)); addEventListener('blur', () => this.drop());
+    /* the browser can lose a button release (Control-click on a Mac, letting go outside the window), so every mouse event also says whether the left button is really down */
+    for (const k of ['mousemove', 'mousedown', 'mouseup']) addEventListener(k, e => { if (!(e.buttons & 1)) this.fire = false; }, true);
     canvas.addEventListener('mousedown', e => { if (!this.live) return; if (this.locked === false && document.pointerLockElement !== canvas && !this.touch) this.lock(); if (e.button === 0) this.fire = true; if (e.button === 2) this.hits.line = true; e.preventDefault(); });
-    addEventListener('mouseup', e => { if (e.button === 0) this.fire = false; }); canvas.addEventListener('contextmenu', e => e.preventDefault()); addEventListener('contextmenu', e => { if (this.live) e.preventDefault(); });
+    canvas.addEventListener('contextmenu', e => e.preventDefault()); addEventListener('contextmenu', e => { if (this.live) e.preventDefault(); });
     addEventListener('mousemove', e => { if (!this.live || document.pointerLockElement !== canvas) return; if (Math.abs(e.movementX) > 420 || Math.abs(e.movementY) > 420) return; this.dx += e.movementX; this.dy += e.movementY; });
     addEventListener('wheel', e => { if (this.live && Math.abs(e.deltaY) > 4 && performance.now() - (this.wheelT || 0) > 160) { this.wheelT = performance.now(); this.hits.swap = Math.sign(e.deltaY); } }, { passive: true });
     document.addEventListener('pointerlockchange', () => { const on = document.pointerLockElement === canvas; if (on && !this.live) { this.locked = false; document.exitPointerLock(); return; } /* the lock can arrive after the run has ended */ if (this.locked && !on && this.live) onPause(); this.locked = on; }); this.locked = false; this.touches();
   }
   lock() { if (this.touch) return; try { const p = this.canvas.requestPointerLock({ unadjustedMovement: true }); p?.catch?.(() => { try { this.canvas.requestPointerLock()?.catch?.(() => {}); } catch (e) { /* the mouse still works through a click */ } }); } catch (e) { this.canvas.requestPointerLock?.(); } }
   free() { if (document.pointerLockElement) { this.locked = false; document.exitPointerLock(); } }
-  drop() { this.keys.clear(); this.fire = false; this.hits = {}; this.stick = [0, 0]; this.dx = this.dy = 0; }
+  drop() { this.keys.clear(); this.fire = false; this.hits = {}; this.stick = [0, 0]; this.t = {}; this.dx = this.dy = 0; }
   touches() {
     const S = document.getElementById('stick'), knob = S.firstElementChild, L = document.getElementById('lookpad'); let sid = null, ox = 0, oy = 0, lid = null, lx = 0, ly = 0;
     const cap = (el, e) => { try { el.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } };

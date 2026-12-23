@@ -1,4 +1,4 @@
-// Neon Runner. Usage: node tests/runner.cjs [levels|endless|input|touch|phone|weapons|buttons|menus|steady|hits] with the site served on URL.
+// Neon Runner. Usage: node tests/runner.cjs [levels|endless|input|touch|phone|weapons|buttons|menus|steady|hits|diyas|pause] with the site served on URL.
 // "levels" and "endless" step the simulation directly through the game's own test player, so a full run takes seconds.
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
@@ -71,6 +71,10 @@ const groups = {
     const face = () => p.evaluate(() => { const g = __run.game, q = g.p, f = g.foes.list[0]; Object.assign(q, { x: 0, y: 0, z: -36, px: 0, py: 0, pz: -36, vx: 0, vz: 0 }); const c = g.foes.centre(f), h = q.head(); q.yaw = Math.atan2(-(c[0] - h[0]), -(c[2] - h[2])); q.pitch = Math.atan2(c[1] - h[1], Math.hypot(c[0] - h[0], c[2] - h[2])); });
     await p.mouse.move(683, 384); await p.mouse.down(); for (let i = 0; i < 12 && !(await at()).cuts; i++) { await face(); await p.waitForTimeout(50); } await p.mouse.up(); const s = await at(); assert.ok(s.cuts >= 1, 'left click pops a kite');
     await face(); await p.waitForTimeout(400); await face(); await p.mouse.click(683, 384, { button: 'right' }); await p.waitForTimeout(700); assert.ok((await at()).cuts > s.cuts, 'right click cuts with the line');
+    /* only the right button throws the line, and the gun stops even when the browser never reports the release */
+    await p.evaluate(() => { const a = __run.game.arms; window.used = { line: 0, shot: 0 }; for (const [k, n] of [['line', 'line'], ['fire', 'shot']]) { const f = a[k].bind(a); a[k] = () => { used[n]++; f(); }; } }); const used = () => p.evaluate(() => { const u = { ...used }; used.line = used.shot = 0; return u; });
+    for (const k of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyE', 'KeyF', 'KeyC', 'KeyQ', 'Tab']) { await p.keyboard.press(k); await p.waitForTimeout(40); } assert.deepEqual(await used(), { line: 0, shot: 0 }, 'no key throws the line or shoots'); await p.mouse.click(683, 384, { button: 'right' }); await p.waitForTimeout(60); assert.deepEqual(await used(), { line: 1, shot: 0 }, 'one right click is one throw');
+    await p.evaluate(() => document.getElementById('view').dispatchEvent(new MouseEvent('mousedown', { button: 0, buttons: 1, bubbles: true }))); await p.waitForTimeout(150); assert.ok((await used()).shot > 0, 'holding the left button shoots'); await p.mouse.move(690, 384); await p.waitForTimeout(60); await used(); await p.waitForTimeout(400); assert.deepEqual(await used(), { line: 0, shot: 0 }, 'the gun stops when the button is up');
     await p.keyboard.press('KeyP'); await p.waitForTimeout(100); const c1 = await at(); await p.waitForTimeout(250); assert.deepEqual([c1.state, (await at()).clock], ['pause', c1.clock], 'pause stops the clock'); assert.ok(await p.isVisible('#resume')); await p.click('#resume'); assert.equal((await at()).state, 'play');
   },
   async touch(b) {
@@ -129,6 +133,40 @@ const groups = {
     for (const [id, most] of [['chandpole', 170], ['nahargarh', 130]]) { await p.evaluate(id => { __run.opt.all = true; __run.app.start(__run.LEVELS.find(l => l.id === id)); }, id); const a = await calls(); await p.evaluate(() => { for (let i = 0; i < 25; i++) __run.app.restart(); }); const c = await calls(); console.log(id, a, 'draw calls,', c, 'after 25 restarts'); assert.ok(c <= a + 6, id + ' gets heavier with every restart'); assert.ok(c <= most, id + ' draws too much: ' + c); }
     /* a device that cannot keep up loses the extra shading before it loses sharpness */
     const r = await p.evaluate(() => { const k = __run.game.ink; __run.opt.quality = 'auto'; k.scale = 1; k.rich = true; k.slow = 0; const out = []; for (let i = 0; i < 90; i++) { k.adapt(.03); if (out.at(-1) !== k.rich + ' ' + k.scale.toFixed(2)) out.push(k.rich + ' ' + k.scale.toFixed(2)); } return out.slice(0, 3); }); assert.deepEqual(r, ['true 1.00', 'false 1.00', 'false 0.85']);
+  },
+  /* every diya can be picked up: plays the same varied attempts (walks, runs, jumps, dashes, line throws) from each piece of ground near it, and the best spot must work at least one time in five */
+  async diyas(b) {
+    const ids = ['chandpole', 'bazaar', 'jalmahal', 'bagru', 'pinkline', 'stepwell', 'nahargarh'];
+    /* ground the main route passes by but does not list: the ends of the Stepwell beam, the open yard of the last fort, and a tower you walk up by its ramp */
+    const more = { stepwell: [[-20.6, -20.7, -4], [20.6, -20.7, 4]], nahargarh: [[-22, 0, -7], [22, 0, -7], [0, 0, -24], [14, 0, 0], [-22, 5.5, -20]] };
+    const all = (await Promise.all(ids.map(async id => { const p = await open(b, { viewport: { width: 320, height: 180 } });
+      const out = await p.evaluate(([id, more]) => {
+        const { app, game: g, LEVELS, opt } = __run, D = 1 / 120, quiet = new Proxy({}, { get: () => () => {} }); opt.all = true; app.start(LEVELS.find(l => l.id === id)); g.frame = () => {};
+        const L = g.level, P = g.p, ground = L.route.filter(q => typeof q[0] === 'number' && !['w', 'l', 'u'].includes(q[3])).concat(more); g.foes.clear(); g.ui = g.fx = quiet; g.hurt = () => {}; let lost = false; g.fall = g.die = () => { lost = true; };
+        let seed = 7; const rnd = (a, c) => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return a + ((t ^ t >>> 14) >>> 0) / 4294967296 * (c - a); };
+        const attempt = (d, from, calm) => { /* one try in four is a careful walk straight at it, the rest are running jumps */
+          g.levelT = rnd(0, 9); L.motion?.forEach(f => f(0, g.levelT)); const w = calm ? .7 : 2; P.reset({ x: from[0] + rnd(-w, w), y: from[1] + .05, z: from[2] + rnd(-w, w), yaw: 0 }); lost = false; g.moving = true;
+          const jumps = calm ? [] : [rnd(.05, 1.6)]; while (!calm && jumps.length < 5 && rnd(0, 1) < .78) jumps.push(jumps.at(-1) + rnd(.12, 1)); const turn = calm ? [[0, 0]] : [[0, rnd(-.7, .7)], [rnd(.3, 1.4), rnd(-.5, .5)], [rnd(1.4, 2.6), rnd(-.4, .4)]]; let dash = !calm && rnd(0, 1) < .5 ? rnd(.2, 2.4) : 99, line = !calm && L.hooks.length && rnd(0, 1) < .5 ? rnd(.2, 2.4) : 99;
+          for (let t = 0; t < 4.5 && !lost; t += D) {
+            const dx = d.x - P.x, dz = d.z - P.z, flat = Math.hypot(dx, dz); if (Math.hypot(dx, P.y + .9 - d.y, dz) < 2) return true;
+            P.yaw = Math.atan2(-dx, -dz) + turn.filter(q => t >= q[0]).at(-1)[1]; P.pitch = 0; const i = { x: 0, y: flat < .8 && P.grounded ? 0 : 1, dx: 0, dy: 0, jump: true, duck: false };
+            if (t >= jumps[0]) { jumps.shift(); i.jumpHit = true; } if (t >= dash) { dash = 99; i.dashHit = true; }
+            if (t >= line) { line = 99; const h = P.head(), k = L.hooks.map(q => [Math.hypot(q.x - h[0], q.y - h[1], q.z - h[2]), q]).sort((a, c) => a[0] - c[0])[0]; if (k[0] < 36) { P.yaw = Math.atan2(-(k[1].x - h[0]), -(k[1].z - h[2])); P.pitch = Math.atan2(k[1].y - h[1], Math.hypot(k[1].x - h[0], k[1].z - h[2])); g.arms.line(); } }
+            g.levelT += D; L.clock = g.levelT; L.motion?.forEach(f => f(D, g.levelT)); P.step(D, i); g.arms.lineCool -= D;
+          } return false; };
+        return L.diyas.map((d, k) => { const near = ground.map(q => [Math.hypot(q[0] - d.x, (q[1] - d.y) * .7, q[2] - d.z), q]).sort((a, c) => a[0] - c[0]).filter((q, i) => i < 7 || q[0] < 30 && more.includes(q[1])).map(q => q[1]); const best = Math.max(...near.map(q => { let n = 0; for (let i = 0; i < 48; i++) if (attempt(d, q, i % 4 === 3)) n++; return n; })); return { name: id + ' ' + (k + 1), rate: Math.round(best / .48) }; });
+      }, [id, more[id] || []]); await p.context().close(); return out; }))).flat();
+    console.log(all.map(r => r.name + ' ' + r.rate + '%').join(', ')); assert.equal(all.length, 21); assert.deepEqual(all.filter(r => r.rate < 20).map(r => r.name), [], 'some diyas are too hard to reach');
+  },
+  /* paused is a still picture: nothing in the level moves, and it carries on from the same moment */
+  async pause(b) {
+    const p = await open(b, { viewport: { width: 640, height: 360 } });
+    for (const id of ['chandpole', 'jalmahal', 'bagru', 'pinkline', 'stepwell', 'nahargarh']) {
+      const r = await p.evaluate(async id => { const { app, game: g, LEVELS, ui, opt } = __run, wait = ms => new Promise(q => setTimeout(q, ms)), frame = () => new Promise(requestAnimationFrame); opt.all = true; ui.closeAll(); app.start(LEVELS.find(l => l.id === id)); g.moving = true; g.shakeV = .5; await wait(350);
+        const where = () => JSON.stringify([g.level.world.movers.map(m => [m.x, m.y1, m.z]), g.foes.list.map(f => g.foes.centre(f)), g.levelT, g.clock, g.p.x, g.p.y, g.p.z, g.diyaMs.map(m => m.rotation.y), g.level.flood?.y]); const picture = () => { g.frame(0, performance.now() / 1000); return g.ink.r.domElement.toDataURL(); };
+        app.pause(); await frame(); await frame(); const a = where(), x = picture(); await wait(500); const c = where(), y = picture(); const t = g.levelT; ui.closeAll(); app.resume(); await wait(200); const jump = g.levelT - t; return { still: a === c, same: x === y, runs: where() !== c, jump }; }, id);
+      assert.ok(r.still, id + ' keeps moving while paused'); assert.ok(r.same, id + ' the paused picture changes'); assert.ok(r.runs && r.jump < .4, id + ' does not carry on after the pause, jumped ' + r.jump);
+    }
   },
   async menus(b) {
     await Promise.all([[1366, 768], [390, 844], [844, 390], [320, 568]].map(async ([width, height]) => {

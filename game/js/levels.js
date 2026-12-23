@@ -85,7 +85,7 @@ function bazaar(L) {
   L.foe('shield', 0, 5, -196).foe('kite', -7, 6, -204).foe('kite', 7, 6, -204); L.pole(-7, 11, -204, -1, -9).pole(7, 11, -204, 1, -9);
   L.roof(-9, -217, 8, 9, 5, { c: C.pink }).roof(9, -217, 8, 9, 5, { c: C.pink }).plank(0, 5, -217, 11, 2.6);
   L.slab(0, 8, -229.5, 26, 1, 8, { c: C.cream }).finish(0, 8, -229.5).ramp(9, 8, -223.5, 4, 3, 4.6).ramp(-9, 8, -223.5, 4, 3, 4.6);
-  L.diya(15, 3, -23).diya(-7, F + 1.2, -100).diya(0, 13.6, -204);
+  L.diya(15, 1.8, -23).diya(-7, F + 1.2, -100).diya(0, 8.4, -212);
   L.go([0, 0, 8], [0, 0, -6.6, 'j'], [0, -5, -11.5], [0, F, -24], [0, F, -45], [0, F, -56, 's'], [0, F, -66], [0, F, -72], [0, F, -84, 'j'], [0, F + 1.3, -91.5, 'u'], [0, 0, -108], [3.6, 0, -118.2, 'j'], [4.3, 3, -128, 'w'], [4.3, 3, -138, 'j'], [-3.3, 4, -146, 'w'], [-3.3, 4, -157, 'j'], [0, 2, -168], [0, 2, -178], [5, 2, -185, 'j'], [6.6, 6, -188, 'l'], [9, 5, -217], [9, 8, -226], [0, 8, -229.5]);
   L.city({ rise: [6, 13], level: () => 0, margin: 5 });
 }
@@ -174,7 +174,7 @@ function pinkline(L) {
   L.relay(0, 0, -115); car(0, -153, 26); L.relay(0, 0, -146); car(-7.5, -184, 30); L.foe('turret', -7.5, 0, -194).foe('kite', -4, 5, -168).relay(-7.5, 0, -175);
   L.blue(-3.4, .2, -186, .5, 6, 24); car(0, -215, 26); L.relay(0, 0, -206).foe('fighter', 4, 7, -225).foe('kite', 0, 5, -230).foe('kite', 0, 6, -240); L.pole(0, 10, -246, 0, 11); car(0, -239, 15); /* a coupled wagon closes the long gap */
   car(0, -262, 24); L.finish(0, 0, -268); L.g.box(0, 0, -272.6, 4.4, 1.6, 2.4, C.rani).box(0, -3.4, -275.4, 4.4, 3.2, 3, C.rani); L.solid(0, 0, -272.6, 4.4, 1.6, 2.4);
-  L.diya(7.5, 5.4, -82).diya(0, 7.6, -190).diya(-7.5, 1.2, -172);
+  L.diya(7.5, 5.4, -82).diya(-5.4, 5.4, -190).diya(-7.5, 1.2, -172);
   L.go([0, 0, 6], [0, 0, -16.6, 'j'], [0, 0, -26], [0, 0, -45.6, 'j'], [0, 0, -56], [0, 0, -72], [1.6, 0, -74.4, 'j'], [7, 0, -82], [7.5, 0, -100], [6.8, 0, -109.4, 'j'], [0, 0, -117], [0, 0, -136.6, 'j'], [0, 0, -146], [-1.4, 0, -165.4, 'j'], [-7, 0, -174], [-7.5, 0, -190], [-6.6, 0, -198.4, 'j'], [0, 0, -208], [0, 0, -227.5, 'j'], [0, 0, -235], [0, 0, -246, 'j'], [0, 0, -254], [0, 0, -268]);
   /* the city rushing by on a loop */
   const LEN = 280, tile = new Geo(); const r = L.r;
@@ -211,7 +211,7 @@ function stepwell(L) {
   const guard = (kind, s, i, u, y = 0) => { const [x, z] = sideAt(s, u, half(i) + (y ? -5 : 1.9)); L.foe(kind, x, T_(y ? i : i + 1) + y, z); };
   guard('turret', 0, 1, 9); guard('turret', 2, 1, -9); guard('kite', 0, 3, -6, 4); guard('kite', 1, 3, 4, 4); guard('shield', 0, 4, 4, 4.5); guard('shield', 3, 4, -4, 4.5); guard('turret', 0, 4, -15); guard('turret', 2, 4, 12); guard('turret', 1, 3, -12); guard('fighter', 0, 5, 0, 7); guard('fighter', 2, 6, 6, 7); guard('kite', 0, 6, 8, 4); guard('kite', 3, 6, -10, 4); guard('sniper', 2, 5, -4); guard('kite', 0, 2, 6, 4.5); guard('kite', 0, 5, -8, 5);
   /* fallen beams: a short cut across, if you dare */
-  const beam = (x0, z0, x1, z1, y) => { const l = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(x1 - x0, z1 - z0); L.g.box((x0 + x1) / 2, y - .5, (z0 + z1) / 2, 1.1, .5, l, C.wood, { yaw: a, style: S.plank }); L.solid((x0 + x1) / 2, y - .5, (z0 + z1) / 2, 1.1, .5, l, a); };
+  const beam = (x0, z0, x1, z1, y) => { const l = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(x1 - x0, z1 - z0); L.g.box((x0 + x1) / 2, y - .5, (z0 + z1) / 2, 1.6, .5, l, C.wood, { yaw: a, style: S.plank }); L.solid((x0 + x1) / 2, y - .5, (z0 + z1) / 2, 1.6, .5, l, a); };
   beam(-half(3) + .6, -4, half(3) - .6, 4, T_(3) + .1); beam(-half(5) + .6, 7, half(5) - .6, -7, T_(5) + .1);
   /* come back at the foot of a flight, facing up it, never facing the pit */
   const back = (s, i) => { const u = pairAt(s, i) - run - 1.6, [x, z] = sideAt(s, u, half(i) - dep / 2); return { x, y: T_(i), z, yaw: s % 2 ? Math.PI : -Math.PI / 2 }; };
@@ -288,7 +288,7 @@ function nahargarh(L) {
   L.nodes = []; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const x = a * 22, z = b * 20; L.slab(x, 5.5, z, 7, 5.5, 7, { c: F, style: S.facade }); L.blue(x - a * 5.6, 0, z, .6, 6.5, 13); L.ramp(x, 5.5, z - b * 6.7, 4, 5.5, 6.4, b > 0 ? Math.PI : 0, { c: C.gold }); L.chhatri(x + a * 7.4, 0, z + b * 8, 1.3, 0xd9c6ee); L.nodes.push([x, 5.5, z]); L.hook(x * .55, 12, z * .5); L.g.cyl(x * .55, 0, z * .5, .22, .14, 12.8, 6, C.gold, { keep: true }); L.solid(x * .55, 0, z * .5, .4, 12, .4); }
   L.awning(-30, 2.8, 0, 6, 5, Math.PI / 2, C.gold, 18).awning(30, 2.8, 0, 6, 5, -Math.PI / 2, C.rani, 18); L.item('rocket', -14, 1, 0).item('ladi', 14, 1, 0).item('rocket', 0, 1, -29);
   L.finish(0, 0, 0); L.end.locked = true; L.boss = { x: 0, y: 0, z: 0 };
-  L.diya(-22, 9.6, -20).diya(30, 8, 0).diya(0, 1, -33.4);
+  L.diya(-22, 8.9, -20).diya(30, 8, 0).diya(0, 1, -33.4);
   L.tip(0, 0, 70, 6, 'The Charkhi feeds every jammer kite in Jaipur').tip(0, 0, 30, 6, 'Break the lit spools on the towers, then hit the core');
   L.go([0, -20, 202], [0, -20, 184.6, 'j'], [-3, -18, 172], [-2, -18, 167.6, 'j'], [3.6, -16.2, 156], [1.2, -16.2, 150.6, 'j'], [-.2, -14, 144, 'w'], [-.2, -13, 128, 'j'], [-3.6, -13, 115], [-1, -13, 106], [-1, -5, 92], [0, -5, 90.4], [0, 0, 80], [0, 0, 60], [0, 0, 60, 'j'], [1.5, -.6, 47.5], [1.5, -.6, 45.8, 'j'], [0, 0, 33]);
   const r = L.r; L.claim(0, 0, 80, 170);
