@@ -49,7 +49,7 @@
     }
     return loading;
   }
-  async function selectNight(on){
+  async function selectNight(on,keep = true){
     if (on) {
       toggle.setAttribute('aria-busy','true');
       const ready = await prepare();
@@ -62,10 +62,12 @@
     root.classList.toggle('night',on);
     toggle.setAttribute('aria-pressed',String(on));
     toggle.title = on ? 'See Jaipur by day' : 'See Jaipur at night';
-    try { localStorage.setItem(key,on ? '1' : '0'); } catch {}
+    if (keep) try { localStorage.setItem(key,on ? '1' : '0'); } catch {}
   }
   // The drive shares the same sky, so a change there shows here as well.
   if (window.RG) RG.syncNight = on => { if (on !== root.classList.contains('night')) selectNight(on); };
+  // Sky shots look best in the dark. A visitor's own choice still wins, and this one is not saved.
+  if (window.RG) RG.festiveNight = () => { try { if (localStorage.getItem(key) !== null) return; } catch {} selectNight(true,false); };
   toggle.hidden = false;
   toggle.addEventListener('pointerenter',prepare);
   toggle.addEventListener('focus',prepare);

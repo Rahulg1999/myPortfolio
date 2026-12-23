@@ -41,7 +41,7 @@ export function fromCode(code,cloud = 0){
 const URL_NOW = 'https://api.open-meteo.com/v1/forecast?latitude=26.92&longitude=75.79&current=weather_code,cloud_cover,temperature_2m';
 const FRESH = 30*60000;
 
-// One small request at most every half hour, and only while someone drives.
+// One small request at most every half hour, from the home page or the drive.
 // Offline or blocked, the sky simply stays clear.
 export async function jaipurWeather(){
   try {
