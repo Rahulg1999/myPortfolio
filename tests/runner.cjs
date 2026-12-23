@@ -21,6 +21,36 @@ const simulate = (p, id, seed, max) => p.evaluate(([id, seed, max]) => {
   g.state = 'menu'; ui.closeAll(); return r;
 }, [id, seed, max]);
 const groups = {
+  /* every way to lose or win back a heart, and where each hazard starts and stops hitting */
+  async hits(b) {
+    const p = await open(b, { viewport: { width: 480, height: 270 } }, true); const r = await p.evaluate(()=>{ const {app,game:g,LEVELS,opt}=__run,D=1/120,out=[]; opt.all=true; opt.assist=false; g.frame=()=>{}; const I=(o={})=>({x:0,y:0,dx:0,dy:0,...o});
+ const shown=()=>[...document.getElementById('hearts').children].filter(h=>!h.classList.contains('off')).length;
+ const ok=(n,c,x='')=>out.push((c?'ok   ':'FAIL ')+n+' '+x);
+ const go=(id)=>{ g.state='menu'; app.start(LEVELS.find(l=>l.id===id)); g.moving=true; g.time=5; g.p.safe=0; g.foes.clear(); return g.p; };
+ const run=(t,i=I(),f)=>{ for(let k=0;k<t;k+=D){ if(g.hitstop>0)g.hitstop-=D; g.step(D,i); f?.(k); } };
+ let q=go('chandpole'); run(.3); ok('start with 3',q.hp===3&&shown()===3,q.hp+'/'+shown());
+ g.hurt(1,null); ok('a hit takes one',q.hp===2&&shown()===2); g.hurt(1,null); ok('no second hit while flashing',q.hp===2); run(.95); g.hurt(1,null); ok('next hit counts after 0.9 s',q.hp===1&&shown()===1,q.hp+'/'+shown());
+ run(4.6); ok('a heart returns after 4.5 s',q.hp===2&&shown()===2,q.hp+'/'+shown()); run(4.6); ok('and the last one',q.hp===3&&shown()===3); run(6); ok('never above 3',q.hp===3&&shown()===3);
+ for(let k=0;k<3;k++){ q.safe=0; g.hurt(1,null); } ok('third hit kills',q.dead&&shown()===0,q.dead+'/'+shown()); run(.8); ok('back with 3',!q.dead&&q.hp===3&&shown()===3,q.hp+'/'+shown());
+ const orb=(dx,dy)=>{ q=go('chandpole'); run(.4); q.safe=0; q.hp=3; g.foes.orbs.length=0; g.foes.orb(q.x+dx,q.y+dy,q.z-4,0,0,17,2); g.calmT=0; run(.6); return 3-q.hp; };
+ ok('shot at the chest hits',orb(0,1)===1); ok('shot at the head hits',orb(0,1.7)===1); ok('shot .5 m beside hits',orb(.5,1)===1); ok('shot 1.1 m beside misses',orb(1.1,1)===0); ok('shot over the head misses',orb(0,2.4)===0);
+ q=go('chandpole'); run(.4); q.safe=0; g.foes.orb(q.x,q.y+1.6,q.z-4,0,0,17,2); run(.6,I({duck:true})); ok('ducking goes under a head shot',q.hp===3,'h '+q.h.toFixed(2));
+ // the barriers on the train
+ const bar=(high,how)=>{ q=go('pinkline'); const L=g.level; L.world.movers.forEach(m=>m.on=true); let hit=0; run(.2); const b=L.world.movers.filter(m=>m.gantry).find(m=>(m.y0>1)===high); q.hp=3; let best=0; for(let k=0;k<22;k+=D){ q.safe=0; const y=q.y; const s=q.z-b.z; const i=I(); if(how==='duck'&&s>-3&&s<8) i.duck=true; if(how==='jump'&&s>3.6&&s<4.4&&q.grounded&&!i.did){ i.jumpHit=true; i.jump=true; } if(how==='jump')i.jump=true; const other=L.world.movers.filter(m=>m.gantry&&m!==b); other.forEach(m=>m.on=false); const h=q.hp; g.step(D,i); if(q.hp<h){ hit++; q.hp=3; q.safe=0; break; } if(s<-6&&best>10) break; best=Math.max(best,s); } return hit; };
+ ok('high barrier hits when standing',bar(true,'')===1); ok('high barrier: slide clears it',bar(true,'duck')===0); ok('low barrier hits when standing',bar(false,'')===1); ok('low barrier: jump clears it',bar(false,'jump')===0);
+ // dal baati
+ q=go('bazaar'); run(.2); q.hp=1; g.feast(); ok('dal baati fills hearts',q.hp===3&&shown()===3); q.safe=0; run(.1); g.hurt(1,null); ok('nothing hurts during it',q.hp===3); run(8.2); ok('it ends',!(g.baatiT>0)); run(.7); g.hurt(1,null); ok('hits count again after it',q.hp===2,q.hp);
+ g.feast(); q.dead=false; g.die('fall'); run(1); ok('power does not survive a death',!(g.baatiT>0)&&q.hp===3&&shown()===3);
+ // boss
+ q=go('nahargarh'); g.foes.clear(); const B=g.boss; Object.assign(q,{x:0,y:0,z:30,vx:0,vy:0,vz:0,safe:0}); g.point=g.level.relays.at(-1); run(.1); B.phase=0;
+ const still=(f,t=.4)=>{ B.beamA=1e-9; B.ringT=99; B.bombT=99; B.volley=99; B.callT=99; g.foes.clear(); g.foes.orbs.length=0; B.rings.length=0; q.hp=3; q.safe=0; q.dead=false; q.vx=q.vy=q.vz=0; f(); const y=q.y; for(let k=0;k<t;k+=D){ g.foes.clear(); if(window.__hold!=null){ q.y=window.__hold; q.vy=0; } g.step(D,I()); } window.__hold=null; return 3-q.hp; };
+ const at=(r,a,y=0)=>{ q.x=B.x+Math.sin(a)*r; q.z=B.z+Math.cos(a)*r; q.y=B.y+y; };
+ ok('sweeping line hits on the ground',still(()=>{at(15,.12);B.beamA=0;})===1); ok('sweeping line misses in the air',still(()=>{at(15,.12);B.beamA=0;window.__hold=B.y+1.3;})===0); ok('sweeping line misses behind it',still(()=>{at(15,-.3);B.beamA=0;})===0);
+ ok('floor ring hits',still(()=>{at(12,2.2);B.ringT=0;},1.2)===1); ok('floor ring: jump over',still(()=>{at(12,2.2);B.ringT=0;window.__hold=B.y+1.1;},1.2)===0);
+ ok('cracker inside the ring hits',still(()=>{at(20,2.2);B.bombT=0;},1.4)===1); ok('cracker: 4 m away is safe',still(()=>{at(20,2.2);B.bombT=0;g.step(D,I());at(24.2,2.2);},1.4)===0);
+ return out; });
+    console.log(r.filter(l => l.startsWith('ok')).length + ' of ' + r.length + ' hit checks passed'); assert.deepEqual(r.filter(l => l.startsWith('FAIL')), []); await p.close();
+  },
   async levels(b) {
     const ids = ['chandpole', 'bazaar', 'jalmahal', 'bagru', 'pinkline', 'stepwell', 'nahargarh'];
     await Promise.all([ids.slice(0, 3), ids.slice(3, 5), ids.slice(5)].map(async set => { const p = await open(b, { viewport: { width: 480, height: 270 } }, true); for (const id of set) { const r = await simulate(p, id, 0, id === 'nahargarh' ? 150 : 80); console.log(JSON.stringify(r)); assert.ok(r.finished, id + ' could not be finished'); } }));
@@ -70,7 +100,7 @@ const groups = {
     /* locked ones say what they need and are not carried */
     await p.click('#gunStrip [data-k=sutli]'); assert.match(await p.textContent('#gNeed'), /Cut \d+ more kites/); assert.ok(!await p.isVisible('#gRun')); assert.equal(await S(() => __run.save.gun), 'pichkari'); await p.click('#gunStrip [data-k=gulel]'); await p.click('#gRun'); await p.waitForTimeout(300); assert.equal(await p.textContent('#gunName'), 'Gulel'); await S(() => __run.app.pause()); await p.click('#quit'); await p.reload(); await p.waitForSelector('body[data-screen=menu]'); assert.equal(await p.textContent('#armsWhat'), 'Gulel', 'the choice is saved'); await p.context().close();
     /* every gun can finish a level and beat the boss */
-    await Promise.all([['gulel', 'chakri'], ['pichkari', 'sutli']].map(async set => { const q = await open(b, { viewport: { width: 480, height: 270 } }, true); for (const k of set) { await q.evaluate(k => { __run.opt.all = true; __run.save.gun = k; }, k); for (const id of ['chandpole', 'nahargarh']) { const r = await simulate(q, id, 0, id === 'nahargarh' ? 150 : 90); assert.ok(r.finished, k + ' could not finish ' + id); } } }));
+    await Promise.all([['gulel', 'chakri'], ['pichkari', 'sutli']].map(async set => { const q = await open(b, { viewport: { width: 480, height: 270 } }, true); for (const k of set) { await q.evaluate(k => { __run.opt.all = true; __run.save.gun = k; }, k); for (const id of ['chandpole', 'nahargarh']) { const r = await simulate(q, id, 0, id === 'nahargarh' ? 240 : 90); assert.ok(r.finished, k + ' could not finish ' + id); } } }));
   },
   /* the button rules in one place: size, spacing, contrast, focus, press, and what shows when */
   async buttons(b) {

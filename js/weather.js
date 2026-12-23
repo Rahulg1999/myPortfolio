@@ -233,7 +233,7 @@ export function createWeather({scene,camera,surface,lite,reduced,tex,addSolid,sf
     const top = new THREE.Mesh(new THREE.ExtrudeGeometry(star,{depth:.16,bevelEnabled:false}),new THREE.MeshBasicMaterial({color:0xffd763,toneMapped:false})); top.position.set(0,10.95,-.08); tree.add(top);
     const shine = new THREE.Sprite(new THREE.SpriteMaterial({...additive,map:tex,color:0xffc95c,opacity:.7,fog:false})); shine.scale.setScalar(5); shine.position.y = 10.95; tree.add(shine);
   }
-  const trunkSolid = {x:TREE.x,z:TREE.z,r:2.1,h:0}; addSolid(trunkSolid);
+  const trunkSolid = {x:TREE.x,z:TREE.z,r:2.9,h:0}; addSolid(trunkSolid);
 
   /* ---------- lightning ---------- */
   let bolt = 9, thunder = 0;

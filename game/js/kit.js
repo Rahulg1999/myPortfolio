@@ -92,7 +92,7 @@ export class Level {
   stall(x, y, z, yaw = 0) { const c = this.r.pick(CLOTHS); const g = this.g.at(x, y, z, yaw); g.box(0, 0, 0, 2.6, 1, 1.3, C.wood, { style: S.plank }); for (let i = 0; i < 5; i++) g.cyl(-1 + i * .5, 1, 0, .23, .02, .5, 7, [C.gold, C.red, C.ochre, C.green, C.rani][i]); for (const a of [-1.2, 1.2]) g.rod([a, 0, -.6], [a, 2.7, -.6], .06, C.wood); g.quad([-1.6, 2.3, .9], [1.6, 2.3, .9], [1.6, 2.8, -.8], [-1.6, 2.8, -.8], c, { both: true, style: S.cloth }); g.pop(); this.solid(x, y, z, 2.6, 1.4, 1.3, yaw); return this; }
   rickshaw(x, y, z, yaw = 0) { const g = this.g.at(x, y, z, yaw); g.box(0, .45, .2, 1.5, .8, 2.1, C.green).box(0, .5, -1.1, 1, .7, .7, C.green); g.box(0, 2.05, .1, 1.6, .12, 2.5, C.gold); g.box(0, 1.25, 1.2, 1.5, .85, .1, C.gold); for (const a of [-.7, .7]) { g.rod([a, 1.2, -.85], [a, 2.05, -.75], .05, C.ink); for (const zz of [.75]) g.at(a, .35, zz, 0).lathe(0, 0, 0, [[.35, -.08], [.35, .08]], 10, C.ink).pop(); g.box(a * 1.05, 0, .75, .16, .7, .7, C.ink); } g.box(0, 0, -1.2, .14, .6, .6, C.ink); g.ball(0, 1.05, -1.48, .15, C.cream, { seg: 7, rows: 4 }); g.pop(); this.solid(x, y, z, 1.6, 2.15, 2.8, yaw, { bounce: 0 }); return this; }
   tree(x, y, z, s = 1) { this.g.cyl(x, y, z, .3 * s, .2 * s, 2.6 * s, 7, C.wood); const r = this.r; for (let i = 0; i < 4; i++) this.g.ball(x + r.range(-1, 1) * s, y + (2.8 + r.range(0, 1.6)) * s, z + r.range(-1, 1) * s, r.range(1, 1.5) * s, i % 2 ? C.leaf : C.green, { seg: 8, rows: 5 }); return this; }
-  palm(x, y, z, h = 7) { this.g.rod([x, y, z], [x + .5, y + h, z], .26, C.wood, { r1: .16, seg: 6 }); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, c = Math.cos(a), s = Math.sin(a), X = x + .5, Y = y + h; const p = (l, d, q) => [X + c * l - s * q, Y + d, z + s * l + c * q]; this.g.quad(p(0, 0, -.2), p(1.6, .45, -.45), p(1.6, .45, .45), p(0, 0, .2), C.leaf, { both: true }).tri(p(1.6, .45, .45), p(1.6, .45, -.45), p(3.2, -.9, 0), C.leaf, { both: true }); } return this; }
+  palm(x, y, z, h = 7) { this.solid(x + .1, y, z, .5, 3, .5); this.g.rod([x, y, z], [x + .5, y + h, z], .26, C.wood, { r1: .16, seg: 6 }); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, c = Math.cos(a), s = Math.sin(a), X = x + .5, Y = y + h; const p = (l, d, q) => [X + c * l - s * q, Y + d, z + s * l + c * q]; this.g.quad(p(0, 0, -.2), p(1.6, .45, -.45), p(1.6, .45, .45), p(0, 0, .2), C.leaf, { both: true }).tri(p(1.6, .45, .45), p(1.6, .45, -.45), p(3.2, -.9, 0), C.leaf, { both: true }); } return this; }
 
   /* ---------- the city around the route ---------- */
   city(o = {}) {
@@ -125,7 +125,7 @@ export class Level {
   mover(w, h, d, path, o = {}) {
     const g = new Geo(); (o.draw || (q => q.box(0, -h, 0, w, h, d, o.c ?? C.ochre, { style: o.style ?? S.plank, topStyle: S.roof, top: C.sand })))(g, w, h, d);
     const m = g.build(matBoth); this.group.add(m); const p = path(0); const b = this.world.add(p[0], p[1] - h, p[2], w, h, d, o.yaw || 0, { mover: true, ...o.flags }); m.rotation.y = o.yaw || 0;
-    const upd = (dt, t) => { const q = path(t); const k = dt > 0 ? 1 / dt : 0; const jump = Math.abs(q[2] - b.z) + Math.abs(q[0] - b.x) > 8; b.vx = jump ? 0 : (q[0] - b.x) * k; b.vz = jump ? 0 : (q[2] - b.z) * k; b.vy = jump ? 0 : (q[1] - b.y1) * k; b.x = q[0]; b.z = q[2]; b.y1 = q[1]; b.y0 = q[1] - h; m.position.set(q[0], q[1], q[2]); };
+    const upd = (dt, t) => { const q = path(t); const k = dt > 0 ? 1 / dt : 0; const jump = Math.abs(q[2] - b.z) + Math.abs(q[0] - b.x) > 8; b.vx = jump ? 0 : (q[0] - b.x) * k; b.vz = jump ? 0 : (q[2] - b.z) * k; b.vy = jump ? 0 : (q[1] - b.y1) * k; b.x = q[0]; b.z = q[2]; b.y1 = q[1]; b.y0 = q[1] - h; m.position.set(q[0], q[1], q[2]); }; b.mesh = m;
     upd(0, 0); (this.motion ||= []).push(upd); return b;
   }
 
@@ -138,7 +138,7 @@ export class Level {
   item(kind, x, y, z) { this.items.push({ kind, x, y, z }); return this; }
   tip(x, y, z, r, text) { this.tips.push({ x, y, z, r, text }); return this; }
   /* `o.at` is where you come back to when the arch itself is a bad place to stand */
-  relay(x, y, z, yaw = 0, r = 75, o = {}) { this.relays.push({ x, y, z, yaw, r, ...o }); this.g.box(x, y, z, 7.4, .12, 1.6, C.gold, { yaw, keep: true }); return this; }
+  relay(x, y, z, yaw = 0, r = 75, o = {}) { this.relays.push({ x, y, z, yaw, r, ...o }); this.g.box(x, y, z, 7.4, .12, 1.6, C.gold, { yaw, keep: true }); if (!o.high) for (const k of [-1, 1]) this.solid(x + Math.cos(yaw) * k * 3.8, y, z - Math.sin(yaw) * k * 3.8, .55, 4.8, .55, yaw); return this; }
   finish(x, y, z, yaw = 0) { this.end = { x, y, z, yaw }; return this; }
   go(...pts) { this.route.push(...pts); return this; }
   done() { this.group.add(this.g.build(mat)); this.g = null; return this; }
