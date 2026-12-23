@@ -1,6 +1,6 @@
 // The season on the page itself: snow, sky shots, kites, gulal or rain, drawn
 // on two flat canvases. One sits behind the first screen's text and phone. The
-// other is a light scatter in front that follows the visitor down the page.
+// other is a light scatter that takes over as the visitor moves down the page.
 // The drive has its own weather in weather.js; both read the same calendar.
 import {festival, fromCode, jaipurWeather, greeting} from './season.js';
 
@@ -29,7 +29,7 @@ function layer(parent,cls){
   const c = document.createElement('canvas'); c.className = cls; c.setAttribute('aria-hidden','true'); parent.prepend(c);
   const g = c.getContext('2d'), it = {c,g,w:0,h:0};
   it.fit = () => {
-    const w = c.clientWidth, h = c.clientHeight, d = Math.min(devicePixelRatio||1,1.5);
+    const w = c.clientWidth, h = c.clientHeight, d = 1; // soft shapes, so one pixel per point is enough
     if (w===it.w && h===it.h && d===it.d) return;
     Object.assign(it,{w,h,d}); c.width = Math.round(w*d); c.height = Math.round(h*d); g.setTransform(d,0,0,d,0,0);
   };
@@ -140,7 +140,7 @@ function cap(){
 }
 
 /* ---------- run ---------- */
-let look = null, back = null, front = null, far = [], close = [], raf = 0, last = 0, clock = 0, build = 0, off = false, visible = true, button = null, sky = '';
+let look = null, back = null, front = null, far = [], close = [], raf = 0, last = 0, clock = 0, build = 0, off = false, share = 1, skip = false, blank = false, button = null, sky = '';
 try { off = localStorage.getItem('rg-season') === 'off'; } catch {}
 
 const showing = () => look && !off && !document.hidden && !root.classList.contains('immersive');
@@ -152,20 +152,25 @@ function fill(){
 }
 function frame(now){
   raf = 0; if (!showing()) return;
-  const dt = Math.min(.05,(now-last)/1000 || .016); last = now; clock += dt; build = Math.min(1,build+dt/7);
-  if (back && visible){
+  raf = requestAnimationFrame(frame);
+  // Full-screen canvases are costly to repaint, so draw at half the page's
+  // rate, and only the layer that is in view. Scrolling stays smooth.
+  if (skip = !skip) return;
+  const dt = Math.min(.08,last ? (now-last)/1000 : .03); last = now; clock += dt; build = Math.min(1,build+dt/7);
+  if (back && share>.02){
     back.g.clearRect(0,0,back.w,back.h);
     if (look.fall==='fire') fire(back,dt,clock); else draw(back,far,look.fall,dt,clock,1);
     if (look.settle) drift(back,.35+.65*build);
   }
   // Pages without the first screen get a short flurry that fades away.
   const strength = home ? 1 : Math.min(1,(22-clock)/4);
-  if (front){
-    front.g.clearRect(0,0,front.w,front.h);
-    if (strength<=0){ front.c.remove(); return; }
+  const ahead = !home || share<.45;
+  if (front && !ahead && !blank){ front.g.clearRect(0,0,front.w,front.h); blank = true; }
+  if (front && ahead){
+    blank = false; front.g.clearRect(0,0,front.w,front.h);
+    if (strength<=0){ front.c.remove(); cancelAnimationFrame(raf); look = null; return; }
     if (look.fall==='fire'){ if (!home) fire(front,dt,clock); } else draw(front,close,look.fall,dt,clock,strength);
   }
-  raf = requestAnimationFrame(frame);
 }
 function still(){ // Reduced motion: the snow has already settled.
   if (back && look?.settle && !off){ back.fit(); back.g.clearRect(0,0,back.w,back.h); drift(back,1); }
@@ -206,7 +211,7 @@ async function start(){
   }
   if (look.fall==='fire' && home) window.RG?.festiveNight?.();
   fill(); wake();
-  if (home) new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(home);
+  if (home) new IntersectionObserver(([e]) => { share = e.intersectionRatio; },{threshold:[0,.05,.45,.5,1]}).observe(home);
   let timer; addEventListener('resize',() => { clearTimeout(timer); timer = setTimeout(() => { fill(); still(); },160); });
   document.addEventListener('visibilitychange',wake);
   new MutationObserver(() => { wake(); if (calm.matches) still(); }).observe(root,{attributes:true,attributeFilter:['class']});
