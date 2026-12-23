@@ -9,6 +9,8 @@ import {createRides} from './rides.js';
 import {createMissions} from './missions.js';
 import {drive, autopilot, createNavigator} from './drive.js';
 import {createCity, ramps} from './city.js';
+import {createWeather} from './weather.js';
+import {festival, fromCode, jaipurWeather, SKIES, greeting, plainName} from './season.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -639,6 +641,7 @@ export async function createWorld(renderer, RG){
   const clearSight = sceneryCutaway(scene);
   const updateTrees = treeShadows(renderer,scene,sun,lite,reduced);
   const surface = createSurface({renderer,scene,camera,sun,hemi,rim:rimL,width:BW,depth:BH,lights,lite,reduced,clear:clearSight,tex});
+  const weather = createWeather({scene,camera,surface,lite,reduced,tex:glowTex,addSolid:s => solids.push(s),sfx:() => window.SFX});
   const carRoot = new THREE.Group(), body = new THREE.Group();
   carRoot.add(body);
   const RIDES = [
@@ -1176,6 +1179,35 @@ export async function createWorld(renderer, RG){
     try { localStorage.setItem('rg-night', on ? '1' : '0'); } catch {}
     RG.syncNight?.(on);
   }
+  /* ---------- the sky: festivals first, then the weather in Jaipur ---------- */
+  const skyRow = $('gSky'), skyNote = $('wdSkyNote'), asked = new URLSearchParams(location.search).get('sky');
+  let skyPick = 'auto', live = null, skyTimer = 0, greeted = '';
+  try { skyPick = localStorage.getItem('rg-sky') || 'auto'; } catch {}
+  if (SKIES[asked]) skyPick = asked; else if (!SKIES[skyPick]) skyPick = 'auto';
+  function setSky(instant){
+    const day = festival(), auto = day || (live ? fromCode(live.code,live.cloud) : 'clear');
+    const key = skyPick === 'auto' ? auto : skyPick;
+    if (weather.name !== key || instant){
+      weather.show(key,SKIES[key],instant);
+      // Sky shots want a dark sky. The Day button still wins afterwards.
+      if (SKIES[key].night && !surface.night) setNight(true,instant);
+    }
+    for (const b of skyRow.querySelectorAll('button')) b.setAttribute('aria-pressed',String(b.value === skyPick));
+    skyNote.textContent = skyPick === 'auto' && day ? 'Now: ' + plainName[day] + '.' : live ? `Jaipur now: ${live.temp}°, ${plainName[fromCode(live.code,live.cloud)]}.` : 'Follows festivals and the weather in Jaipur.';
+    const words = skyPick === 'auto' || asked ? greeting(key) : '';
+    if (running && words && greeted !== key){ greeted = key; toast(words, 3600, true); }
+  }
+  async function checkSky(){
+    const found = await jaipurWeather();
+    if (found) live = found;
+    if (running) setSky();
+  }
+  skyRow.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    skyPick = b.value;
+    try { localStorage.setItem('rg-sky',skyPick); } catch {}
+    setSky();
+  });
   nightBtn.addEventListener('click', e => { e.currentTarget.blur(); toggleNight(); });
   const side = document.querySelector('.wd-side'), menuBtn = $('wdMenu');
   function menu(open){
@@ -1588,6 +1620,8 @@ export async function createWorld(renderer, RG){
       }
       if (!reduced) fov += speed * 2 + (keys.boost ? speed*3 : 0);
     }
+    // Tip the view up a little while there is something in the sky to watch.
+    if (weather.lift && !vista && !garageOpen && !overview) look.y += weather.lift*(portrait ? 3.4 : 2.7);
     off.lerp(want, ease(garageOpen ? 5 : 10));
     camLook.lerp(look, ease(garageOpen ? 6 : 14));
     camera.position.set(car.x + off.x, car.y*.84 + off.y, car.z + off.z);
@@ -1839,6 +1873,7 @@ export async function createWorld(renderer, RG){
     miniT += dt; if (mx && miniT > 0.12){ miniT = 0; drawMap(mx, mini.width, mini.height, false); }
     skidU.uTime.value = T;
     updateTrees(T,lite || profile.tier>1);
+    weather.scale(cv.height,camera.fov); weather.update(dt,garageOpen);
     surface.update(dt,T,car,finish.active);
     finish.draw(scene,camera);
     frames++;
@@ -1895,7 +1930,8 @@ export async function createWorld(renderer, RG){
       if (running) return;
       running = true; wd.hidden = false; size();
       let dark = false; try { dark = localStorage.getItem('rg-night') === '1'; } catch {}
-      setNight(dark, true);
+      setNight(dark, true); setSky(true); checkSky();
+      clearInterval(skyTimer); skyTimer = setInterval(checkSky,31*60000);
       if (window.SFX) SFX.engineOn();
       last = nextDraw = sampleStart = 0; raf = requestAnimationFrame(frame);
       requestAnimationFrame(() => wd.classList.add('ready'));
@@ -1905,6 +1941,7 @@ export async function createWorld(renderer, RG){
       $('finish').close();
       savePosition();
       if (window.SFX) SFX.engineOff();
+      clearInterval(skyTimer);
       closeGarage(); running = false; cancelAnimationFrame(raf); raf = 0;
       for (const k in keys) keys[k] = false;
       joyEnd({pointerId:joyId}); target = null; marker.visible = false;
@@ -1913,8 +1950,9 @@ export async function createWorld(renderer, RG){
     goTo, driveTo: setTarget,
     jump(x, z, a = 0){ relocate(x,z,a); },
     get pos(){ return {...car, target, drift:!!keys.drift, boost:!!keys.boost, ride:style.ride, overview}; },
-    get debug(){ return {renderer, scene, camera, frames, mirror:surface.mirror}; },
+    get debug(){ return {weather, renderer, scene, camera, frames, mirror:surface.mirror}; },
     get night(){ return surface.night; },
+    get sky(){ return weather.name; },
     get quality(){ return {mode:profile.mode, tier:profile.tier, dpr:profile.dpr, steps:profile.steps, effects:finish.active, fps}; },
     get running(){ return running; }
   };

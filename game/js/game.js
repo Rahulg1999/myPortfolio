@@ -13,6 +13,15 @@ import { play, energy, score } from './sound.js';
 
 const DT = 1 / 120;
 export const CUT_BONUS = .5;
+/* A steel thali: a bowl of dal, three cracked baatis, churma, a green chilli and too much ghee. */
+function thali(g) {
+  const K = { keep: true }, STEEL = 0xd5dbe6, DAL = 0xf0b32e, CRUST = 0xc98a42; g.at(0, -.1, 0, 0, 1.15);
+  g.lathe(0, 0, 0, [[0, 0], [.86, 0], [1, .14], [.93, .15], [.82, .05], [0, .05]], 18, STEEL, K);
+  g.lathe(-.38, .05, -.3, [[.2, 0], [.36, .3], [.3, .3], [.28, .24], [0, .25]], 12, STEEL, K).lathe(-.38, .27, -.3, [[.28, 0], [0, .03]], 12, DAL, K); g.box(-.3, .3, -.36, .1, .04, .1, C.red, K).box(-.48, .3, -.24, .09, .04, .09, C.green, K);
+  for (const [x, z, r] of [[.36, -.3, .29], [.5, .22, .29], [.06, .3, .31]]) { g.ball(x, .05 + r * .8, z, r, CRUST, { seg: 10, rows: 6, keep: true, squash: .86 }); for (const q of [0, 1]) { const a = q * Math.PI / 2 + .4; g.rod([x - Math.cos(a) * r * .55, .05 + r * 1.52, z - Math.sin(a) * r * .55], [x + Math.cos(a) * r * .55, .05 + r * 1.52, z + Math.sin(a) * r * .55], .035, C.gold, { ...K, seg: 5 }); } }
+  g.lathe(-.42, .05, .36, [[.26, 0], [.16, .16], [0, .22]], 9, 0xe2b777, K); g.rod([-.04, .1, -.02], [-.02, .13, -.62], .04, C.green, { ...K, seg: 6, r1: .012 }); g.pop();
+}
+
 export class Game {
   constructor(canvas, ui) {
     this.ui = ui; this.ink = new Ink(canvas); this.fx = new Fx(this.ink.scene); this.state = 'menu'; this.time = 0; this.p = new Player(this); this.arms = new Arms(this); this.foes = new Foes(this); this.acc = 0; this.shakeV = 0; this.fov = opt.fov; this.roll = 0; this.hitstop = 0; this.camPos = [0, 2, 0]; this.lookAt = null; this.fly = 0; this.used = {}; this.input = null; this.props = new T.Group(); this.ink.scene.add(this.props);
@@ -26,12 +35,12 @@ export class Game {
   load(def, seed) {
     this.unload(); this.def = def; const mood = def.mood || LEVELS[(seed || 0) % 5].mood; const L = this.level = new Level(def, seed || 11); setMood(mood); resetWaves();
     if (def.endless) { this.er = { z: 14, y: 0, x: 0, n: 0, chunks: [] }; L.fall = -13; L.start = { x: 0, y: 0, z: 8, yaw: 0 }; const g = L.g; L.roof(0, 2, 13, 24, 0, { rail: ['s'] }); L.group.add(g.build(mat)); this.er.z = -10; L.sky(40); const w = new Geo(); w.quad([-90, -30, 0], [90, -30, 0], [90, 60, 0], [-90, 60, 0], C.rani, { style: S.water, both: true, keep: true }); this.wall = w.build(matBoth); this.wall.position.z = 60; L.group.add(this.wall); L.g = null; addWave(0, 0, 0, 1e6, 1e5); while (this.er.n < 7) this.grow(); }
-    else { def.build(L); if (!L.noCity && !L.pitCity) { /* built inside the level */ } L.sky(def.boss ? 30 : 55, { y: def.id === 'stepwell' ? 4 : 0 }); L.done(); addWave(L.start.x, L.start.y, L.start.z, 15, 15); }
+    else { def.build(L); if (def.thali) { let k = Math.round((L.route.length - 1) * def.thali); while (k && (typeof L.route[k][0] !== 'number' || L.route[k][3])) k--; const q = L.route[k]; L.item('baati', q[0], q[1] + 1.1, q[2]); } if (!L.noCity && !L.pitCity) { /* built inside the level */ } L.sky(def.boss ? 30 : 55, { y: def.id === 'stepwell' ? 4 : 0 }); L.done(); addWave(L.start.x, L.start.y, L.start.z, 15, 15); }
     this.ink.scene.add(L.group); this.dress(); this.reset();
   }
   dress() {
     const L = this.level; this.hookMs = L.hooks.map(h => this.hookM(h)); this.diyaMs = L.diyas.map((d, i) => { const m = new T.Mesh(this.diyaGeo, mat); m.position.set(d.x, d.y, d.z); m.scale.setScalar(1.25); this.props.add(m); m.visible = true; return m; });
-    this.itemMs = L.items.map(it => { const g = new Geo(); if (it.kind === 'ladi') for (let i = 0; i < 4; i++) for (const s of [-1, 1]) g.rod([s * .05, .3 - i * .2, 0], [s * .34, .22 - i * .2, 0], .085, i % 2 ? C.red : C.gold, { seg: 7, keep: true }); else g.rod([0, -.5, 0], [0, .3, 0], .16, C.red, { seg: 9, keep: true }).rod([0, .3, 0], [0, .75, 0], .24, C.gold, { seg: 9, r1: .01, keep: true }).rod([.14, .2, 0], [.14, -1, 0], .035, C.wood, { keep: true }); const m = g.mesh(mat); m.userData.own = true; m.position.set(it.x, it.y, it.z); this.props.add(m); return m; });
+    this.itemMs = L.items.map(it => { const g = new Geo(); if (it.kind === 'baati') thali(g); else if (it.kind === 'ladi') for (let i = 0; i < 4; i++) for (const s of [-1, 1]) g.rod([s * .05, .3 - i * .2, 0], [s * .34, .22 - i * .2, 0], .085, i % 2 ? C.red : C.gold, { seg: 7, keep: true }); else g.rod([0, -.5, 0], [0, .3, 0], .16, C.red, { seg: 9, keep: true }).rod([0, .3, 0], [0, .75, 0], .24, C.gold, { seg: 9, r1: .01, keep: true }).rod([.14, .2, 0], [.14, -1, 0], .035, C.wood, { keep: true }); const m = g.mesh(mat); m.userData.own = true; m.position.set(it.x, it.y, it.z); this.props.add(m); return m; });
     this.relayMs = L.relays.map(r => this.gateM(r, false)); this.endM = L.end && this.gateM(L.end, true);
   }
   lit(m, on) { m.arcs.material.uniforms.uHit.value = on ? 0 : .82; m.arcs.scale.setScalar(on ? 1 : .7); m.arcs.position.y = on ? 0 : 1.4; }
@@ -55,7 +64,7 @@ export class Game {
     for (const f of [...this.foes.list]) if (f.z > z + 25) { for (const q of f.tail) q.removeFromParent(); this.foes.drop(f); this.foes.list.splice(this.foes.list.indexOf(f), 1); } this.hookMs = this.hookMs.filter((m, i) => { if (m.position.z > z + 25) { m.removeFromParent(); return false; } return true; }); L.hooks = L.hooks.filter(h => h.z <= z + 25); L.tips.length = 0;
   }
   reset() {
-    const L = this.level; this.time = 0; this.clock = 0; this.found = []; this.moving = false; this.cuts = 0; this.combo = 0; this.comboT = 0; this.bestCombo = 0; this.falls = 0; this.got = []; this.point = null; this.deadT = 0; this.endT = 0; this.finished = false; this.trail = []; this.trailT = 0; this.levelT = 0; this.shown = new Set(); this.hurtV = 0;
+    const L = this.level; this.time = 0; this.baatiT = 0; this.calmT = 0; this.holdT = 0; this.loop = 0; this.backT = -99; this.told = false; this.clock = 0; this.found = []; this.moving = false; this.cuts = 0; this.combo = 0; this.comboT = 0; this.bestCombo = 0; this.falls = 0; this.got = []; this.point = null; this.deadT = 0; this.endT = 0; this.finished = false; this.trail = []; this.trailT = 0; this.levelT = 0; this.shown = new Set(); this.hurtV = 0;
     L.relays.forEach((r, i) => { r.on = false; this.lit(this.relayMs[i], false); }); this.diyaMs.forEach((m, i) => m.visible = true); L.items.forEach(it => it.wait = 0); this.arms.reset(true); this.p.reset(L.start); if (L.flood) L.flood.y = L.flood.from; this.chase = 46;
     this.boss?.dispose(); this.boss = null; if (L.nodes) { L.world.boxes = L.world.boxes.filter(b => !b.boss || (b.on = false)); this.boss = new Boss(this, L.boss); this.boss.solid.boss = true; L.end.locked = true; this.endM.visible = false; }
     this.foes.clear(); for (const f of L.foes) this.foes.add(f); this.replay = !L.def.endless && opt.ghost && save.ghosts[this.def.id] || null; this.ghost.visible = false; this.ui.gun(this.arms); this.ui.hearts(3); this.ui.boss(false);
@@ -69,17 +78,28 @@ export class Game {
   shake(v) { if (opt.motion) this.shakeV = Math.min(.8, this.shakeV + v); }
   on(e, v) {
     const p = this.p; if (e === 'heal') this.ui.hearts(p.hp); if (e === 'bounce') this.fx.ring(p.x, p.y + .1, p.z, 2.4, .25);
-    if (e === 'dash' || e === 'slide') this.fx.puff(p.x, p.y + .2, p.z, 'cream', 5, .3, 2.5, .35); if (e === 'jump2') { this.fx.ring(p.x, p.y, p.z, 1.3, .22); this.fx.puff(p.x, p.y, p.z, 'cream', 4, .22, 2, .3); } if (e === 'land') { if (v < 5) return; if (v > 9) this.fx.puff(p.x, p.y + .1, p.z, 'cream', 6, .26, 3.4, .35); }
+    if (e === 'dash' || e === 'slide') this.fx.puff(p.x, p.y + .2, p.z, 'cream', 5, .3, 2.5, .35); if (e === 'jump2') { this.fx.ring(p.x, p.y, p.z, 1.3, .22); this.fx.puff(p.x, p.y, p.z, 'cream', 4, .22, 2, .3); } if (e === 'land') { if (v < 5) return; if (this.baatiT > 0 && v > 8) this.stomp(v); if (v > 9) this.fx.puff(p.x, p.y + .1, p.z, 'cream', 6, .26, 3.4, .35); }
     if (e === 'dash') this.used.dash = true; if (e === 'slide') this.used.slide = true; if (e === 'wall') this.used.wall = true; play(e, v);
   }
   hurt(n, from) {
-    const p = this.p; if (p.safe > 0 || p.dead || this.state !== 'play') return; p.regen = 0; p.safe = .9; this.hurtV = 1; this.shake(.35); this.combo = 0; if (from && 'x' in from) { const dx = p.x - from.x, dz = p.z - from.z, l = Math.hypot(dx, dz) || 1; p.vx += dx / l * 4; p.vz += dz / l * 4; }
+    const p = this.p; if (p.safe > 0 || p.dead || this.state !== 'play') return; p.regen = 0; p.safe = .9; this.hurtV = 1; this.shake(.35); this.combo = 0; if (from && 'x' in from && !from.pass) { const dx = p.x - from.x, dz = p.z - from.z, l = Math.hypot(dx, dz) || 1; p.vx += dx / l * 4; p.vz += dz / l * 4; }
     if (opt.assist) { play('hurt'); return; } p.hp -= n; this.ui.hearts(p.hp); if (p.hp <= 0) this.die('hit'); else play('hurt');
   }
-  fall() { this.falls++; this.die('fall'); }
+  /* Dal baati power: hearts full, nothing hurts, kites burst when you run into them, and every heavy landing shakes the roof */
+  feast() { this.baatiT = 8; this.p.hp = 3; this.p.dashes = 2; this.ui.hearts(3); this.ui.say('Dal baati power', 'Extra ghee. Run into everything'); play('feast'); const p = this.p; this.fx.ring(p.x, p.y + .2, p.z, 5, .4); this.fx.puff(p.x, p.y + 1, p.z, 'gold', 14, .3, 6, .6); this.shake(.2); }
+  stepFeast(dt) {
+    const p = this.p; if (p.dead) { this.baatiT = 0; return; } this.baatiT -= dt; p.safe = Math.max(p.safe, .12); this.gheeT = (this.gheeT || 0) - dt; if (this.gheeT <= 0) { this.gheeT = .07; this.fx.puff(p.x, p.y + .25, p.z, 'gold', 1, .2, 1.4, .45); }
+    for (const f of [...this.foes.list]) { const c = this.foes.centre(f); if (Math.hypot(c[0] - p.x, c[1] - p.y - .9, c[2] - p.z) < f.r + 1.7) { this.foes.damage(f, 99, [p.x, p.y, p.z], true); this.shake(.18); } }
+    if (this.baatiT <= 0) { p.safe = Math.max(p.safe, .6); this.ui.say('Burp', 'The ghee wore off'); play('burp'); }
+  }
+  stomp(v) { const p = this.p, R = 5 + Math.min(4, v * .2); play('stomp'); this.shake(.3); this.fx.ring(p.x, p.y + .12, p.z, R, .35); this.fx.puff(p.x, p.y + .1, p.z, 'gold', 9, .3, 6, .4); for (const f of [...this.foes.list]) { const c = this.foes.centre(f); if (Math.hypot(c[0] - p.x, c[2] - p.z) < R && Math.abs(c[1] - p.y) < 5) this.foes.damage(f, 99, [p.x, p.y, p.z], true); } }
+  fall() { this.falls++; const w = this.level.water; if (w != null) { const p = this.p; this.fx.puff(p.x, w + .3, p.z, 'teal', 16, .5, 7, .6); this.fx.puff(p.x, w + .3, p.z, 'cream', 8, .35, 5, .5); this.fx.ring(p.x, w + .1, p.z, 4, .5); play('splash'); } this.die('fall'); }
   die(why) { const p = this.p; if (p.dead) return; p.dead = true; p.endPull?.(false); p.pull = null; this.deadT = 0; this.combo = 0; play('die'); if (why === 'hit') this.fx.scrap(p.x, p.y + 1, p.z, 20, 8); if (this.def.endless) this.finish(); }
   respawn() {
-    const L = this.level, r = this.point; let yaw = L.start.yaw, s = L.start; if (r) { yaw = this.heading(r); s = { x: r.x, y: r.y + .1, z: r.z, yaw }; } const fly = this.p; fly.reset({ x: s.x, y: s.y, z: s.z, yaw }); fly.safe = 1.3; if (L.flood && r) L.flood.y = Math.min(L.flood.y, r.y - 13); this.foes.orbs.length = 0; this.ui.hearts(3); this.iris = 0; play('back');
+    const L = this.level, r = this.point; let yaw = L.start.yaw, s = L.start; if (r) { yaw = r.at?.yaw ?? this.heading(r); s = r.at || r; s = { x: s.x, y: s.y + .1, z: s.z }; } const fly = this.p; fly.reset({ x: s.x, y: s.y, z: s.z, yaw });
+    /* Dying again straight after coming back is a loop, not a challenge: each repeat buys more room. */
+    this.loop = this.time - (this.backT ?? -99) < 7 ? Math.min(4, (this.loop || 0) + 1) : 0; this.backT = this.time; this.calmT = 1.6 + this.loop * .9; this.holdT = this.loop ? 3 : .4; this.letGo = this.loop > 0; fly.safe = this.calmT;
+    if (L.flood) L.flood.y = Math.min(L.flood.y, s.y - 13 - this.loop * 4); if (this.boss) for (const q of [...this.boss.drops]) this.boss.lift(q); this.foes.orbs.length = 0; this.ui.hearts(3); this.iris = 0; play('back');
   }
   heading(r) { const R = this.level.route.filter(q => typeof q[0] === 'number'); let b = -1, d = 1e9; R.forEach((q, i) => { const k = Math.hypot(q[0] - r.x, (q[1] - r.y) * 2, q[2] - r.z); if (k < d) { d = k; b = i; } }); for (let i = b + 1; i < R.length; i++) if (Math.hypot(R[i][0] - r.x, R[i][2] - r.z) > 5) return Math.atan2(-(R[i][0] - r.x), -(R[i][2] - r.z)); return this.def.boss ? 0 : r.yaw || 0; }
   onKill(f, cut) {
@@ -98,19 +118,20 @@ export class Game {
 
   /* ---------- frame ---------- */
   step(dt, i) {
-    const L = this.level, p = this.p; this.time += dt; this.levelT += dt; L.clock = this.clock; L.motion?.forEach(f => f(dt, this.levelT));
+    const L = this.level, p = this.p; this.time += dt; this.levelT += dt; this.calmT -= dt; if (this.holdT > 0) { /* a key held through a death must not run you straight off again: after a second quick death, let go first */ this.holdT -= dt; if (this.letGo && Math.hypot(i.x, i.y) < .1) { this.letGo = false; this.holdT = 0; } i = { ...i, x: 0, y: 0, dashHit: false }; } if (L.fallAt) L.fall = L.fallAt(p.z); L.clock = this.clock; L.motion?.forEach(f => f(dt, this.levelT));
     if (!this.moving && (i.x || i.y || i.jumpHit || i.dashHit || i.fire)) this.moving = true; if (this.moving && !this.finished && !p.dead) this.clock += dt; else if (this.moving && p.dead && !this.finished) this.clock += dt;
     p.step(dt, i); if (!p.dead) this.arms.step(dt, i); else for (const r of this.arms.rockets) r.t = 9;
-    this.foes.step(dt); this.boss?.step(dt); this.comboT -= dt; if (this.comboT <= 0) this.combo = 0;
+    if (this.baatiT > 0) this.stepFeast(dt); this.foes.step(dt); this.boss?.step(dt); this.comboT -= dt; if (this.comboT <= 0) this.combo = 0;
     for (const b of L.world.movers) if (b.stamp && !p.dead && Math.abs(p.x - b.x) < b.hw && Math.abs(p.z - b.z) < b.hd && p.y + p.h > b.y0 && p.y < b.y0) { this.hurt(1, b); }
     if (p.dead) { this.deadT += dt; if (this.deadT > .5 && this.state === 'play') this.respawn(); return; }
     if (this.moving) { this.trailT -= dt; if (this.trailT <= 0 && !this.def.endless) { this.trailT += .1; this.trail.push([+p.x.toFixed(1), +p.y.toFixed(1), +p.z.toFixed(1)]); } }
     L.relays.forEach((r, k) => { if (r.on || (r.high ? !p.grounded || p.y < r.y - .5 : Math.hypot(p.x - r.x, p.z - r.z) > 4.6 || Math.abs(p.y - r.y) > 5)) return; r.on = true; this.point = r; this.lit(this.relayMs[k], true); addWave(r.x, r.y, r.z, r.r, 1, 42); if (k || this.time > .6) { play('relay'); this.fx.scrap(r.x, r.y + 4, r.z, 26, 9); this.fx.ring(r.x, r.y + .2, r.z, 6, .5); this.ui.relay(L.relays.filter(q => q.on).length, L.relays.length); } });
     L.diyas.forEach((d, k) => { if (!this.diyaMs[k].visible || Math.hypot(p.x - d.x, p.y + .9 - d.y, p.z - d.z) > 2) return; this.diyaMs[k].visible = false; this.got.push(k); play('diya'); this.fx.puff(d.x, d.y, d.z, 'gold', 8, .25, 4, .5); this.ui.say('Diya ' + this.got.length + ' of ' + L.diyas.length); });
-    L.items.forEach((it, k) => { it.wait -= dt; this.itemMs[k].visible = it.wait <= 0; if (it.wait <= 0 && Math.hypot(p.x - it.x, p.y + .9 - it.y, p.z - it.z) < 1.9) { it.wait = this.def.boss ? 14 : 40; this.arms.give(it.kind); } });
+    L.items.forEach((it, k) => { it.wait -= dt; this.itemMs[k].visible = it.wait <= 0; if (it.wait <= 0 && Math.hypot(p.x - it.x, p.y + .9 - it.y, p.z - it.z) < 1.9) { it.wait = it.kind === 'baati' ? 45 : this.def.boss ? 14 : 40; if (it.kind === 'baati') this.feast(); else this.arms.give(it.kind); } });
     const e = L.end; if (e && !e.locked && Math.hypot(p.x - e.x, p.z - e.z) < 4.6 && Math.abs(p.y - e.y) < 5) this.finish();
     if (this.boss?.dead && this.state === 'play') { this.bossEnd += dt; if (Math.random() < dt * 3.4) { const a = Math.random() * TAU, R = 24 + Math.random() * 60; this.fx.firework(Math.cos(a) * R, 26 + Math.random() * 26, Math.sin(a) * R); play('boom'); } if (this.bossEnd > 4.4) this.finish(); }
-    if (L.flood && this.moving && this.clock > L.flood.delay) { const gap = p.y - L.flood.y; L.flood.y += L.flood.speed * (gap > 22 ? 2.3 : gap > 14 ? 1.5 : 1) * dt; if (p.y < L.flood.y - .4) this.fall(); }
+    for (const b of L.world.movers) if (b.gantry) { const s = p.z - b.z, near = s > 0 && s < 34 && !p.dead && this.moving; if (near && !b.rang) { play('bell'); if ((this.bells = (this.bells || 0) + 1) < 9) this.ui.tip(b.y0 > p.y + .4 ? '<b>Slide</b> under it' : '<b>Jump</b> over it'); } b.rang = near; }
+    if (L.flood && this.moving && this.clock > L.flood.delay && this.calmT <= 0) { const gap = p.y - L.flood.y; L.flood.y += L.flood.speed * (gap > 24 ? 2.2 : gap > 15 ? 1.4 : 1) * dt; if (p.y < L.flood.y - .4) this.fall(); }
     if (this.er) { if (this.moving) this.chase -= (7.2 + Math.min(8.8, this.clock * .062)) * dt; const lag = this.chase - p.z; if (lag > 58) this.chase = p.z + 58; if (p.z > this.chase) { this.die('hit'); } if (p.grounded || this.time < .1) L.fall = p.y - 15; while (this.er.z > p.z - 170) this.grow(); this.prune(this.chase); this.lag = lag; }
     for (const t of L.tips) if (!this.shown.has(t) && Math.hypot(p.x - t.x, p.z - t.z) < t.r && Math.abs(p.y - t.y) < 6) { this.shown.add(t); this.ui.tip(t.text); }
   }

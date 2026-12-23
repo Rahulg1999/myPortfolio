@@ -23,7 +23,7 @@ const simulate = (p, id, seed, max) => p.evaluate(([id, seed, max]) => {
 const groups = {
   async levels(b) {
     const ids = ['chandpole', 'bazaar', 'jalmahal', 'bagru', 'pinkline', 'stepwell', 'nahargarh'];
-    await Promise.all([ids.slice(0, 3), ids.slice(3, 5), ids.slice(5)].map(async set => { const p = await open(b, { viewport: { width: 480, height: 270 } }, true); for (const id of set) { const r = await simulate(p, id, 0, 80); console.log(JSON.stringify(r)); assert.ok(r.finished, id + ' could not be finished'); } }));
+    await Promise.all([ids.slice(0, 3), ids.slice(3, 5), ids.slice(5)].map(async set => { const p = await open(b, { viewport: { width: 480, height: 270 } }, true); for (const id of set) { const r = await simulate(p, id, 0, id === 'nahargarh' ? 150 : 80); console.log(JSON.stringify(r)); assert.ok(r.finished, id + ' could not be finished'); } }));
   },
   async endless(b) {
     const all = (await Promise.all([[1, 4], [6, 8], [10, 12]].map(async set => { const p = await open(b, { viewport: { width: 480, height: 270 } }, true), out = []; for (const s of set) out.push(await simulate(p, 'endless', s, 50)); return out; }))).flat();
@@ -70,7 +70,7 @@ const groups = {
     /* locked ones say what they need and are not carried */
     await p.click('#gunStrip [data-k=sutli]'); assert.match(await p.textContent('#gNeed'), /Cut \d+ more kites/); assert.ok(!await p.isVisible('#gRun')); assert.equal(await S(() => __run.save.gun), 'pichkari'); await p.click('#gunStrip [data-k=gulel]'); await p.click('#gRun'); await p.waitForTimeout(300); assert.equal(await p.textContent('#gunName'), 'Gulel'); await S(() => __run.app.pause()); await p.click('#quit'); await p.reload(); await p.waitForSelector('body[data-screen=menu]'); assert.equal(await p.textContent('#armsWhat'), 'Gulel', 'the choice is saved'); await p.context().close();
     /* every gun can finish a level and beat the boss */
-    await Promise.all([['gulel', 'chakri'], ['pichkari', 'sutli']].map(async set => { const q = await open(b, { viewport: { width: 480, height: 270 } }, true); for (const k of set) { await q.evaluate(k => { __run.opt.all = true; __run.save.gun = k; }, k); for (const id of ['chandpole', 'nahargarh']) { const r = await simulate(q, id, 0, 90); assert.ok(r.finished, k + ' could not finish ' + id); } } }));
+    await Promise.all([['gulel', 'chakri'], ['pichkari', 'sutli']].map(async set => { const q = await open(b, { viewport: { width: 480, height: 270 } }, true); for (const k of set) { await q.evaluate(k => { __run.opt.all = true; __run.save.gun = k; }, k); for (const id of ['chandpole', 'nahargarh']) { const r = await simulate(q, id, 0, id === 'nahargarh' ? 150 : 90); assert.ok(r.finished, k + ' could not finish ' + id); } } }));
   },
   /* the button rules in one place: size, spacing, contrast, focus, press, and what shows when */
   async buttons(b) {

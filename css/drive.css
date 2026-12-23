@@ -244,3 +244,8 @@ html.world.immersive{--bar:0px}
 @media(max-width:760px),(max-height:610px){
   .wd-clock,#wdMeter{display:none}
 }
+/* The sky row: Auto spans the row, the rest sit two by two. */
+.wd-sky .wd-opt{min-height:44px;padding:8px 12px}
+.wd-sky .wd-opt[value="auto"]{grid-column:1/-1}
+.wd-credit{margin-top:8px;font-size:12px;line-height:1.5;color:var(--soft)}
+.wd-credit a{color:inherit;text-decoration:underline;text-underline-offset:2px}

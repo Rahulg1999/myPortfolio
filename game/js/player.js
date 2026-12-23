@@ -58,7 +58,7 @@ export class Player {
         const drag = Math.exp(-dt * .42); this.vx = this.vx * drag + mx * dt * 7; this.vz = this.vz * drag + mz * dt * 7;
         if (!i.duck && !this.blocked(K.stand) || this.speed < 6) this.sliding = false;
       } else {
-        const want = (i.duck ? 5 : K.run) * ml; const over = sp > want && ml > .1 && (this.vx * mx + this.vz * mz) > 0;
+        const want = (i.duck ? 5 : K.run * (this.g.baatiT > 0 ? 1.22 : 1)) * ml; const over = sp > want && ml > .1 && (this.vx * mx + this.vz * mz) > 0;
         const target = over ? Math.max(want, sp - dt * 9) : want; const k = over ? 9 : ml < .1 ? 11 : 13;
         this.vx = damp(this.vx, mx / (ml || 1) * target, k, dt); this.vz = damp(this.vz, mz / (ml || 1) * target, k, dt);
       }
@@ -132,7 +132,7 @@ export class Player {
     const step = was ? K.step : .3;
     for (let pass = 0; pass < 2; pass++) for (const b of near) {
       if (this.y >= b.y1 - (b.rise ? 0 : .001) || this.y + this.h <= b.y0) continue; const [lx, lz] = toLocal(b, this.x, this.z); const cx = clamp(lx, -b.hw, b.hw), cz = clamp(lz, -b.hd, b.hd); let dx = lx - cx, dz = lz - cz; let d = Math.hypot(dx, dz); if (d >= r) continue;
-      const top = World.top(b, cx, cz); if (this.y >= top - step) continue; if (b.hurt) this.g.hurt(1, b);
+      const top = World.top(b, cx, cz); if (this.y >= top - step) continue; if (b.hurt) this.g.hurt(1, b); if (b.pass) continue; /* hits you, but never shoves you off */
       let pen; if (d > 1e-5) { dx /= d; dz /= d; pen = r - d; } else { const ox = b.hw - Math.abs(lx), oz = b.hd - Math.abs(lz); if (ox < oz) { dx = Math.sign(lx) || 1; dz = 0; pen = ox + r; } else { dx = 0; dz = Math.sign(lz) || 1; pen = oz + r; } }
       const [nx, nz] = toWorld(b, dx, dz); this.x += nx * pen; this.z += nz * pen; const into = (this.vx - b.vx) * nx + (this.vz - b.vz) * nz;
       if (into < 0) { if (!b.rise && top - this.y < 1.75 && top - this.y > .1 && !this.wall && !b.blue) { const push = -(this.wish[0] * nx + this.wish[1] * nz); if (into < -2.5) climb = [top, this.vx, this.vz]; else if (push > .5 && !was) climb = [top, -nx * 6, -nz * 6]; } this.vx -= into * nx; this.vz -= into * nz; if (into < -9 && this.dashT > 0) { this.dashT = 0; } }
@@ -142,7 +142,7 @@ export class Player {
     this.mantle = Math.max(0, (this.mantle || 0) - dt);
     this.y += this.vy * dt; let best = -1e9, on = null;
     for (const b of near) {
-      const [lx, lz] = toLocal(b, this.x, this.z); const cx = clamp(lx, -b.hw, b.hw), cz = clamp(lz, -b.hd, b.hd); if (Math.hypot(lx - cx, lz - cz) > r * .72) continue; const top = World.top(b, cx, cz);
+      if (b.pass) continue; const [lx, lz] = toLocal(b, this.x, this.z); const cx = clamp(lx, -b.hw, b.hw), cz = clamp(lz, -b.hd, b.hd); if (Math.hypot(lx - cx, lz - cz) > r * .72) continue; const top = World.top(b, cx, cz);
       if (this.vy <= .01 && this.y <= top + (was ? .42 : .001) && this.y - this.vy * dt >= top - Math.max(step, .1 - this.vy * dt) && top > best) { best = top; on = b; }
       else if (this.vy > 0 && this.y + this.h > b.y0 && this.y + this.h - this.vy * dt <= b.y0 + .15) { this.y = b.y0 - this.h; this.vy = 0; }
     }

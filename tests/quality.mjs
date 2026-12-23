@@ -35,3 +35,11 @@ const touchMax = graphicsProfile('max',true,390,844,3);
 assert.equal(touchMax.dpr,2);
 assert.equal(touchMax.effects,true);
 console.log('Graphics profile checks passed');
+
+// Festivals land on the right days, including the ones that follow the moon.
+const {festival, fromCode, SKIES} = await import('../js/season.js');
+for (const [y,m,d,want] of [[2026,12,23,'christmas'],[2026,12,31,'newyear'],[2027,1,1,'newyear'],[2027,1,14,'kites'],
+  [2027,3,22,'holi'],[2028,3,11,'holi'],[2026,11,8,'diwali'],[2027,10,29,'diwali'],[2028,10,17,'diwali'],[2029,11,5,'diwali'],[2027,7,1,null]])
+  assert.equal(festival(new Date(y,m-1,d,12)),want,`${y}-${m}-${d}`);
+for (const code of [0,3,45,51,61,65,73,82,86,95,99]) assert(SKIES[fromCode(code)],'code '+code);
+console.log('Festival dates and weather codes passed');

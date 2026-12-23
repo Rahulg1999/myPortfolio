@@ -56,6 +56,7 @@ const FX = {
   rocket: t => { hiss('bandpass', 700, 3600, t, .42, .3, 1.4); tone('sawtooth', 240, 900, t, .34, .08); },
   gulel: t => { tone('triangle', 420, 90, t, .14, .34); hiss('bandpass', 3200, 900, t, .06, .3, 1.5); tone('sine', 1300, 500, t + .02, .08, .1); },
   chakri: t => { tone('sawtooth', 300, 1100, t, .22, .07); hiss('bandpass', 2400, 5200, t, .24, .2, 3); },
+  splash: t => { hiss('lowpass', 2600, 300, t, .5, .6, .7); hiss('bandpass', 900, 2600, t + .05, .3, .3, 1.2); tone('sine', 260, 60, t, .25, .3); }, bell: t => { tone('triangle', 1175, 1170, t, .3, .16); tone('triangle', 1175, 1170, t + .16, .3, .16); },
   water: t => hiss('bandpass', 1500 + Math.random() * 900, 900, t, .07, .13, 1.1),
   throw: t => hiss('bandpass', 700, 1900, t, .16, .24, 1.2),
   boom: t => { hiss('lowpass', 2600, 90, t, .62, .75, .7); tone('sine', 120, 30, t, .5, .8); for (let i = 0; i < 7; i++) hiss('highpass', 5000, 7000, t + .12 + Math.random() * .5, .03, .1, 1); },
@@ -74,6 +75,9 @@ const FX = {
   relay: t => { [0, 2, 4, 7, 11].forEach((d, i) => { tone('triangle', hz(d + 7), hz(d + 7), t + i * .055, .55, .17); }); hiss('bandpass', 300, 5200, t, .8, .22, .8); }, finish: t => { [0, 4, 7, 9, 11, 14].forEach((d, i) => { tone('triangle', hz(d + 7), hz(d + 7), t + i * .08, .9, .19); tone('sawtooth', hz(d), hz(d), t + i * .08, .5, .04); }); hiss('bandpass', 200, 7000, t, 1.2, .26, .7); },
   diya: t => [14, 16, 18, 21].forEach((d, i) => tone('sine', hz(d), hz(d), t + i * .06, .3, .13)), item: t => { tone('square', 330, 660, t, .09, .08); hiss('bandpass', 2000, 900, t, .06, .24); },
   aim: t => tone('sine', 1500, 1500, t, .06, .06), enemy: t => { tone('square', 340, 190, t, .12, .07); hiss('bandpass', 1200, 500, t, .08, .1); }, snipe: t => { hiss('highpass', 2600, 900, t, .22, .36); tone('sawtooth', 900, 90, t, .2, .16); },
+  feast: t => { for (let i = 0; i < 3; i++) hiss('bandpass', 1900 + i * 260, 700, t + i * .11, .07, .34, 1.6); [7, 9, 11, 14, 18].forEach((d, i) => tone('triangle', hz(d), hz(d), t + .34 + i * .06, .3, .17)); },
+  burp: t => { tone('sawtooth', 128, 78, t, .34, .16); tone('square', 64, 52, t + .02, .32, .07); hiss('lowpass', 500, 240, t, .3, .16, 3); },
+  stomp: t => { tone('sine', 130, 34, t, .34, .7); hiss('lowpass', 700, 110, t, .24, .5); },
   ui: t => tone('triangle', 660, 700, t, .05, .09), go: t => { tone('triangle', 440, 880, t, .13, .16); hiss('bandpass', 800, 3000, t, .14, .16); }, count: t => tone('triangle', 520, 520, t, .09, .15), alarm: t => { tone('sawtooth', 300, 420, t, .3, .1); tone('sawtooth', 300, 420, t + .36, .3, .1); }, medal: t => { tone('triangle', hz(14), hz(14), t, .5, .17); tone('sine', hz(18), hz(18), t + .05, .5, .12); }
 };
 export function play(name, v) { if (ac && ac.state === 'running' && opt.volume > 0) FX[name]?.(ac.currentTime, v); }

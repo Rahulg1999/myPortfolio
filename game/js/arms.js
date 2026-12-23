@@ -119,7 +119,7 @@ export class Arms {
   }
   /* what the line would take right now, for the crosshair */
   lineTarget() {
-    const g = this.g, wide = g.touch ? .34 : .2; const foe = this.aim(wide, 26, this.things(true)), hook = this.aim(wide * 1.25, 38, g.level.hooks.map(h => ({ hook: h, x: h.x, y: h.y, z: h.z, r: .8 })));
+    const g = this.g, wide = g.touch ? .34 : .2; const reach = g.level.reach || 26; const foe = this.aim(wide, reach, this.things(true).filter(t => !(t.boss?.n?.live > 0) && !(t.y - g.p.head()[1] > (g.level.lift ?? 99)))), hook = this.aim(wide * 1.25, Math.min(38, reach * 1.5), g.level.hooks.map(h => ({ hook: h, x: h.x, y: h.y, z: h.z, r: .8 })));
     if (hook && hook.d < 3.2) return foe; return foe && hook ? (foe.d < hook.d + 6 ? foe : hook) : foe || hook;
   }
   line() {
@@ -128,7 +128,7 @@ export class Arms {
     play('line'); this.lineCool = .32; this.g.used.line = true;
     if (t.hook) { this.lineEnd = () => [t.x, t.y, t.z]; p.startPull({ at: () => [t.x, t.y - .6, t.z] }); return; }
     const f = t.f; const at = f ? () => this.g.foes.centre(f) : () => [t.x, t.y, t.z]; this.lineEnd = at;
-    p.startPull({ foe: true, at, arrive: () => { play('cut'); const c = at(); this.slash = 1; this.g.fx.ring(c[0], c[1], c[2], 3, .2); if (f) { if (f.alive) { const r = this.g.foes.damage(f, 99, [p.x, p.y, p.z], true); this.g.ui.mark(r); } } else { this.hurt(t, t.core ? 6 : 5); } this.g.hitstop = .045; } });
+    p.startPull({ foe: true, at, arrive: () => { play('cut'); const c = at(); this.slash = 1; this.g.fx.ring(c[0], c[1], c[2], 3, .2); if (f) { if (f.alive) { const r = this.g.foes.damage(f, 99, [p.x, p.y, p.z], true); this.g.ui.mark(r); } } else { this.hurt(t, 2); if (t.n) { t.n.live = 5; this.g.fx.ring(t.x, t.y, t.z, 3.4, .3); play('block'); if (!this.g.told) { this.g.told = true; this.g.ui.say('The spool burns your line', 'Shoot it down'); } } } this.g.hitstop = .045; } });
   }
   step(dt, i) {
     this.cool -= dt; this.lineCool -= dt; this.lineShow -= dt; const g = this.g;

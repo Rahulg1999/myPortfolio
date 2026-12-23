@@ -74,7 +74,7 @@ function weights(width, depth, lights, lite){
 
 const HEAD = (lite) => `
 uniform float uNight,uTime; uniform vec2 uGround; uniform sampler2D uWeights,uGrain;
-uniform vec3 uCar,uHeading; varying vec3 vSurf;
+uniform vec3 uCar,uHeading,uAir,uFlash; uniform float uSnow,uWet,uDull,uHoli; varying vec3 vSurf;
 ${lite ? '#define SIMPLE' : ''}
 ${NOISE}
 vec4 weightAt(vec2 w){ return texture2D(uWeights,vec2(w.x/uGround.x+.5,.5-w.y/uGround.y)); }
@@ -87,8 +87,17 @@ float headlights(vec3 p){
 vec3 lampOn(vec3 p,vec3 n){
   float up=exp(-max(p.y-1.2,0.)*.19);
   return vec3(1.,.56,.23)*weightAt(p.xz+n.xz*1.3).g*up*1.25+vec3(1.,.87,.66)*headlights(p)*.95;
+}
+const vec3 SNOW=vec3(.80,.86,.96);
+// Snow lies on whatever faces up, thicker where the grain is high.
+float settled(vec3 p,vec3 n){ return uSnow*smoothstep(.20,.52,n.y+(grain(p.xz*1.7)-.5)*.34); }
+// Rings where drops land, each cell on its own clock.
+float rings(vec2 w){
+  vec2 cell=floor(w), at=fract(w)-.5; float k=hash1(cell), t=fract(uTime*1.5+k*9.);
+  at-=(vec2(hash1(cell+3.),hash1(cell+8.))-.5)*.5;
+  return smoothstep(.05,.0,abs(length(at)-t*.34))*(1.-t)*step(.25,k);
 }`;
-const LIT = 'if(uNight>.001) totalEmissiveRadiance+=diffuseColor.rgb*lampOn(vSurf,faceN)*uNight;';
+const LIT = 'if(uSnow>.001) diffuseColor.rgb=mix(diffuseColor.rgb,SNOW,settled(vSurf,faceN)*.92); totalEmissiveRadiance+=diffuseColor.rgb*uFlash*.55; if(uNight>.001) totalEmissiveRadiance+=diffuseColor.rgb*lampOn(vSurf,faceN)*uNight;';
 const FACE = 'vec3 faceN=normalize(cross(dFdx(vSurf),dFdy(vSurf))); if(dot(faceN,cameraPosition-vSurf)<0.) faceN=-faceN; float away=length(vSurf-cameraPosition);\n';
 
 // A box room behind every arch. Follow the view ray through the opening to
@@ -137,7 +146,7 @@ const LOOKS = {
       float dust=(1.-smoothstep(.1,2.3,vSurf.y+grain(st*.9)*1.1))*.3;
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.45,.24)*(.6+.4*faceN.y),dust);
     }`, glow:LIT},
-  leaf:{tone:'', glow:LIT},
+  leaf:{tone:'if(uSnow>.001) diffuseColor.rgb=mix(diffuseColor.rgb,SNOW,uSnow*.34*smoothstep(-.1,.8,faceN.y));', glow:LIT},
   facade:{
     tone:`
     vec2 bay=floor(vMapUv);
@@ -211,7 +220,44 @@ const ROAD = `
   vec3 dune=vec3(.80,.46,.235)*(.93+.14*gust)*shade;
   ground=mix(ground,dune,sand*.7);
   vec3 lamp=vec3(1.,.57,.24)*mix4.g*1.5+vec3(1.,.87,.66)*headlights(vSurf)*1.15;
-  diffuseColor.rgb=mix(ground,ground*(vec3(.115,.135,.27)+lamp),uNight);`;
+  if(uHoli>.001){
+    // Gulal thrown in handfuls: soft patches that overlap and fade at the rim.
+    for(int n=0;n<2;n++){
+      vec2 q=w*(n==0 ? .125 : .21)+float(n)*17.3, cell=floor(q), at=fract(q)-.5; float k=hash1(cell+.7);
+      at-=(vec2(hash1(cell+2.),hash1(cell+5.))-.5)*.5;
+      float puff=(1.-smoothstep(.08,.36,length(at)+(grain(w*2.3)-.5)*.22))*step(.34,k)*(.55+.45*grain(w*9.));
+      float pick=fract(k*13.)*5.;
+      vec3 ink=pick<1. ? vec3(.92,.10,.36) : pick<2. ? vec3(1.,.62,.05) : pick<3. ? vec3(.10,.62,.36) : pick<4. ? vec3(.13,.36,.92) : vec3(.55,.16,.80);
+      ground=mix(ground,ink,puff*.72*uHoli);
+    }
+  }
+  float gloss=0.;
+  if(uWet>.001){
+    vec3 V=normalize(cameraPosition-vSurf);
+    float puddle=smoothstep(.50,.60,grain(w*.23+3.)*.7+grain(w*.9)*.3)*uWet;
+    ground*=1.-.40*uWet;
+    gloss=(.12+.85*puddle)*uWet*(.42+.65*pow(1.-clamp(V.y,0.,1.),2.2));
+    #ifndef SIMPLE
+      gloss+=near*uWet*(rings(w*1.4)+rings(w*2.1+5.))*(.10+.28*puddle);
+    #endif
+  }
+  if(uSnow>.001){
+    // Traffic keeps the middle of each road slushy. It lies deep at the kerbs.
+    float drift=grain(w*.33+5.)*.6+grain(w*1.6)*.4;
+    float lane=smoothstep(.30,.95,mix4.r*1.5+(drift-.5)*.9)*asphalt;
+    float deep=uSnow*mix(1.,.16,lane)*smoothstep(.02,.34,drift+.22-lane*.18);
+    vec3 crust=SNOW*(.93+.12*drift)*clamp(shade*1.02,.62,1.04);
+    #ifndef SIMPLE
+      crust*=1.+(grain(w*13.)-.5)*.10*near;
+      crust+=vec3(.5,.55,.6)*step(.985,hash1(floor(w*17.)+floor(cameraPosition.xz*.8)))*near*(1.-uNight*.6);
+    #endif
+    ground=mix(ground*(1.-.18*uSnow*lane),crust,deep*.94);
+  }
+  vec3 lit=mix(ground,ground*(vec3(.115,.135,.27)+lamp),uNight);
+  lit+=ground*uFlash;
+  // Wet stone carries the colour of the sky, and of any lamp beside it.
+  diffuseColor.rgb=lit;
+  if(gloss>0.) diffuseColor.rgb=mix(lit,uAir*mix(1.22,.6,uNight)+lamp*uNight*.30+uFlash*.35,clamp(gloss,0.,.8));`;
 
 const SKY = `
   vec3 dir=normalize(vSurf-cameraPosition);
@@ -222,6 +268,12 @@ const SKY = `
     float wisp=grain(drift*vec2(1.,2.6))*.55+grain(drift*vec2(2.3,6.1)+4.)*.3+grain(drift*vec2(5.,13.))*.15;
     day=mix(day,vec3(1.,.93,.86),smoothstep(.52,.86,wisp)*.42*smoothstep(.02,.16,dir.y));
   #endif
+  // Low cloud takes over from the painted sky.
+  float bank=.5;
+  if(uDull>.001){
+  bank=grain(dir.xz/(max(dir.y,0.)+.4)*2.6+uTime*.012)*.6+grain(dir.xz/(max(dir.y,0.)+.4)*6.+uTime*.02)*.4;
+  day=mix(day,uAir*mix(vec3(1.04),vec3(.80,.84,.93),smoothstep(.0,.5,dir.y))*(.86+.28*bank),uDull);
+  }
   vec3 night=mix(vec3(.105,.062,.150),vec3(.0095,.0125,.052),smoothstep(-.02,.46,dir.y));
   night+=vec3(.16,.05,.03)*pow(1.-clamp(abs(dir.y),0.,1.),14.)*.5;
   vec3 cell=floor(dir*92.), at=fract(dir*92.)-.5;
@@ -232,6 +284,8 @@ const SKY = `
   float face=smoothstep(.99885,.99902,m);
   night=mix(night,vec3(1.,.95,.82)*(.86+.14*grain(dir.xy*70.)),face);
   night+=vec3(.55,.5,.62)*(pow(max(m,0.),260.)*.32+pow(max(m,0.),22.)*.07);
+  night=mix(night,vec3(.075,.070,.125)*(.75+.5*bank),uDull*.86);
+  night+=uFlash*(.16+.4*bank*uDull);
   diffuseColor.rgb=mix(day,night,uNight)+(hash1(gl_FragCoord.xy)-.5)*.004;`;
 
 const WATER = `
@@ -254,6 +308,8 @@ const WATER = `
       lake+=vec3(1.,.93,.75)*spark*mix(.5,.13,uNight);
     }
   #endif
+  if(uWet>.001) lake+=(vec3(.55,.62,.7)*(1.-.7*uNight))*(rings(vSurf.xz*1.1)+rings(vSurf.xz*1.8+4.))*uWet*.35*(1.-smoothstep(20.,60.,length(vSurf-cameraPosition)));
+  lake=mix(lake,lake*.72+uAir*.12*(1.-uNight),uDull*.7);
   // Sunlight focused by the ripples on the shallow steps.
   vec2 p=vSurf.xz*1.15, q=p; float c=1.;
   if(shore>.01) for(int n=0;n<3;n++){
@@ -262,17 +318,17 @@ const WATER = `
     c+=1./length(vec2(p.x/(sin(q.x+t)*180.),p.y/(cos(q.y+t)*180.))+1e-4)*.0052;
   }
   float web=pow(clamp(abs(1.17-pow(max(c/3.,.0),1.4)),0.,1.),7.);
-  lake+=mix(vec3(.85,1.,.86),vec3(.16,.2,.32),uNight)*clamp(web,0.,1.)*shore*.42;
+  lake+=mix(vec3(.85,1.,.86),vec3(.16,.2,.32),uNight)*clamp(web,0.,1.)*shore*.42*(1.-.8*uDull);
   diffuseColor.rgb=lake;`;
 
 const FLAT = {
   road:ROAD, sky:SKY, water:WATER,
   sand:`float n=grain(vSurf.xz*.09)*.6+grain(vSurf.xz*.33)*.4;
-    diffuseColor.rgb*=.93+.14*n; diffuseColor.rgb*=mix(vec3(1.),vec3(.10,.115,.235),uNight);`,
-  hills:'diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.052,.036,.092),vec3(.105,.062,.150),smoothstep(26.,-4.,vSurf.y)),uNight);',
-  decal:`diffuseColor.a*=.62+.38*smoothstep(.25,.6,grain(vSurf.xz*5.));
+    diffuseColor.rgb*=.93+.14*n; if(uSnow+uWet>.001) diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.25*uWet),SNOW*(.92+.14*n),uSnow*.9); diffuseColor.rgb*=mix(vec3(1.),vec3(.10,.115,.235),uNight);`,
+  hills:'if(uSnow>.001) diffuseColor.rgb=mix(diffuseColor.rgb,SNOW*.93,uSnow*smoothstep(2.,17.,vSurf.y+(grain(vSurf.xz*.12)-.5)*13.)*.8); diffuseColor.rgb=mix(diffuseColor.rgb,uAir,uDull*.62); diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.052,.036,.092),vec3(.105,.062,.150),smoothstep(26.,-4.,vSurf.y)),uNight);',
+  decal:`diffuseColor.a*=(.62+.38*smoothstep(.25,.6,grain(vSurf.xz*5.)))*(1.-.72*uSnow);
     diffuseColor.rgb*=mix(vec3(1.),vec3(.13,.15,.28)+vec3(1.,.57,.24)*weightAt(vSurf.xz).g*1.4+vec3(1.,.87,.66)*headlights(vSurf),uNight);`,
-  cloth:'diffuseColor.rgb*=mix(vec3(1.),vec3(.34,.30,.42),uNight);'
+  cloth:'diffuseColor.rgb*=1.-.22*uWet; diffuseColor.rgb*=mix(vec3(1.),vec3(.34,.30,.42),uNight);'
 };
 
 export function createSurface({renderer,scene,camera,sun,hemi,rim,width,depth,lights,lite,reduced,clear,tex}){
@@ -282,6 +338,7 @@ export function createSurface({renderer,scene,camera,sun,hemi,rim,width,depth,li
     uNight:{value:0}, uTime:{value:0}, uGround:{value:new THREE.Vector2(width,depth)},
     uGrain:{value:noiseTile()}, uWeights:{value:weights(width,depth,lights,lite)}, uSun:{value:sunDir}, uMoon:{value:moonDir},
     uCar:{value:new THREE.Vector3()}, uHeading:{value:new THREE.Vector3(0,0,-1)},
+    uSnow:{value:0}, uWet:{value:0}, uDull:{value:0}, uHoli:{value:0}, uAir:{value:scene.fog.color}, uFlash:{value:new THREE.Color(0,0,0)},
     uReflection:{value:null}, uMirror:{value:0}, uMirrorMatrix:{value:new THREE.Matrix4()}
   };
   scatter(sunDir);
@@ -416,13 +473,30 @@ export function createSurface({renderer,scene,camera,sun,hemi,rim,width,depth,li
   const beam = pair(sun.color,0xa9bcff), back = pair(rim.color,0x8c7bff);
   const power = [[hemi,hemi.intensity,.50],[sun,sun.intensity,.42],[rim,rim.intensity,.34]];
   let night = 0, goal = 0;
+  // The sky's effect on light and air. Each value glides to its goal.
+  const near0 = scene.fog.near, far0 = scene.fog.far, cast = new THREE.Color(0xffffff), wanted = new THREE.Color(0xffffff), grey = new THREE.Color(), dusk = new THREE.Color(0x4a4a6a);
+  const mood = {snow:0,wet:0,dull:0,holi:0,haze:0}, aim = {...mood};
+  function drift(dt){
+    let moving = false;
+    for (const k in mood){
+      const gap = aim[k]-mood[k];
+      if (!gap) continue;
+      moving = true;
+      mood[k] = Math.abs(gap)<.002 ? aim[k] : mood[k]+Math.sign(gap)*Math.min(Math.abs(gap),dt*(k==='snow' ? .22 : .4));
+    }
+    if (moving) cast.lerp(wanted,Math.min(1,dt*1.6));
+    return moving;
+  }
   function apply(){
     const n = night*night*(3-2*night);
     uniforms.uNight.value = n;
-    scene.fog.color.lerpColors(...air,n); scene.background.copy(scene.fog.color);
+    scene.fog.color.lerpColors(...air,n).lerp(grey.copy(cast).lerp(dusk,n),mood.dull*(1-.35*n));
+    scene.fog.near = near0*(1-.75*mood.haze); scene.fog.far = far0*(1-.42*mood.haze);
+    uniforms.uSnow.value = mood.snow; uniforms.uWet.value = mood.wet; uniforms.uDull.value = mood.dull; uniforms.uHoli.value = mood.holi;
+    scene.background.copy(scene.fog.color);
     hemi.color.lerpColors(...skyC,n); hemi.groundColor.lerpColors(...soil,n);
     sun.color.lerpColors(...beam,n); rim.color.lerpColors(...back,n);
-    for (const [l,a,b] of power) l.intensity = a+(b-a)*n;
+    for (const [l,a,b] of power) l.intensity = (a+(b-a)*n)*(l===sun ? 1-.62*mood.dull : l===hemi ? 1+.10*mood.dull*(1-n) : 1);
     for (const [m,v] of metals) m.envMapIntensity = v*(1-.66*n);
     lamps.visible = flames.visible = n>.01; bowls.visible = lamps.visible && diyas.length>0;
     lamps.material.opacity = n*.95; flames.material.opacity = n;
@@ -432,10 +506,19 @@ export function createSurface({renderer,scene,camera,sun,hemi,rim,width,depth,li
     get night(){ return goal>0; },
     get mirror(){ return uniforms.uMirror.value>0; },
     setNight(on,instant){ goal = on ? 1 : 0; if (instant || reduced){ night = goal; apply(); } },
+    get shade(){ return uniforms.uNight.value; },
+    setSky(look,instant){
+      Object.assign(aim,{snow:look.snow||0,wet:look.wet||0,dull:look.dull||0,holi:look.holi||0,haze:look.haze||0});
+      if (look.tint) wanted.setHex(look.tint);
+      if (instant || reduced){ Object.assign(mood,aim); cast.copy(wanted); apply(); }
+      else if (!mood.dull) cast.copy(wanted);
+    },
+    flash(color){ uniforms.uFlash.value.copy(color).multiplyScalar(.36); },
     // Materials made after the city, such as the car, dim with the sky as well.
     adopt(root){ root.traverse(o => { for (const m of [].concat(o.material || [])) if (m.isMeshStandardMaterial && !done.has(m)){ done.add(m); metals.push([m,m.envMapIntensity]); } }); apply(); },
     update(dt,t,car,effects){
-      if (night!==goal){ night = goal>night ? Math.min(goal,night+dt/1.1) : Math.max(goal,night-dt/1.1); apply(); }
+      if (night!==goal){ night = goal>night ? Math.min(goal,night+dt/1.1) : Math.max(goal,night-dt/1.1); drift(dt); apply(); }
+      else if (drift(dt)) apply();
       uniforms.uTime.value = reduced ? 0 : t;
       uniforms.uHeading.value.set(-Math.sin(car.a),-.09,-Math.cos(car.a)).normalize();
       uniforms.uCar.value.set(car.x,car.y+1.25,car.z);

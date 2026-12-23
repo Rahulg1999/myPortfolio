@@ -10,17 +10,17 @@ const PINKS = [C.pink, C.rose, C.terra, 0xefa58c, C.sand];
 export const LEVELS = [
   { id: 'chandpole', name: 'Chandpole', hi: 'चाँदपोल', when: 'Morning', line: 'Carry the first packet across the roofs.', medals: [70, 40, 27, 18], colors: PINKS, build: chandpole,
     mood: { sun: [2.2, .72], light: 0xfffaf0, shade: 0xa884b0, fog: 0xffe3c4, sky: [0x6fb7d8, 0xb9dfe0, 0xffe9c9], cloud: [0xffffff, 0xf3d9d2], clouds: .5, fogRange: [80, 430] } },
-  { id: 'bazaar', name: 'Johari Bazaar', hi: 'जौहरी बाज़ार', when: 'Noon', line: 'Drop into the market. Bounce back out.', medals: [75, 44, 30, 20], colors: PINKS, build: bazaar,
+  { id: 'bazaar', thali: 0.55, name: 'Johari Bazaar', hi: 'जौहरी बाज़ार', when: 'Noon', line: 'Drop into the market. Bounce back out.', medals: [75, 44, 30, 20], colors: PINKS, build: bazaar,
     mood: { sun: [.9, 1.08], light: 0xffffff, shade: 0x8f7fbd, fog: 0xcfe9e6, sky: [0x1f8fc4, 0x55bcd6, 0xc9ece2], cloud: [0xffffff, 0xcfe0ee], clouds: .44, fogRange: [80, 420] } },
-  { id: 'jalmahal', name: 'Jal Mahal', hi: 'जल महल', when: 'Afternoon', line: 'Cross the lake. Do not touch it.', medals: [85, 54, 38, 26], colors: [C.sand, 0xf3d3a0, C.ochre, 0xf6c08a], build: jalmahal,
+  { id: 'jalmahal', thali: 0.45, name: 'Jal Mahal', hi: 'जल महल', when: 'Afternoon', line: 'Cross the lake. Do not touch it.', medals: [85, 54, 38, 26], colors: [C.sand, 0xf3d3a0, C.ochre, 0xf6c08a], build: jalmahal,
     mood: { sun: [-1.9, .5], light: 0xfff3d2, shade: 0x6f86a8, fog: 0xffd9a0, sky: [0x2f9aa0, 0x86cdb8, 0xffe3a6], cloud: [0xfff6dc, 0xf2c79a], clouds: .4, sunCol: 0xfffbe0, fogRange: [90, 460] } },
-  { id: 'bagru', name: 'Bagru Dye Works', hi: 'बगरू', when: 'Late afternoon', line: 'Mind the print blocks.', medals: [90, 58, 41, 28], colors: [0xd98e4a, 0xc4703c, 0xe7b56a, 0xb7583a], build: bagru,
+  { id: 'bagru', thali: 0.5, name: 'Bagru Dye Works', hi: 'बगरू', when: 'Late afternoon', line: 'Mind the print blocks.', medals: [90, 58, 41, 28], colors: [0xd98e4a, 0xc4703c, 0xe7b56a, 0xb7583a], build: bagru,
     mood: { sun: [-1.1, .46], light: 0xffedc4, shade: 0x8a5a86, fog: 0xffb873, sky: [0xe07b39, 0xf5a65b, 0xffdf9c], cloud: [0xffe9c0, 0xe88a5a], clouds: .47, sunCol: 0xfff7d0, fogRange: [70, 380] } },
-  { id: 'pinkline', name: 'The Pink Line', hi: 'गुलाबी लाइन', when: 'Sunset', line: 'Run the roof of the 6:42 to the driver’s cab.', medals: [75, 42, 28, 18], colors: [0xb0567a, 0x8b4577, 0xd0697c, 0x6d3d72], build: pinkline,
+  { id: 'pinkline', thali: 0.42, name: 'The Pink Line', hi: 'गुलाबी लाइन', when: 'Sunset', line: 'Run the roof of the 6:42 to the driver’s cab.', medals: [90, 52, 34, 20], colors: [0xb0567a, 0x8b4577, 0xd0697c, 0x6d3d72], build: pinkline,
     mood: { sun: [2.75, .26], light: 0xffe0b8, shade: 0x7a4b92, fog: 0xff9a7a, sky: [0x5a3a86, 0xe0567a, 0xffc26b], cloud: [0xffb08a, 0xb04a80], clouds: .46, sunCol: 0xfff0b0, fogRange: [80, 420] } },
-  { id: 'stepwell', name: 'The Stepwell', hi: 'बावड़ी', when: 'Dusk', line: 'Climb out. The static is rising.', medals: [80, 45, 30, 19], colors: [0xc98a5c, 0xb8744c, 0xd9a06a], build: stepwell,
+  { id: 'stepwell', thali: 0.5, name: 'The Stepwell', hi: 'बावड़ी', when: 'Dusk', line: 'The stairs are the way out. The static is rising.', medals: [95, 55, 36, 20], colors: [0xc98a5c, 0xb8744c, 0xd9a06a], build: stepwell,
     mood: { sun: [-.7, .85], light: 0xffd9b0, shade: 0x5a4a92, fog: 0x8a5a9a, sky: [0x2e2a66, 0x7a4a9c, 0xf08a7a], cloud: [0xc070a0, 0x5a3a86], clouds: .42, sunCol: 0xffe0b0, fogRange: [90, 420] } },
-  { id: 'nahargarh', name: 'Nahargarh', hi: 'नाहरगढ़', when: 'Night', line: 'Cut down the Charkhi. Bring the city back online.', medals: [150, 95, 65, 45], colors: [0x6a4a8c, 0x583f80, 0x7d5494, 0x4a3a78], build: nahargarh, boss: true,
+  { id: 'nahargarh', thali: 0.3, name: 'Nahargarh', hi: 'नाहरगढ़', when: 'Night', line: 'Follow the ridge wall from Jaigarh. Cut down the Charkhi.', medals: [250, 170, 120, 84], colors: [0x6a4a8c, 0x583f80, 0x7d5494, 0x4a3a78], build: nahargarh, boss: true,
     mood: { sun: [1.2, .8], light: 0xc9d2ff, shade: 0x54468c, fog: 0x3a2f6e, paper: 0xb9b6d8, sky: [0x15123c, 0x2a2360, 0x6a3f86], cloud: [0x4a3f86, 0x2f2866], clouds: .36, sunCol: 0xfff4d6, night: true, fogRange: [90, 430] } }
 ];
 export const byId = id => LEVELS.find(l => l.id === id);
@@ -92,16 +92,25 @@ function bazaar(L) {
 
 /* ---------- 3 · Jal Mahal ---------- */
 function jalmahal(L) {
-  L.ground = -7; L.fall = -6.2; L.start = { x: 0, y: 0, z: 8, yaw: 0 };
-  L.g.quad([-600, -6.6, 300], [600, -6.6, 300], [600, -6.6, -800], [-600, -6.6, -800], 0x2aa39c, { style: S.water, keep: false });
+  const W = -2.6; L.ground = -7; L.fall = W - 1.3; L.water = W; L.start = { x: 0, y: 0, z: 8, yaw: 0 };
+  L.g.quad([-600, W, 300], [600, W, 300], [600, W, -800], [-600, W, -800], 0x2aa39c, { style: S.water, keep: false });
   const pier = (x, z, w, d, y) => { L.slab(x, y, z, w, y + 9, d, { c: C.ochre, style: S.brick }); return L; };
+  /* lotus pads: land on one and it throws you back up, so a slip costs time instead of the run */
+  const pad = (x, z, r = 1.9, live = true) => { const n = 11, a0 = L.r() * TAU; for (let i = 0; i < n; i++) { const a = a0 + i / 12 * TAU, b = a0 + (i + 1) / 12 * TAU; L.g.tri([x, W + .1, z], [x + Math.cos(b) * r, W + .2, z + Math.sin(b) * r], [x + Math.cos(a) * r, W + .2, z + Math.sin(a) * r], i % 2 ? C.leaf : C.green, { both: true, id: 33, keep: live }); } if (live) L.solid(x, W - .3, z, r * 1.75, .5, r * 1.75, 0, { bounce: 15 }); };
+  const lotus = (x, z, k = 1) => { for (const [n, r, h, c] of [[8, .75, .35, C.rani], [6, .5, .6, 0xf58ab4], [4, .25, .7, C.white]]) for (let i = 0; i < n; i++) { const a = i / n * TAU + r, w = .3 * k; L.g.tri([x + Math.cos(a - .5) * .15, W + .15, z + Math.sin(a - .5) * .15], [x + Math.cos(a) * r * k + w * .2, W + .15 + h * k, z + Math.sin(a) * r * k], [x + Math.cos(a + .5) * .15, W + .15, z + Math.sin(a + .5) * .15], c, { both: true, keep: true, id: 60 + n }); } L.g.ball(x, W + .35 * k, z, .16 * k, C.gold, { seg: 6, rows: 4, keep: true }); };
+  for (const [x, z] of [[-3, -11], [3.4, -22.5], [-1.6, -33.5], [2.6, -45], [-2.4, -52], [3, -59], [-1, -65.5], [4.6, -86], [-5, -90], [1.5, -99], [-6, -103], [6.4, -108], [-1, -113.5], [5, -120], [-5.5, -122], [0, -129], [6, -134], [-6, -134]]) { pad(x, z); if (L.r() < .6) lotus(x + 1.5, z + 1.3, L.r.range(.8, 1.2)); }
+  for (let i = 0; i < 70; i++) { const s = L.r() < .5 ? -1 : 1, x = s * L.r.range(10, 70), z = L.r.range(20, -250); if (Math.abs(z + 166) < 30 && Math.abs(x) < 26) continue; pad(x, z, L.r.range(.8, 2.2), false); if (L.r() < .3) lotus(x + .4, z, L.r.range(.9, 1.5)); }
+  for (let i = 0; i < 16; i++) { const s = L.r() < .5 ? -1 : 1, x = s * L.r.range(9, 22), z = L.r.range(14, -132); for (let k = 0; k < 6; k++) { const a = x + L.r.range(-.9, .9), b = z + L.r.range(-.9, .9); L.g.rod([a, W, b], [a + L.r.range(-.4, .4), W + L.r.range(1.2, 2.6), b], .05, C.leaf, { r1: .015, seg: 3 }); } }
+  /* moored boats with lamps, and steps running down into the lake */
+  for (const [x, z, a] of [[-15, -40, .4], [17, -66, -.7], [-19, -96, 1.2], [21, -118, .2], [-14, -8, -.3]]) { const g = L.g.at(x, W, z, a); g.box(0, -.2, 0, 2.2, .7, 6, C.red, { top: 0xd39a5c, topStyle: S.plank }).box(0, .5, 0, 1.8, .1, 2.4, C.wood); for (const k of [-1, 1]) g.rod([k * .8, .5, 1], [k * .8, 2.5, 1], .05, C.wood).rod([k * .8, .5, -1], [k * .8, 2.5, -1], .05, C.wood); g.quad([-1.1, 2.4, 1.3], [1.1, 2.4, 1.3], [1.1, 2.7, -1.3], [-1.1, 2.7, -1.3], C.gold, { both: true, style: S.cloth }).ball(0, 1.9, 1.2, .2, C.gold, { style: S.glow, seg: 7, rows: 5 }); g.pop(); }
+  for (let i = 0; i < 6; i++) L.g.box(0, -7, 13 + i * 1.1, 30 - i * 1.5, 7 - 2.4 + (i - 4) * .45 + 2, 1.1, i % 2 ? C.sand : C.ochre);
   pier(0, 2, 10, 20, 0); L.gate(0, 0, -5, 5.5, 5, 1.6, 0, C.ochre).relay(0, 0, -1, 0, 60).palm(-4, 0, 6).palm(4, 0, 9, 6);
   pier(0, -17, 5, 6, 0); pier(3, -28, 5, 5, 1); pier(-1, -39, 5, 5, 2); L.foe('kite', 0, 4.5, -23).foe('kite', 2, 5.5, -34);
   L.pole(0, 11, -56, 1, -7); L.foe('kite', -5, 7, -52);
   pier(0, -75, 12, 14, 2); L.relay(0, 2, -72).pots(-4.8, 2, -79, 3).item('rocket', 0, 3, -76);
   /* boats */
   const boat = (g, w, h, d) => { g.box(0, -h, 0, w, h * .7, d, C.wood, { style: S.plank }).box(0, -h * .3, 0, w + .3, h * .3, d + .3, C.red, { top: 0xd39a5c, topStyle: S.plank }); for (const s of [-1, 1]) g.box(s * (w / 2), -.02, 0, .3, .14, d + .3, C.gold); g.quad([-w / 2, -h, -d / 2], [w / 2, -h, -d / 2], [0, .25, -d / 2 - 1.6], [0, .25, -d / 2 - 1.6], C.red, { both: true }); for (const s of [-1, 1]) g.rod([s * w * .42, 0, 0], [s * w * .42, 2.3, 0], .05, C.wood); };
-  L.mover(5, 1.4, 7, t => [Math.sin(t * .8) * 6, .2, -92], { draw: boat }); L.mover(5, 1.4, 7, t => [Math.sin(t * .8 + 2.4) * 7, .4, -106], { draw: boat }); L.mover(5, 1.4, 7, t => [Math.sin(t * .8 + 4.4) * 6, .6, -120], { draw: boat });
+  L.mover(5, 1.4, 7, t => [Math.sin(t * .8) * 6, -.9 + Math.sin(t * 1.7) * .07, -92], { draw: boat }); L.mover(5, 1.4, 7, t => [Math.sin(t * .8 + 2.4) * 7, -.7 + Math.sin(t * 1.5) * .07, -106], { draw: boat }); L.mover(5, 1.4, 7, t => [Math.sin(t * .8 + 4.4) * 6, -.5 + Math.sin(t * 1.6) * .07, -120], { draw: boat });
   L.foe('kite', 0, 5.5, -99).foe('kite', 3, 5.5, -113).foe('sniper', -8, 6, -146).foe('fighter', 5, 9, -128);
   /* the palace: walk its outer wall, cross the roof garden */
   const P = -166; L.slab(0, 1, P, 44, 9, 50, { c: C.sand, style: S.facade }); L.relay(0, 1, P + 21); L.claim(0, P, 50, 56);
@@ -114,10 +123,12 @@ function jalmahal(L) {
   L.relay(0, 11, P + 5).pole(-3, 21, P - 38, 1, -7).pole(3, 23, P - 66, -1, -7); L.foe('kite', -4, 19, P - 30).foe('kite', 4, 20, P - 52);
   pier(0, P - 92, 14, 18, 8); L.finish(0, 8, P - 94).chhatri(-4.4, 8, P - 97, 1).chhatri(4.4, 8, P - 97, 1);
   L.diya(-19.6, 6.6, P + 22.4).diya(0, 18.4, P - 8).diya(12, 1.2, -56); pier(12, -56, 3, 3, 0);
-  L.tip(0, 2, -78, 7, 'Rockets hurt kites and throw you. Aim at your feet and jump');
+  L.tip(0, 0, -17, 6, 'Lotus pads bounce you back up. The water does not').tip(0, 2, -78, 7, 'Rockets hurt kites and throw you. Aim at your feet and jump');
   L.go([0, 0, 8], [0, 0, -7.6, 'j'], [0, 0, -17], [.5, 0, -19.6, 'j'], [3, 1, -28], [2.4, 1, -30, 'j'], [-1, 2, -39], [-1, 2, -41, 'j'], [0, 6, -44, 'l'], [0, 2, -73], [0, 2, -81.4, 'j'], ['boat', 0, -92], ['boat', 1, -106], ['boat', 2, -120], [0, 1, P + 23], [6, 1, P + 21.8], [6, 6, P + 14.6], [3.5, 6, P + 12.5, 'j'], [3.5, 7.5, P + 10, 'u'], [2, 11, P + 6], [-1, 11, P - 1], [-7, 11, P - 5], [-7, 11, P - 11.5, 'j'], [-5, 15, P - 14, 'l'], [2, 20, P - 45, 'l'], [0, 8, P - 88], [0, 8, P - 94]);
   L.boats = L.world.movers;
   for (let i = 0; i < 90; i++) { const a = i / 90 * TAU, R = L.r.range(230, 360); const x = Math.cos(a) * R, z = -130 + Math.sin(a) * R * 1.1, h = L.r.range(10, 24); L.g.lathe(x, -8, z, [[L.r.range(26, 44), 0], [L.r.range(12, 22), h * .7], [0, h]], 7, i % 3 ? 0xd9a062 : 0xc58a58); if (i % 6 === 0) { L.g.box(x * .8, -7, -130 + (z + 130) * .8, 14, 12, 14, C.sand, { style: S.facade }); L.dome(x * .8, 5, -130 + (z + 130) * .8, 4.5); } }
+  /* Nahargarh looks down on this lake from the ridge */
+  { for (let q = 0; q < 7; q++) L.g.lathe(-250 + q * 30, -8, -330 - Math.sin(q * 1.3) * 14, [[58, 0], [34, 26], [12, 44], [0, 48]], 8, q % 2 ? 0x9c9a5c : 0xb08a56); madhavendra(L, -160, 38, -310, .8, .5, 7); const w = []; for (let k = 0; k <= 10; k++) w.push([-132 + k * 12, 33 - k * 1.6 + Math.sin(k * 1.1) * 3, -322 - Math.sin(k * .8) * 9]); rampart(L, w, 0xc98a5c, 5, 0xf3d3a0); }
   L.noCity = true;
 }
 
@@ -151,20 +162,20 @@ function bagru(L) {
 
 /* ---------- 5 · Pink Line ---------- */
 function pinkline(L) {
-  L.ground = -14; L.fall = -5; L.start = { x: 0, y: 0, z: 6, yaw: 0 }; const V = 34;
+  L.ground = -14; L.fall = -5; L.start = { x: 0, y: 0, z: 6, yaw: 0 }; const V = 25;
   const car = (x, z, len, y = 0) => { const g = L.g; g.box(x, y - 3.4, z, 4.8, 3.4, len, 0xe9e4ef, { style: S.metro, topStyle: S.roof, top: 0xcfc6d8 }).box(x, y - 3.9, z, 4, .5, len - 1.5, C.ink); L.solid(x, y - 3.9, z, 4.8, 3.9, len); for (let i = 0; i < 2; i++) { const zz = z + (i ? -1 : 1) * len * .3; g.box(x, y, zz, 2, .28, 1.6, C.steel); L.solid(x, y, zz, 2, .28, 1.6); } L.claim(x, z, 20, len); return L; };
-  car(0, -4, 26); L.relay(0, 0, -2, 0, 70); car(0, -33, 26); car(0, -62, 26); L.foe('kite', 0, 4, -32).foe('kite', -3, 5, -54).foe('kite', 3, 5, -58);
-  /* oncoming signal gantries: high ones to slide under, low ones to jump */
-  const gantry = (off, high, every = 190) => L.mover(9, high ? 1.5 : .8, .8, () => { const z = -170 + (((L.clock || 0) * V + off) % every); return [0, high ? 2.85 : .8, z]; }, { flags: { hurt: true, gantry: true }, draw: (g, w, h, d) => { g.box(0, -h, 0, w, h, d, C.red, { style: S.hazard, keep: true }); for (const s of [-1, 1]) g.rod([s * w / 2, -20, 0], [s * w / 2, 3, 0], .22, C.steel); if (high) g.box(0, 0, 0, w, .25, .5, C.steel); } });
-  gantry(10, true); gantry(66, false); gantry(118, true);
-  L.tip(0, 0, -10, 8, 'Slide under high bars, jump low ones');
+  car(0, -4, 26); L.relay(0, 0, -2, 0, 70); car(0, -33, 26); car(0, -62, 26); L.relay(0, 0, -38).foe('kite', 0, 4, -32).foe('kite', -3, 5, -54).foe('kite', 3, 5, -58);
+  /* oncoming signal gantries: high ones to slide under, low ones to jump. They come slower than the city goes by, and a bell rings first */
+  const G = 19, EVERY = 246, gantry = (off, high) => L.mover(9, high ? 1.5 : .7, .8, () => { const z = -176 + (((L.clock || 0) * G + off) % EVERY); return [0, high ? 2.95 : .7, z]; }, { flags: { hurt: true, gantry: true, pass: true }, draw: (g, w, h, d) => { g.box(0, -h, 0, w, h, d, C.red, { style: S.hazard, keep: true }); for (const s of [-1, 1]) g.rod([s * w / 2, -20, 0], [s * w / 2, 3, 0], .22, C.steel); if (high) g.box(0, 0, 0, w, .25, .5, C.steel); } });
+  gantry(20, true); gantry(102, false); gantry(184, true);
+  L.tip(0, 0, -10, 8, 'A bell means a bar is coming. Slide under high ones, jump low ones');
   L.relay(0, 0, -72); /* second train on the next track */
-  car(7.5, -93, 34); L.blue(3.6, .2, -96, .5, 6, 24); L.foe('turret', 7.5, 0, -103).foe('shield', 7.5, 3.5, -98).item('rocket', 7.5, 1, -86); car(0, -124, 26); L.foe('fighter', 0, 7, -122);
-  L.relay(0, 0, -115); car(0, -153, 26); car(-7.5, -184, 30); L.foe('sniper', -7.5, 1.6, -195).foe('kite', -4, 5, -168);
-  L.blue(-3.4, .2, -186, .5, 6, 24); car(0, -215, 26); L.relay(0, 0, -206).foe('fighter', 4, 7, -225).foe('kite', 0, 5, -230).foe('kite', 0, 6, -240); L.pole(0, 10, -246, 0, 11);
+  car(7.5, -93, 34); L.blue(3.6, .2, -96, .5, 6, 24); L.foe('turret', 7.5, 0, -103).foe('shield', 7.5, 3.5, -98).item('rocket', 7.5, 1, -86); car(0, -124, 26); L.foe('kite', 0, 5, -128);
+  L.relay(0, 0, -115); car(0, -153, 26); L.relay(0, 0, -146); car(-7.5, -184, 30); L.foe('turret', -7.5, 0, -194).foe('kite', -4, 5, -168).relay(-7.5, 0, -175);
+  L.blue(-3.4, .2, -186, .5, 6, 24); car(0, -215, 26); L.relay(0, 0, -206).foe('fighter', 4, 7, -225).foe('kite', 0, 5, -230).foe('kite', 0, 6, -240); L.pole(0, 10, -246, 0, 11); car(0, -239, 15); /* a coupled wagon closes the long gap */
   car(0, -262, 24); L.finish(0, 0, -268); L.g.box(0, 0, -272.6, 4.4, 1.6, 2.4, C.rani).box(0, -3.4, -275.4, 4.4, 3.2, 3, C.rani); L.solid(0, 0, -272.6, 4.4, 1.6, 2.4);
   L.diya(7.5, 5.4, -82).diya(0, 7.6, -190).diya(-7.5, 1.2, -172);
-  L.go([0, 0, 6], [0, 0, -16.6, 'j'], [0, 0, -26], [0, 0, -45.6, 'j'], [0, 0, -56], [0, 0, -72], [1.6, 0, -74.4, 'j'], [7, 0, -82], [7.5, 0, -100], [6.8, 0, -109.4, 'j'], [0, 0, -117], [0, 0, -136.6, 'j'], [0, 0, -146], [-1.4, 0, -165.4, 'j'], [-7, 0, -174], [-7.5, 0, -190], [-6.6, 0, -198.4, 'j'], [0, 0, -208], [0, 0, -227.5, 'j'], [0, 5, -230, 'l'], [0, 0, -254], [0, 0, -268]);
+  L.go([0, 0, 6], [0, 0, -16.6, 'j'], [0, 0, -26], [0, 0, -45.6, 'j'], [0, 0, -56], [0, 0, -72], [1.6, 0, -74.4, 'j'], [7, 0, -82], [7.5, 0, -100], [6.8, 0, -109.4, 'j'], [0, 0, -117], [0, 0, -136.6, 'j'], [0, 0, -146], [-1.4, 0, -165.4, 'j'], [-7, 0, -174], [-7.5, 0, -190], [-6.6, 0, -198.4, 'j'], [0, 0, -208], [0, 0, -227.5, 'j'], [0, 0, -235], [0, 0, -246, 'j'], [0, 0, -254], [0, 0, -268]);
   /* the city rushing by on a loop */
   const LEN = 280, tile = new Geo(); const r = L.r;
   for (let i = 0; i < 15; i++) for (const s of [-1, 1]) { const z = i * LEN / 15, w = r.range(12, 18), h = r.range(8, 26), x = s * r.range(26, 32), c = r.pick(L.walls); tile.box(x, -14, z, w, h, r.range(11, 16), c, { style: S.facade, topStyle: S.roof, top: C.sand }); if (r() < .4) tile.lathe(x, h - 14, z, [[3, 0], [3, 1], [2.2, 2.6], [.3, 3.6], [0, 5]], 10, C.gold); const h2 = r.range(16, 40); tile.box(s * r.range(52, 76), -14, z + 8, 18, h2, 15, r.pick(L.walls), { style: S.facade }); }
@@ -175,39 +186,99 @@ function pinkline(L) {
 }
 
 /* ---------- 6 · Stepwell ---------- */
+/* Ledges are taller than a double jump, so the way up is the stairs, and each flight starts at the
+   far end from the last one. The damp stone shortens the line, so kites help you over a gap, not to the top. */
 function stepwell(L) {
-  const N = 8, H = 5, Y0 = -40, h0 = 13, inset = 3.2, cols = [0xd9a06a, 0xcb8d5a, 0xe0ac78]; L.ground = -48; L.fall = -60; L.start = { x: 0, y: Y0, z: 8, yaw: 0 };
+  const N = 7, H = 6.4, Y0 = -40, h0 = 13, inset = 3.2, run = 8.4, dep = 1.6, cols = [0xd9a06a, 0xcb8d5a, 0xe0ac78]; L.ground = -48; L.fall = -60; L.start = { x: 0, y: Y0, z: 8, yaw: 0 }; L.reach = 13; L.lift = 3; /* the line pulls you across the well, never up it */
+  const T_ = i => Y0 + i * H, half = i => h0 + i * inset, top = T_(N), sideAt = (s, u, off) => s === 0 ? [u, -off] : s === 2 ? [u, off] : s === 1 ? [off, u] : [-off, u];
+  /* centre of the paired flights on side s of ring i */
+  const pairAt = (s, i) => i < 1 ? 0 : ((i + s) % 2 ? 1 : -1) * (half(i) - 9.7);
   L.slab(0, Y0, 0, h0 * 2 + 1, 3, h0 * 2 + 1, { c: C.sand, topStyle: S.brick });
-  const stair = (side, u, y, half, up) => { /* flight climbing sideways along a wall */
-    const n = 9, run = 6.6, dep = 1.7; for (let i = 0; i < n; i++) { const o = u + up * (i + .5 - n / 2) * run / n, hh = (i + 1) * H / n, off = half - dep / 2; const [x, z, w, d] = side === 0 ? [o, -off, run / n + .02, dep] : side === 2 ? [o, off, run / n + .02, dep] : side === 1 ? [off, o, dep, run / n + .02] : [-off, o, dep, run / n + .02]; L.g.box(x, y, z, w, hh, d, i % 2 ? 0xe9b982 : 0xdba46c, { top: C.cream, noBottom: true }); L.solid(x, y, z, w, hh, d); } };
+  const stair = (s, u, y, hf, up) => { const n = 14; for (let i = 0; i < n; i++) { const [x, z] = sideAt(s, u + up * (i + .5 - n / 2) * run / n, hf - dep / 2), hh = (i + 1) * H / n, ns = s % 2 === 0, w = ns ? run / n + .02 : dep, d = ns ? dep : run / n + .02; L.g.box(x, y, z, w, hh, d, i % 2 ? 0xe9b982 : 0xdba46c, { top: C.cream, noBottom: true }); L.solid(x, y, z, w, hh, d); } };
   for (let i = 0; i < N; i++) {
-    const half = h0 + i * inset, y = Y0 + i * H, out = half + inset + .6, c = cols[i % 3];
-    for (let s = 0; s < 4; s++) { const o = half + (inset + .6) / 2, ns = s % 2 === 0, x = ns ? 0 : (s === 1 ? o : -o), z = ns ? (s === 0 ? -o : o) : 0, w = ns ? out * 2 : inset + .6, d = ns ? inset + .6 : half * 2; L.g.box(x, y, z, w, H, d, c, { style: S.brick, topStyle: S.roof, top: C.sand, noBottom: true }); L.solid(x, y, z, w, H, d); }
-    /* iconic paired flights, a triangle at a time */
-    for (let s = 0; s < 4; s++) { const m = Math.floor((half * 2 - 6) / 15) || 1; for (let k = 0; k < m; k++) { const u = (k - (m - 1) / 2) * 15.5 + ((i % 2) ? 2 : -2); if ((i + s + k) % 3 === 0 && i > 0) continue; stair(s, u - 3.6, y, half, 1); stair(s, u + 3.6, y, half, -1); } }
+    const hf = half(i), y = T_(i), out = hf + inset + .6, c = cols[i % 3];
+    for (let s = 0; s < 4; s++) { const o = hf + (inset + .6) / 2, ns = s % 2 === 0, x = ns ? 0 : (s === 1 ? o : -o), z = ns ? (s === 0 ? -o : o) : 0, w = ns ? out * 2 : inset + .6, d = ns ? inset + .6 : hf * 2; L.g.box(x, y, z, w, H, d, c, { style: S.brick, topStyle: S.roof, top: C.sand, noBottom: true }); L.solid(x, y, z, w, H, d); const u = pairAt(s, i); stair(s, u - run / 2 - .3, y, hf, 1); stair(s, u + run / 2 + .3, y, hf, -1); }
+    /* the criss-cross of blind steps you see at Panna Meena ka Kund: carved, not climbable */
+    if (i) for (let s = 0; s < 4; s++) { const n = Math.floor(hf * 2 / 6.4), ns = s % 2 === 0; for (let k = 0; k < n; k++) { const u = (k - (n - 1) / 2) * 6.4; if (Math.abs(u - pairAt(s, i)) < run + 2.6 || Math.abs(u + pairAt(s, i) * .55) < 6) continue; for (let q = 0; q < 6; q++) for (const d of [-1, 1]) { const [x, z] = sideAt(s, u + d * (2.8 - q * .5), hf - .12); L.g.box(x, y, z, ns ? .5 : .3, (q + 1) * .78, ns ? .3 : .5, q % 2 ? 0xe9b982 : 0xdba46c, { top: C.cream, noBottom: true }); } } }
+    /* carved niches where the old flights used to be */
+    if (i) for (let s = 0; s < 4; s++) { const u = -pairAt(s, i) * .55, [x, z] = sideAt(s, u, hf - .1), yaw = [0, -Math.PI / 2, Math.PI, Math.PI / 2][s]; const g = L.g.at(x, y, z, yaw); for (const q of [-1, 0, 1]) { g.box(q * 2.6, .5, 0, 1.7, 2.6, .3, c).box(q * 2.6, .6, .12, 1.2, 2, .1, C.dark, { keep: true }); g.lathe(q * 2.6, 3.1, 0, [[.95, 0], [.7, .5], [0, .9]], 8, C.cream); } g.pop(); }
   }
-  const T_ = i => Y0 + i * H, half = i => h0 + i * inset; const top = T_(N);
   L.relay(0, Y0, 0, 0, 60);
-  L.foe('kite', 0, Y0 + 7, -6).foe('kite', 6, Y0 + 11, 0).foe('kite', -7, Y0 + 12, 4).foe('turret', half(3) - 1 + 2.4, T_(3), 6).foe('kite', 0, Y0 + 18, 0).foe('kite', 9, Y0 + 22, -9).foe('shield', -10, Y0 + 24, 6).foe('fighter', 0, Y0 + 30, 0).foe('sniper', -half(6) - 1.2, T_(6), 0).foe('kite', 10, Y0 + 32, 12).foe('kite', -8, Y0 + 36, 8);
+  /* stone rollers keep to the open lane of each ledge; the stairs behind them are safe */
+  const roller = (s, i, ph, sp) => { const reach = half(i) - 3.4, off = half(i) - 2.45, ns = s % 2 === 0; L.mover(ns ? 1.5 : 1.3, 1.3, ns ? 1.3 : 1.5, t => { const [x, z] = sideAt(s, Math.sin(t * sp + ph) * reach, off); return [x, T_(i) + 1.3, z]; }, { flags: { hurt: true, pass: true }, draw: (g, w, h, d) => { const a = ns ? [0, -.65, -d / 2] : [-w / 2, -.65, 0], b = ns ? [0, -.65, d / 2] : [w / 2, -.65, 0]; g.rod(a, b, .68, C.red, { seg: 10, cap: true, keep: true, style: S.hazard }); g.rod(a.map((v, k) => v * (k === 1 ? 1 : 1.12)), b.map((v, k) => v * (k === 1 ? 1 : 1.12)), .2, C.steel, { seg: 6, cap: true, keep: true }); } }); };
+  for (let i = 1; i < N; i++) for (let s = 0; s < 4; s++) if ((i + s) % 2 === 0 || i > 3) roller(s, i, i * 1.7 + s * 2.1, .62 + (i % 3) * .07);
+  L.foe('kite', 0, Y0 + 6, -7).foe('kite', 7, Y0 + 9, 2).foe('kite', -8, Y0 + 13, 7);
+  const guard = (kind, s, i, u, y = 0) => { const [x, z] = sideAt(s, u, half(i) + (y ? -5 : 1.9)); L.foe(kind, x, T_(y ? i : i + 1) + y, z); };
+  guard('turret', 0, 1, 9); guard('turret', 2, 1, -9); guard('kite', 0, 3, -6, 4); guard('kite', 1, 3, 4, 4); guard('shield', 0, 4, 4, 4.5); guard('shield', 3, 4, -4, 4.5); guard('turret', 0, 4, -15); guard('turret', 2, 4, 12); guard('turret', 1, 3, -12); guard('fighter', 0, 5, 0, 7); guard('fighter', 2, 6, 6, 7); guard('kite', 0, 6, 8, 4); guard('kite', 3, 6, -10, 4); guard('sniper', 2, 5, -4);
+  /* fallen beams: a short cut across, if you dare */
   const beam = (x0, z0, x1, z1, y) => { const l = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(x1 - x0, z1 - z0); L.g.box((x0 + x1) / 2, y - .5, (z0 + z1) / 2, 1.1, .5, l, C.wood, { yaw: a, style: S.plank }); L.solid((x0 + x1) / 2, y - .5, (z0 + z1) / 2, 1.1, .5, l, a); };
-  beam(-half(3) - 1, -6, half(3) + 1, 6, T_(3) + .1); beam(-half(6) - 1, 9, half(6) + 1, -9, T_(6) + .1);
-  L.hook(0, T_(4) + 7, 0); L.line([-half(5), T_(6), -half(5)], [0, T_(4) + 7.4, 0], 1).line([half(5), T_(6), half(5)], [0, T_(4) + 7.4, 0], 1); L.hook(12, T_(7) + 6, -12); L.line([half(7), top + 3, -half(7)], [12, T_(7) + 6.4, -12], .5);
-  L.blue(0, T_(2) + .2, -half(2) + .3, 20, 5.4, .5).blue(half(5) - .3, T_(5) + .2, 0, .5, 5.6, 24).blue(-half(4) + .3, T_(4) + .2, 0, .5, 5.4, 20);
-  L.relay(half(3) + 1.6, T_(3), -9, Math.PI / 2, 60).relay(-half(6) - 1.6, T_(6), 9, Math.PI / 2, 80);
-  for (const r of L.relays.slice(1)) r.high = true; /* any side of the well counts */
+  beam(-half(3) + .6, -4, half(3) - .6, 4, T_(3) + .1); beam(-half(5) + .6, 7, half(5) - .6, -7, T_(5) + .1);
+  /* come back at the foot of a flight, facing up it, never facing the pit */
+  const back = (s, i) => { const u = pairAt(s, i) - run - 1.6, [x, z] = sideAt(s, u, half(i) - dep / 2); return { x, y: T_(i), z, yaw: s % 2 ? Math.PI : -Math.PI / 2 }; };
+  for (const [s, i] of [[1, 2], [3, 4], [0, 6]]) { const [x, z] = sideAt(s, pairAt(s, i) - run - 5.5, half(i) - 1.6); L.relay(x, T_(i), z, s % 2 ? Math.PI / 2 : 0, 60 + i * 5, { high: true, at: back(s, i) }); }
   L.finish(0, top, -half(N) - 6); const e = half(N) + inset; for (let s = 0; s < 4; s++) { const ns = s % 2 === 0, o = e + 12; L.slab(ns ? 0 : (s === 1 ? o : -o), top, ns ? (s === 0 ? -o : o) : 0, ns ? e * 2 + 48 : 24.5, 8, ns ? 24.5 : e * 2, { c: C.sand }); }
   for (const a of [-1, 1]) for (const b of [-1, 1]) L.chhatri(a * (e + 4), top, b * (e + 4), 1.6); L.gate(0, top, -e - 10, 7, 6, 2, 0, C.terra); for (let i = -2; i <= 2; i++) if (i) L.chhatri(i * 13, top, -e - 9, 1.2);
-  L.flood = { y: Y0 - 9, speed: 1.55, from: Y0 - 9, delay: 5 }; const g = new Geo(); g.quad([-60, 0, 60], [60, 0, 60], [60, 0, -60], [-60, 0, -60], C.rani, { style: S.water, keep: true }); const m = g.build(matBoth); L.group.add(m); L.flood.mesh = m;
-  L.diya(0, T_(4) + 9, 0).diya(half(1) + 1.4, T_(1) + 1, 12).diya(-half(7) - 1.5, T_(7) + 1, -30);
-  L.tip(0, Y0, 6, 9, 'Climb any way you like. Do not let the static catch you');
-  /* zigzag up the flights */
-  L.go([0, Y0, 6], [0, Y0, -4]); for (let i = 0; i < N; i++) { const s = i % 2 ? 1 : -1; const u = 5 * s; L.go([u, T_(i), -half(i) + 3.4 - (i ? 3.4 : 0), 'climb']); L.go([u, T_(i + 1), -half(i) - 1.7]); } L.go([0, top, -half(N) - 1], [0, top, -half(N) - 6]);
+  L.flood = { y: Y0 - 9, speed: 1.5, from: Y0 - 9, delay: 6 }; const g = new Geo(); g.quad([-60, 0, 60], [60, 0, 60], [60, 0, -60], [-60, 0, -60], C.rani, { style: S.water, keep: true }); const m = g.build(matBoth); L.group.add(m); L.flood.mesh = m;
+  L.diya(0, T_(3) + 1.6, 0).diya(half(1) - 1, T_(1) + 1, 12).diya(-half(5) + 1, T_(5) + 1, -24);
+  L.tip(0, Y0, 6, 9, 'Take the stairs. The line can’t pull you up in here').tip(...((q) => [q[0], T_(1), q[1]])(sideAt(0, 0, half(1) - 2)), 9, 'Stay near the wall. Rollers use the open lane');
+  /* up one side: along the ledge, up a flight, across to the next */
+  L.go([0, Y0, 6]); for (let i = 0; i < N; i++) { const u = pairAt(0, i), up = i === 0 ? 1 : (pairAt(0, i - 1) < u ? 1 : -1), foot = u - up * (run + 1.3), lane = -(half(i) - dep / 2); L.go([foot, T_(i), lane + (i ? 0 : 1)], [foot + up * .8, T_(i), lane], [u - up * .7, T_(i + 1), lane], [u, T_(i + 1), -half(i) - 2.2]); } L.go([0, top, -half(N) - 1], [0, top, -half(N) - 6]);
   L.claim(0, 0, e * 2 + 50, e * 2 + 50); L.ground = top - 14; L.pitCity = true; L.city({ rise: [10, 22], margin: 2, noGround: true, wide: 60 });
+}
+
+/* ---------- the three forts ---------- */
+/* Rounded battlements and drum towers along a line of points, the way the ridge walls run. */
+function rampart(L, pts, c, h = 5, trim = 0xd9c6ee, o = {}) {
+  for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], l = Math.hypot(b[0] - a[0], b[2] - a[2]), yaw = Math.atan2(b[0] - a[0], b[2] - a[2]), y = Math.min(a[1], b[1]), g = L.g.at((a[0] + b[0]) / 2, y, (a[2] + b[2]) / 2, yaw); g.box(0, -3, 0, 1.7, h + 3 + Math.abs(a[1] - b[1]), l + .9, c, { style: S.brick, ...o }); const n = Math.max(1, Math.round(l / 2.3)), top = h + Math.abs(a[1] - b[1]); for (let k = 0; k < n; k++) g.lathe(0, top, (k + .5) / n * l - l / 2, [[.8, 0], [.8, .7], [.5, 1.15], [0, 1.3]], 6, trim, o); g.pop(); }
+}
+/* Madhavendra Bhawan: a long yellow palace of scalloped bays under a row of small domes, on a rubble base */
+function madhavendra(L, x, y, z, k = 1, yaw = 0, n = 9) {
+  const c = 0xe2a94f, o = { keep: true }, g = L.g.at(x, y, z, yaw, k), w = 7.4, W = n * w; g.box(0, -9, -2, W + 4, 9, 13, 0x7f6f92, { style: S.brick }); g.box(0, 0, -3, W, 11, 8, c, o).box(0, 5.2, -2.6, W + .8, .5, 9.2, C.cream, o).box(0, 10.8, -2.6, W + 1, .7, 9.4, C.cream, o);
+  for (let i = 0; i < n; i++) { const X = (i - (n - 1) / 2) * w; for (const Y of [0, 5.6]) { g.lathe(X, Y, 1, [[2.5, 0], [2.5, 5]], 8, c, { ...o, arc: Math.PI }); g.quad([X - .9, Y + 1, 3.62], [X + .9, Y + 1, 3.62], [X + .9, Y + 3.3, 3.62], [X - .9, Y + 3.3, 3.62], C.gold, { ...o, style: S.glow, id: 81 }).tri([X - .9, Y + 3.3, 3.62], [X + .9, Y + 3.3, 3.62], [X, Y + 4.4, 3.62], C.gold, { ...o, style: S.glow, id: 81 }); } g.lathe(X, 11.4, 1, [[2.6, 0], [2.7, .5]], 8, C.cream, o); g.lathe(X, 11.8, .6, [[1.5, 0], [1.6, .3], [1.3, 1.2], [.6, 1.9], [.1, 2.2], [0, 3.1]], 10, 0xf0c777, o); }
+  g.pop();
+}
+/* Amer: terraces of ochre walls stepping up the hill over Maota Lake, with the garden island in front */
+function amer(L, x, y, z, k = 1, yaw = 0) {
+  const o = { keep: true }, A = 0xdc9a52, B = 0xefc07c, g = L.g.at(x, y, z, yaw, k); for (let j = 0; j < 6; j++) g.box(0, -6 + j * 4, -14 - j * 6, 96 - j * 7, 8, 14, [0x54507c, 0x5c5886, 0x4c6272][j % 3]);
+  g.lathe(0, -4.2, 26, [[46, 0], [0, 0]], 30, 0x2f7f9c, { style: S.water, keep: true }); g.box(0, -5, 4, 74, 6, 5, B, o); for (let i = 0; i < 15; i++) { const X = (i - 7) * 4.8; g.box(X, -3, 6.55, 2.6, 2.7, .2, C.dark, o).tri([X - 1.3, -.3, 6.7], [X + 1.3, -.3, 6.7], [X, .7, 6.7], C.dark, { ...o, both: true }); }
+  g.box(4, -5, 24, 22, 1.6, 15, B, o); for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) g.box(-3.6 + i * 5, -3.4, 19.5 + j * 4.5, 3.6, .5, 3.2, [C.leaf, C.green, 0x7fae5a][(i + j) % 3], o);
+  const wall = (X, Y, Z, w, h, d, c = A) => { g.box(X, Y, Z, w, h, d, c, o); const n = Math.round(w / 1.9); for (let i = 0; i < n; i++) g.box(X - w / 2 + (i + .5) * w / n, Y + h, Z + d / 2 - .4, w / n * .55, .9, .7, B, o); for (let i = 1; i < n - 1; i += 2) g.box(X - w / 2 + (i + .5) * w / n, Y + h * .5, Z + d / 2 + .05, .75, 1.3, .15, i % 4 === 1 ? C.gold : C.dark, { ...o, style: i % 4 === 1 ? S.glow : S.plain }); };
+  wall(-22, 8, -30, 34, 11, 8); wall(8, 10, -32, 30, 14, 10, 0xe5a85e); wall(30, 7, -28, 20, 10, 8); wall(-6, 17, -40, 44, 10, 9, B); wall(-30, 14, -38, 14, 13, 8); for (const [X, Y, Z, r] of [[-38, 19, -28, 2.4], [-6, 19, -27, 2], [22, 24, -30, 2.5], [40, 17, -26, 2.2], [-22, 27, -38, 2], [12, 27, -38, 2.2]]) g.cyl(X, Y - 11, Z, r * 1.5, r * 1.35, 12, 10, A, o).lathe(X, Y + 1, Z, [[r * 1.4, 0], [r * 1.5, .3], [r * 1.1, r * .8], [r * .4, r * 1.3], [0, r * 2]], 10, B, o);
+  /* the zigzag path elephants climb */ for (let i = 0; i < 4; i++) g.box((i % 2 ? 1 : -1) * 7, 1 + i * 2.3, -8 - i * 5, 26, .7, 2.2, B, { ...o, yaw: (i % 2 ? 1 : -1) * .2 }); g.pop();
+}
+/* Jaigarh from afar: one long battlement and a single tall watchtower */
+function jaigarh(L, x, y, z, k = 1, yaw = 0) { const o = { keep: true }, c = 0xb9714c, g = L.g.at(x, y, z, yaw, k); g.box(0, -5, 0, 92, 11, 5, c, { style: S.brick, ...o }); for (let i = 0; i < 40; i++) g.lathe(-45 + i * 2.3, 6, 1.6, [[.85, 0], [.8, .8], [0, 1.5]], 6, 0xe0a37a, o); for (const X of [-46, -16, 18, 46]) g.cyl(X, -7, 1, 5, 4.2, 14.5, 10, c, { style: S.brick, ...o }); g.box(6, 6, -4, 4.4, 24, 4.4, 0xc98258, o).box(6, 30, -4, 5.6, .8, 5.6, C.cream, o); for (let i = 0; i < 6; i++) g.box(6, 8 + i * 3.6, -1.75, 1, 1.6, .2, i > 3 ? C.gold : C.dark, { ...o, style: i > 3 ? S.glow : S.plain }); g.pop(); L.dome(x + Math.cos(yaw) * 6 * k - Math.sin(yaw) * 4 * k, y + 30.8 * k, z - Math.sin(yaw) * 6 * k - Math.cos(yaw) * 4 * k, 2.2 * k); }
+/* Jal Mahal as you see it from the ridge */
+function jalFar(L, x, y, z, k = 1) { const o = { keep: true }, g = L.g.at(x, y, z, .4, k); g.lathe(0, 0, 0, [[62, 0], [0, 0]], 34, 0x2f7f9c, { style: S.water, keep: true }).box(0, 0, 0, 26, 5, 26, 0xe5b46c, o).box(0, 5, 0, 18, 3.6, 18, 0xf0c888, o); for (const a of [-1, 1]) for (const b of [-1, 1]) g.lathe(a * 11, 5, b * 11, [[2.4, 0], [2.4, 2], [2.9, 2.1], [1.9, 3.8], [0, 5.4]], 9, C.cream, o); g.lathe(0, 8.6, 0, [[3.4, 0], [3.2, 2], [1.4, 4], [0, 6]], 10, C.cream, o); for (let i = 0; i < 6; i++) for (const s of [-1, 1]) g.box(-10 + i * 4, 2, s * 13.05, 1.2, 1.8, .2, C.gold, { ...o, style: S.glow }); g.pop(); }
+/* The Jaivana: a six metre bronze barrel on two great wheels */
+function jaivana(L, x, y, z) {
+  const g = L.g, o = { keep: true }; g.rod([x, y + 1.6, z + 2.6], [x, y + 2.9, z - 3.5], .62, C.brass, { ...o, seg: 14, r1: .46, cap: true }).rod([x, y + 2.86, z - 3.32], [x, y + 2.97, z - 3.8], .56, C.gold, { ...o, seg: 14, cap: true }).rod([x, y + 2.95, z - 3.72], [x, y + 2.99, z - 3.84], .28, C.ink, { ...o, seg: 10, cap: true }); for (const t of [.12, .42, .7]) g.rod([x, y + 1.6 + 1.3 * t, z + 2.6 - 6.1 * t], [x, y + 1.6 + 1.3 * (t + .035), z + 2.6 - 6.1 * (t + .035)], .7 - t * .12, C.gold, { ...o, seg: 14, cap: true });
+  for (const s of [-1, 1]) { const X = x + s * 1.25; for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, b = (i + 1) / 16 * TAU, R = 1.37; g.rod([X, y + R + Math.sin(a) * R, z - .4 + Math.cos(a) * R], [X, y + R + Math.sin(b) * R, z - .4 + Math.cos(b) * R], .13, C.wood, { ...o, seg: 5 }); if (i % 2) g.rod([X, y + R, z - .4], [X, y + R + Math.sin(a) * R, z - .4 + Math.cos(a) * R], .07, C.wood, o); } } g.rod([x - 1.5, y + 1.37, z - .4], [x + 1.5, y + 1.37, z - .4], .16, C.steel, o).box(x, y + .5, z + 1.2, 1.5, .7, 4.6, C.wood, o);
+  for (const a of [-1, 1]) for (const b of [-3.6, 3.6]) g.rod([x + a * 2.6, y, z + b], [x + a * 2.6, y + 5, z + b], .11, C.steel); g.quad([x - 3.1, y + 4.9, z + 4.3], [x, y + 6, z + 4.3], [x, y + 6, z - 4.3], [x - 3.1, y + 4.9, z - 4.3], C.rose, { both: true, style: S.cloth }).quad([x, y + 6, z + 4.3], [x + 3.1, y + 4.9, z + 4.3], [x + 3.1, y + 4.9, z - 4.3], [x, y + 6, z - 4.3], C.rose, { both: true, style: S.cloth });
+  L.solid(x, y, z, 1.4, 1.7, 5.4); L.solid(x, y + 1.7, z - 2.4, 1.3, .9, 2.4, 0, { bounce: 21 });
 }
 
 /* ---------- 7 · Nahargarh ---------- */
 function nahargarh(L) {
-  L.ground = -34; L.fall = -14; L.start = { x: 0, y: 0, z: 76, yaw: 0 };
+  L.ground = -58; L.fall = -14; L.fallAt = z => z > 82 ? -34 : -16; L.start = { x: 0, y: -20, z: 202, yaw: 0 };
+  /* the Aravalli ridge: a spur runs down the approach, then the slope falls away to the city */
+  const R0 = 0x57447f, ROCK = [0x5d4a86, 0x6a5590, 0x4d3d75], n = (x, z) => Math.sin(x * .09 + z * .05) * 2.2 + Math.sin(x * .031 - z * .043) * 4 + Math.sin(x * .19 + 2) * Math.cos(z * .17) * 1.4;
+  const hill = (x, z) => { const spur = -10 - Math.max(0, z - 60) * .115, side = Math.max(0, Math.abs(x) - 11), a = z > 40 ? spur - Math.pow(side, 1.25) * .42 : -1e3, d = Math.max(0, Math.hypot(x, z * .92) - 47), b = -10 - Math.pow(d, 1.16) * .3; return Math.max(-58.5, Math.max(a, b) - Math.max(0, z - 212) * .7 + n(x, z) * Math.min(1, (side + d * .2) * .12)); };
+  const Q = 11; for (let i = -22; i < 22; i++) for (let j = -20; j < 27; j++) { const x = i * Q, z = j * Q, p = (a, b) => [a, hill(a, b), b]; const h = [p(x, z + Q), p(x + Q, z + Q), p(x + Q, z), p(x, z)]; if (h.every(k => k[1] < -58) || Math.abs(x + Q / 2) < 33 && Math.abs(z + Q / 2) < 33) continue; const face = (a, b, c) => { const m = Math.floor((a[1] + b[1] + c[1] + 180) / 18); L.g.tri(a, b, c, ROCK[m % 3], { id: 30 + m }); }; face(h[0], h[1], h[2]); face(h[0], h[2], h[3]); }
+  const boulder = (x, z, r, y = hill(x, z)) => L.g.lathe(x, y - r * .35, z, [[r * .75, 0], [r * L.r.range(.95, 1.2), r * .4], [r * .8, r * .95], [r * .35, r * 1.25], [0, r * 1.3]], 6, L.r.pick(ROCK), { bands: true });
+  const thorn = (x, z) => { const y = hill(x, z), h = L.r.range(1.6, 3); L.g.rod([x, y - .4, z], [x + .3, y + h * .6, z], .13, C.wood); for (let k = 0; k < 3; k++) L.g.lathe(x + L.r.range(-.9, .9), y + h * .5 + k * .5, z + L.r.range(-.9, .9), [[.1, 0], [1.2, .3], [.8, .7], [0, .9]], 6, k % 2 ? 0x3f6a62 : 0x4c7a68); };
+  for (let i = 0; i < 150; i++) { const near = i < 70, x = near ? (L.r() < .5 ? -1 : 1) * L.r.range(11, 32) : L.r.range(-190, 190), z = near ? L.r.range(66, 214) : L.r.range(-170, 200); if (Math.abs(x) < 44 && Math.abs(z) < 44 || hill(x, z) < -50 || Math.abs(x) < 10 && z > 0) continue; if (i % 3) thorn(x, z); else boulder(x, z, L.r.range(1.2, 3.4)); }
+  /* the ridge wall that joins Jaigarh to Nahargarh, on both shoulders of the climb */
+  for (const s of [-1, 1]) { const pts = []; for (let z = 210; z >= 40; z -= 8.5) { const x = s * (19 + Math.sin(z * .045 + s) * 5); pts.push([x, hill(x, z) - 1, z]); } rampart(L, pts, 0x7a5a96, 5.4); for (const z of [196, 146, 96]) { const x = s * (19 + Math.sin(z * .045 + s) * 5), y = hill(x, z); L.g.cyl(x, y - 4, z, 4.2, 3.5, 12, 10, 0x7a5a96, { style: S.brick }).cyl(x, y + 8, z, 4, 4, .9, 10, 0xd9c6ee); L.dome(x, y + 8.9, z, 2.7, 0xcdb6e6); } }
+  { const w = []; for (let k = 0; k <= 13; k++) { const x = -30 - k * 9.5, z = -36 - k * 8 - Math.sin(k * .9) * 9; w.push([x, Math.max(-50, hill(x, z)) + 1, z]); } rampart(L, w, 0x7a5a96, 4.5); }
+  madhavendra(L, 0, .5, -47, 1.35, 0, 6); L.solid(0, -20, -48, 68, 34, 12);
+  amer(L, 98, -53, 92, 1.15, -Math.PI / 2 + .62); jalFar(L, -178, -57, -20, .8);
+  { const k = 0x5c5886; for (let q = 0; q < 9; q++) L.g.lathe(60 + q * 26, -58, 232 + Math.sin(q) * 10 - q * 6, [[46, 0], [26, 20], [9, 38], [0, 42]], 8, q % 2 ? k : 0x4d4a78); jaigarh(L, 150, -19, 196, .9, -Math.PI / 2 - .25); }
+  /* the climb: rock ledges, a broken rampart to run along, then the steps to the gate */
+  const rock = (x, y, z, w, d) => { L.slab(x, y, z, w, 13, d, { c: ROCK[1], topStyle: S.plain, top: 0x8d6ca8 }); for (const [a, b] of [[-1, 1], [1, 1], [1, -1], [-1, -1]]) boulder(x + a * (w / 2 + .2), z + b * (d / 2 - .8), L.r.range(1.1, 1.9), y - 1.6); return L; };
+  rock(0, -20, 195, 16, 24).relay(0, -20, 197, 0, 60).pots(-6, -20, 200, 2).tip(0, -20, 200, 8, 'From Jaigarh, follow the old wall up to Nahargarh').tip(5, -20, 192, 4.5, 'The Jaivana still kicks. Jump on the barrel'); jaivana(L, 5.4, -20, 190); rock(-3.5, -18, 172, 9, 11); rock(4, -16.2, 155, 9, 11); L.foe('kite', 0, -13, 163).foe('kite', 3, -11, 144);
+  L.blue(-1.2, -16.5, 136, .9, 9.5, 21); L.foe('turret', 6, -16.2, 151); rock(-4, -13, 112.4, 11, 17).relay(-4, -13, 117, 0, 50); L.foe('shield', -3, -8.5, 103).foe('kite', 4, -6, 98);
+  L.ramp(-1, -5, 98, 8, 8, 14, 0, { steps: 18, c: 0x7a5a96, top: 0xd9c6ee, style: S.brick }); L.ramp(0, 0, 85.5, 7, 5, 9, 0, { steps: 11, c: 0x7a5a96, top: 0xd9c6ee, style: S.brick }); L.slab(0, -5, 90.4, 11, 9, 1.5, { c: 0x7a5a96, style: S.brick });
   const F = 0x7a5a96; L.slab(0, 0, 70, 14, 20, 22, { c: F, style: S.brick }); L.relay(0, 0, 71, 0, 26).gate(0, 0, 60, 6, 6, 2, 0, F, 0xd9c6ee).foe('kite', 0, 4, 52).foe('kite', -4, 5, 46).foe('kite', 4, 5, 46);
   L.slab(1.5, -.6, 47.5, 6, 20, 5, { c: F, style: S.brick }); L.slab(0, 0, 0, 72, 22, 72, { c: F, style: S.brick, topStyle: S.brick, top: 0x8d6ca8 }); L.relay(0, 0, 33, 0, 60);
   for (let s = 0; s < 4; s++) for (let i = 0; i < 9; i++) { const u = (i - 4) * 8, ns = s % 2 === 0; if (s === 2 && Math.abs(u) < 5) continue; const x = ns ? u : (s === 1 ? 35.4 : -35.4), z = ns ? (s === 0 ? -35.4 : 35.4) : u; L.g.box(x, 0, z, ns ? 5 : 1.2, 1.5, ns ? 1.2 : 5, F).box(x, 1.5, z, ns ? 2.4 : 1.2, 1, ns ? 1.2 : 2.4, 0xd9c6ee); L.solid(x, 0, z, ns ? 5 : 1.2, 2.5, ns ? 1.2 : 5); }
@@ -216,10 +287,10 @@ function nahargarh(L) {
   L.finish(0, 0, 0); L.end.locked = true; L.boss = { x: 0, y: 0, z: 0 };
   L.diya(-22, 9.6, -20).diya(30, 8, 0).diya(0, 1, -33.4);
   L.tip(0, 0, 70, 6, 'The Charkhi feeds every jammer kite in Jaipur').tip(0, 0, 30, 6, 'Break the lit spools on the towers, then hit the core');
-  L.go([0, 0, 76], [0, 0, 60], [0, 0, 60, 'j'], [1.5, -.6, 47.5], [1.5, -.6, 45.8, 'j'], [0, 0, 33]);
+  L.go([0, -20, 202], [0, -20, 184.6, 'j'], [-3, -18, 172], [-2, -18, 167.6, 'j'], [3.6, -16.2, 156], [1.2, -16.2, 150.6, 'j'], [-.2, -14, 144, 'w'], [-.2, -13, 128, 'j'], [-3.6, -13, 115], [-1, -13, 106], [-1, -5, 92], [0, -5, 90.4], [0, 0, 80], [0, 0, 60], [0, 0, 60, 'j'], [1.5, -.6, 47.5], [1.5, -.6, 45.8, 'j'], [0, 0, 33]);
   const r = L.r; L.claim(0, 0, 80, 170);
-  for (let i = 0; i < 260; i++) { const a = r() * TAU, R = r.range(75, 330), x = Math.cos(a) * R, z = Math.sin(a) * R, w = r.range(9, 18), h = r.range(6, 22); L.g.box(x, -34, z, w, h, w, r.pick(L.walls), { style: S.facade, topStyle: S.roof, top: 0x8a6aa6 }); if (r() < .16) L.dome(x, h - 34, z, w * .26, 0xcdb6e6); }
-  L.g.quad([-700, -34, 700], [700, -34, 700], [700, -34, -700], [-700, -34, -700], 0x43356e); L.noCity = true;
+  for (let i = 0; i < 300; i++) { const a = r() * TAU, R = r.range(120, 380), x = Math.cos(a) * R, z = 20 + Math.sin(a) * R, w = r.range(9, 18), h = r.range(6, 20); if (hill(x, z) > -57 || Math.hypot(x - 90, z - 100) < 92 || Math.hypot(x + 178, z + 20) < 60) continue; L.g.box(x, -58, z, w, h, w, r.pick(L.walls), { style: S.facade, topStyle: S.roof, top: 0x8a6aa6 }); if (r() < .16) L.dome(x, h - 58, z, w * .26, 0xcdb6e6); if (i % 3 === 0) L.g.ball(x + w * .3, h - 57.4, z, .7, C.gold, { style: S.glow, seg: 5, rows: 4 }); }
+  L.g.quad([-700, -58, 700], [700, -58, 700], [700, -58, -700], [-700, -58, -700], 0x43356e); L.noCity = true;
 }
 
 /* ---------- endless: roofs made one block at a time ---------- */

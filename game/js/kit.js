@@ -137,7 +137,8 @@ export class Level {
   diya(x, y, z) { this.diyas.push({ x, y, z }); return this; }
   item(kind, x, y, z) { this.items.push({ kind, x, y, z }); return this; }
   tip(x, y, z, r, text) { this.tips.push({ x, y, z, r, text }); return this; }
-  relay(x, y, z, yaw = 0, r = 75) { this.relays.push({ x, y, z, yaw, r }); this.g.box(x, y, z, 7.4, .12, 1.6, C.gold, { yaw, keep: true }); return this; }
+  /* `o.at` is where you come back to when the arch itself is a bad place to stand */
+  relay(x, y, z, yaw = 0, r = 75, o = {}) { this.relays.push({ x, y, z, yaw, r, ...o }); this.g.box(x, y, z, 7.4, .12, 1.6, C.gold, { yaw, keep: true }); return this; }
   finish(x, y, z, yaw = 0) { this.end = { x, y, z, yaw }; return this; }
   go(...pts) { this.route.push(...pts); return this; }
   done() { this.group.add(this.g.build(mat)); this.g = null; return this; }

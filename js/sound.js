@@ -177,8 +177,23 @@
     wake();
     syncMusic();
   }
+  // A bed of rain, held at the level the sky asks for.
+  let shower = null;
+  function rainBed(level){
+    if (!live() || !driving || level < .02){
+      if (shower){ fadeOut(shower.bus,[shower.source]); shower = null; }
+      return;
+    }
+    if (!shower){
+      const source = noise(), high = ctx.createBiquadFilter(), low = ctx.createBiquadFilter(), bus = ctx.createGain();
+      source.loop = true; high.type = 'highpass'; high.frequency.value = 900; low.type = 'lowpass'; low.frequency.value = 5200;
+      bus.gain.value = 0; source.connect(high); high.connect(low); low.connect(bus); bus.connect(master); source.start();
+      shower = {source, bus, level:0};
+    }
+    if (Math.abs(shower.level-level) > .03){ shower.level = level; shower.bus.gain.setTargetAtTime(level*.085,ctx.currentTime,.5); }
+  }
   function engineOff(){
-    driving = false;
+    driving = false; rainBed(0);
     if(eng) eng.stop();
     eng = null;
     syncMusic();
@@ -239,6 +254,9 @@
     /* the drive */
     engineOn: engineOn, engineOff: engineOff,
     engine: engine,
+    rain: rainBed,
+    thunder: function(){ if(!live()) return; hiss(3.2, 0.3, 'lowpass', 190, 48, 0.5, 0, 0.12); hiss(1.1, 0.13, 'lowpass', 420, 90, 0.7, 0.35, 0.05); tone('sine', 58, 30, 2.2, 0.14, 0.1, 0.1); },
+    burst: function(pan){ if(!live() || !gate('burst', 90)) return; tone('sine', 104, 38, 0.6, 0.2, 0, 0, pan); hiss(0.34, 0.085, 'lowpass', 1500, 240, 0.6); for(var i = 0; i < 7; i++) hiss(0.03, 0.022, 'highpass', 4200, 0, 1, 0.35 + Math.random() * 0.8); },
     jump: function(){ if(!live()) return; tone('triangle', 170, 520, 0.2, 0.1); hiss(0.12, 0.04, 'bandpass', 900, 2600, 1); },
     land: function(v){ if(!live() || !gate('land', 120)) return; var k = Math.min(v / 40, 1); tone('sine', 120, 42, 0.3, 0.12 + k * 0.25); hiss(0.14, 0.05 + k * 0.1, 'lowpass', 900, 200, 0.6); },
     bump: function(v){ if(!live() || !gate('bump', 150)) return; var k = Math.min(v / 30, 1); tone('sine', 90, 50, 0.18, 0.08 + k * 0.18); hiss(0.08, 0.04 + k * 0.06, 'bandpass', 600, 300, 1); },
