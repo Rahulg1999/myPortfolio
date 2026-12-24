@@ -182,7 +182,7 @@ void main(){
     #if SKIN==1                                    // snow: drifts on top, a ragged cap on every parapet
       float s=0.; if(flatTop>.5) s=step(.47,vnoise(vP.xz*.42)*.72+vnoise(vP.xz*1.7)*.28);
       else if(style>1.5&&style<2.5&&dim.y-uv.y<.9) s=step(dim.y-uv.y,.22+.6*vnoise(vec2(uv.x*1.15,seed*40.)));
-      base=mix(base,mix(vec3(.94,.97,1.),vec3(.7,.76,.95),uNight),s); ink*=1.-s*.75;
+      base=mix(base,mix(vec3(.94,.97,1.),vec3(.66,.67,.78),uNight),s); ink*=1.-s*.75;
     #elif SKIN==2                                  // gulal: thrown handfuls, five colours
       vec2 q=(flatTop>.5?vP.xz:vec2(vP.x+vP.z,vP.y))/5.2; vec2 cell=floor(q); vec2 h=vec2(hash(cell+seed),hash(cell+7.3)); vec2 d=q-cell-.3-h*.4; float far=length(d);
       if(h.y>.18&&far<.6){

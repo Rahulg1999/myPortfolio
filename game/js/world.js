@@ -37,6 +37,8 @@ export class World {
     for (const b of this.boxes) test(b); for (const b of this.movers) test(b);
     return hit && { t: best, b: hit, nx, ny, nz };
   }
+  /* does a ball of radius r at x,y,z touch anything solid? */
+  touches(x, y, z, r) { const l = []; return this.near(x, z, l).some(b => { const [lx, lz] = toLocal(b, x, z); return Math.hypot(Math.max(0, Math.abs(lx) - b.hw), Math.max(0, b.y0 - y, y - World.top(b, lx, lz)), Math.max(0, Math.abs(lz) - b.hd)) < r; }); }
   clear(a, b, filter) { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d); return l < .01 || !this.ray(a[0], a[1], a[2], d[0] / l, d[1] / l, d[2] / l, l - .1, filter); }
 }
 /* world direction (dx,dz) into box space: lx = dx*c - dz*s, lz = dx*s + dz*c */

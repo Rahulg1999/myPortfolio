@@ -58,7 +58,7 @@ export class Foes {
   step(dt) {
     const g = this.g, p = g.p, w = g.level.world, playing = g.state === 'play' && !p.dead; const calm = g.time < 1.2 || !g.moving || g.calmT > 0;
     for (const f of [...this.list]) {
-      f.t += dt; f.hit = Math.max(0, f.hit - dt * 7); const dx = p.x - f.x, dy = p.y + 1 - f.y, dz = p.z - f.z, d = Math.hypot(dx, dy, dz); if (d > 130) { f.root.visible = d < 260; if (d > 260) continue; } else if (!f.root.visible) f.root.visible = true;
+      f.t += dt; f.hit = Math.max(0, f.hit - dt * 7); const dx = p.x - f.x, dy = p.y + 1 - f.y, dz = p.z - f.z, d = Math.hypot(dx, dy, dz); if (d > 130) { f.root.visible = d < 260; if (d > 260) { if (f.beam) f.beam.visible = false; continue; } } else if (!f.root.visible) f.root.visible = true;
       const face = Math.atan2(dx, dz); f.yaw += clamp(wrapAngle(face - f.yaw), -(f.kind === 'shield' ? 1.5 : 6) * dt, (f.kind === 'shield' ? 1.5 : 6) * dt);
       f.look = (f.look || 0) - dt; if (f.look <= 0) { f.look = .22; const c = this.centre(f); f.seen = d < 62 && playing && w.clear(c, [p.x, p.y + 1.2, p.z], b => !b.thin && !(f.d.ground && Math.hypot(b.x - f.x, b.z - f.z) < .1)); }
       const awake = f.seen && playing && !calm;
@@ -73,20 +73,24 @@ export class Foes {
       f.root.position.set(f.x, f.y, f.z); f.root.rotation.set(f.d.ground ? 0 : clamp(Math.atan2(-dy, Math.hypot(dx, dz)), -.5, .5), f.yaw, f.d.ground ? 0 : Math.sin(f.t * 1.5) * .16, 'YXZ'); const far = clamp((d - 16) / 34); f.root.scale.setScalar(warn * (1 + far * .4)); f.m.material.uniforms.uFar.value = d > 19 ? 1 : 0; /* drawn a little larger and plainer from far off, so it still reads on a phone. The hit stays the same size */ f.m.material.uniforms.uHit.value = f.hit > .25 ? .85 : winding && Math.sin(f.t * 34) > 0 ? .4 : 0;
       let px = f.x, py = f.y - f.r * (f.kind === 'fighter' ? 1 : .9), pz = f.z; f.tail.forEach((q, i) => { const s = f.kind === 'fighter' ? .62 : .42; const tx = px + Math.sin(f.t * 4 - i * .8) * .12, ty = py - s, tz = pz + Math.cos(f.t * 3 - i * .7) * .1; const k = 1 - Math.exp(-14 * dt); q.x += (tx - q.x) * k; q.y += (ty - q.y) * k; q.z += (tz - q.z) * k; px = q.x; py = q.y; pz = q.z; });
     }
+    /* the watchmen are solid: you go round them, not through their heads */
+    if (playing && !p.pull) for (const f of this.list) if (f.d.ground && p.y < f.y + 2.3 && p.y > f.y - 1) { const x = p.x - f.x, z = p.z - f.z, d = Math.hypot(x, z), room = 1.12; if (d < room && d > .01) { p.x += x / d * (room - d); p.z += z / d * (room - d); } }
     this.drawTails();
     this.stepOrbs(dt, playing);
   }
   fighter(f, dt, awake, d, dx, dy, dz) {
     f.st += dt; const p = this.g.p;
-    if (f.state === 'idle') { const a = f.t * .8; const k = 1 - Math.exp(-2.4 * dt); f.x += (f.hx + Math.sin(a) * 4 - f.x) * k; f.y += (f.hy + Math.sin(a * 1.7) * 1.2 - f.y) * k; f.z += (f.hz + Math.cos(a) * 3 - f.z) * k; if (awake && d < 40 && f.st > 1.5) { f.state = 'aim'; f.st = 0; playAt('alarm', d); } }
+    if (f.state === 'idle') { const a = f.t * .8; const k = 1 - Math.exp(-2.4 * dt); const x = f.x + (f.hx + Math.sin(a) * 4 - f.x) * k, y = f.y + (f.hy + Math.sin(a * 1.7) * 1.2 - f.y) * k, z = f.z + (f.hz + Math.cos(a) * 3 - f.z) * k; if (d < 60 && this.g.level.world.touches(x, y, z, 1)) f.y += dt * 11; /* climbs over what is in the way home */ else { f.x = x; f.y = y; f.z = z; } if (awake && d < 40 && f.st > 1.5) { f.state = 'aim'; f.st = 0; playAt('alarm', d); } }
     else if (f.state === 'aim') { f.y += dt * 2; f.hit = Math.max(f.hit, Math.sin(f.st * 38) > 0 ? .3 : 0); if (f.st > .6) { const l = d || 1; const s = 27; f.vx = dx / l * s + p.vx * .3; f.vy = dy / l * s; f.vz = dz / l * s + p.vz * .3; f.state = 'dive'; f.st = 0; } }
-    else { f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; if (d < 1.9 && !f.struck) { f.struck = true; this.g.hurt(1, f); } if (f.st > 1.05) { f.state = 'idle'; f.st = 0; f.struck = false; } }
+    else { const w = this.g.level.world, s = Math.hypot(f.vx, f.vy, f.vz) || 1; if (w.ray(f.x, f.y, f.z, f.vx / s, f.vy / s, f.vz / s, 1.3 + s * dt) || w.touches(f.x + f.vx * dt, f.y + f.vy * dt, f.z + f.vz * dt, .85)) f.st = 9; /* a dive ends at the roof or wall, not inside it */ else { f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; } if (d < 1.9 && !f.struck) { f.struck = true; this.g.hurt(1, f); } if (f.st > 1.05) { f.state = 'idle'; f.st = 0; f.struck = false; } }
   }
   sniper(f, dt, d) {
     f.st += dt; const c = [f.x, f.y + 1.9, f.z], p = this.g.p, b = f.beam; if (f.cool > 0) { b.visible = false; f.st = 0; return; }
     if (f.st < 1.25) { f.ax = p.x; f.ay = p.y + 1.1; f.az = p.z; if (Math.floor(f.st * 5) !== f.tk) { f.tk = Math.floor(f.st * 5); playAt('aim', d); } }
-    b.visible = true; const v = new T.Vector3(f.ax - c[0], f.ay - c[1], f.az - c[2]), l = v.length(); b.position.set(...c); b.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), v.normalize()); const w = f.st < 1.25 ? .03 : .1; b.scale.set(w, w, l + 4);
-    if (f.st > 1.6) { playAt('snipe', d * .5); if (Math.hypot(p.x - f.ax, p.y + 1.1 - f.ay, p.z - f.az) < 1.25 && this.g.level.world.clear(c, [p.x, p.y + 1.1, p.z], b => !b.thin && Math.hypot(b.x - f.x, b.z - f.z) > .1)) this.g.hurt(1, f); /* cover works */ this.g.fx.tracer(c, [f.ax, f.ay, f.az], .09); f.cool = 2.6; f.st = 0; b.visible = false; }
+    b.visible = true; const v = new T.Vector3(f.ax - c[0], f.ay - c[1], f.az - c[2]), l = v.length(); v.normalize(); b.position.set(...c); b.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), v); const w = f.st < 1.25 ? .03 : .1;
+    /* the line ends in front of you, or at the first wall on the way: never through you, never through the level */
+    const stop = this.g.level.world.ray(...c, v.x, v.y, v.z, l, q => Math.hypot(q.x - f.x, q.z - f.z) > .1), past = (p.x - c[0]) * v.x + (p.y + 1.1 - c[1]) * v.y + (p.z - c[2]) * v.z, reach = Math.min(stop ? stop.t : l, l - .9, Math.hypot(c[0] + v.x * past - p.x, c[1] + v.y * past - p.y - 1.1, c[2] + v.z * past - p.z) < 1.3 ? past - .9 : l); b.scale.set(w, w, Math.max(.1, reach));
+    if (f.st > 1.6) { playAt('snipe', d * .5); if (Math.hypot(p.x - f.ax, p.y + 1.1 - f.ay, p.z - f.az) < 1.25 && this.g.level.world.clear(c, [p.x, p.y + 1.1, p.z], b => !b.thin && Math.hypot(b.x - f.x, b.z - f.z) > .1)) this.g.hurt(1, f); /* cover works */ this.g.fx.tracer(c, [c[0] + v.x * reach, c[1] + v.y * reach, c[2] + v.z * reach], .09); f.cool = 2.6; f.st = 0; b.visible = false; }
   }
   stepOrbs(dt, playing) {
     const p = this.g.p, w = this.g.level.world, M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), P = new T.Vector3(), O = new T.Vector3(1, 1, 1); let k = 0;
@@ -117,7 +121,14 @@ export class Boss {
   lift(q) { q.o.removeFromParent(); this.drops.splice(this.drops.indexOf(q), 1); }
   get frac() { return clamp((this.phase + 1 - this.hp) / 3); }
   /* spools take real fire now, and burn the line, so one click no longer clears a tower */
-  arm() { const HP = [9, 11, 13][this.phase]; const n = [2, 3, 4][this.phase], off = this.phase; this.nodes.forEach((q, i) => { q.hp = (i * (n === 2 ? 2 : 1) + off) % 4 < n || n === 4 ? HP : 0; q.live = 0; }); let c = 0; this.nodes.forEach(q => { if (q.hp) { if (c >= n) q.hp = 0; else c++; } }); this.open = 0; this.bombT = 3; this.callT = 9; this.g.ui.say(['Break the lit spools', 'Three spools now', 'All four. Finish it'][this.phase]); for (let i = 0; i < 2 + this.phase; i++) { const a = i / (2 + this.phase) * TAU + this.t; this.g.foes.add({ kind: this.phase > 1 && i === 0 ? 'fighter' : 'kite', x: this.x + Math.cos(a) * 16, y: this.y + 7 + i % 2 * 2, z: this.z + Math.sin(a) * 16 }); } }
+  arm() { const HP = [9, 11, 13][this.phase]; const n = [2, 3, 4][this.phase], off = this.phase; this.nodes.forEach((q, i) => { q.hp = (i * (n === 2 ? 2 : 1) + off) % 4 < n || n === 4 ? HP : 0; q.live = 0; }); let c = 0; this.nodes.forEach(q => { if (q.hp) { if (c >= n) q.hp = 0; else c++; } }); this.open = 0; this.bombT = 3; this.callT = 9; this.g.ui.say(['Break the lit spools', 'Three spools now', 'All four. Finish it'][this.phase]); for (let i = 0; i < 2 + this.phase; i++) { const a = i / (2 + this.phase) * TAU + this.t; this.call(this.phase > 1 && i === 0 ? 'fighter' : 'kite', a, 16, 7 + i % 2 * 2); } }
+  /* how far the floor is open from the boss in one direction. Walls and towers are cover from its sweep and its rings; posts are too thin */
+  clearTo(a, far) { const h = this.g.level.world.ray(this.x, this.y + .75, this.z, Math.sin(a), 0, Math.cos(a), far, q => q !== this.solid && (q.hw > 1 || q.hd > 1)); return h ? h.t : far; }
+  /* send one in at a free spot in the air near angle a, clear of the posts, the walls and each other */
+  call(kind, a, R, up) {
+    const g = this.g, room = kind === 'fighter' ? 4.4 : 2.4; let x, z, y = this.y + up + (kind === 'fighter' ? 2 : 0); for (let i = 0; i < 24; i++) { const q = a + i * .27; x = this.x + Math.cos(q) * R; z = this.z + Math.sin(q) * R; if (!g.level.world.touches(x, y, z, room) && !g.foes.list.some(f => Math.hypot(f.hx - x, f.hy - y, f.hz - z) < room + 2.6)) break; }
+    g.foes.add({ kind, x, y, z });
+  }
   targets() { if (!this.awake || this.dead) return []; const l = this.nodes.filter(n => n.hp > 0).map(n => ({ n, x: n.x, y: n.y, z: n.z, r: 1.2 })); const y = this.y + this.head.position.y; if (this.open > 0) l.push({ core: true, x: this.x, y, z: this.z, r: 3 }); else l.push({ armour: true, x: this.x, y, z: this.z, r: 3 }); return l; }
   damage(t, n) {
     if (t.armour) { play('block'); return 'block'; }
@@ -133,15 +144,15 @@ export class Boss {
     const live = this.awake && g.state === 'play' && !p.dead; if (this.open > 0) { this.open -= dt; if (this.open <= 0) { this.arm(); } }
     if (!live) { this.beams.forEach(b => b.visible = false); return; }
     /* sweeping line: jump it */
-    const n = this.open > 0 ? Math.min(1, this.phase) : [1, 1, 2][this.phase]; this.beamA += dt * (.55 + this.phase * .13); this.beams.forEach((b, i) => { b.visible = i < n; if (i >= n) return; const a = this.beamA + i * Math.PI; b.position.set(this.x, this.y + .75, this.z); b.rotation.y = a; const lx = (p.x - this.x) * Math.cos(a) - (p.z - this.z) * Math.sin(a), lz = (p.x - this.x) * Math.sin(a) + (p.z - this.z) * Math.cos(a); if (lz > 4 && lz < 34 && Math.abs(lx) < .55 && p.y < this.y + 1 && p.y > this.y - 1) g.hurt(1, this); });
+    const n = this.open > 0 ? Math.min(1, this.phase) : [1, 1, 2][this.phase]; this.beamA += dt * (.55 + this.phase * .13); this.beams.forEach((b, i) => { b.visible = i < n; if (i >= n) return; const a = this.beamA + i * Math.PI; b.position.set(this.x, this.y + .75, this.z); b.rotation.y = a; const reach = this.clearTo(a, 34); b.scale.z = reach / 34; const lx = (p.x - this.x) * Math.cos(a) - (p.z - this.z) * Math.sin(a), lz = (p.x - this.x) * Math.sin(a) + (p.z - this.z) * Math.cos(a); if (lz > 4 && lz < reach + .4 && Math.abs(lx) < .55 && p.y < this.y + 1 && p.y > this.y - 1) g.hurt(1, this); });
     /* floor ring: jump it */
     this.ringT -= dt; if (this.ringT <= 0 && this.open <= 0) { this.ringT = 5.2 - this.phase * .9; const o = new T.Mesh(this.ringG, this.m); o.position.set(this.x, this.y + .05, this.z); g.ink.scene.add(o); this.rings.push({ o, r: 4 }); play('bounce'); }
-    for (const r of [...this.rings]) { const was = r.r; r.r += dt * 14; r.o.scale.set(r.r, 1.9, r.r); if (d > was - .3 && d < r.r + .5 && p.y < this.y + .8 && p.y > this.y - 1) g.hurt(1, this); if (r.r > 36) { r.o.removeFromParent(); this.rings.splice(this.rings.indexOf(r), 1); } }
+    for (const r of [...this.rings]) { const was = r.r; r.r += dt * 14; r.o.scale.set(r.r, 1.9, r.r); if (d > was - .3 && d < r.r + .5 && p.y < this.y + .8 && p.y > this.y - 1 && this.clearTo(Math.atan2(p.x - this.x, p.z - this.z), d) >= d - .1) g.hurt(1, this); if (r.r > 36) { r.o.removeFromParent(); this.rings.splice(this.rings.indexOf(r), 1); } }
     /* crackers land where you stand: the ring shows where, so keep moving */
     this.bombT -= dt; if (this.bombT <= 0 && this.g.calmT <= 0) { this.bombT = [4.2, 3.5, 2.8][this.phase] * (this.open > 0 ? 1.5 : 1); for (let i = 0; i <= (this.phase > 1 ? 1 : 0); i++) { const k = i ? 1.1 : .35, x = clamp(p.x + p.vx * k, -33, 33), z = clamp(p.z + p.vz * k, -33, 33), o = new T.Mesh(this.dropG, this.m); o.position.set(x, this.y + .06, z); g.ink.scene.add(o); this.drops.push({ o, x, z, t: 0 }); } playAt('aim', 6); }
     for (const q of [...this.drops]) { q.t += dt; const s = 3.4 * (.55 + .45 * Math.min(1, q.t / 1.05)) * (1 + Math.sin(q.t * 34) * .03); q.o.scale.set(s, 1.6, s); if (q.t > 1.15) { g.fx.boom(q.x, this.y + .8, q.z, 3); playAt('boom', 22); if (Math.hypot(p.x - q.x, p.z - q.z) < 3.3 && p.y < this.y + 2.6 && p.y > this.y - 1) g.hurt(1, q); this.lift(q); } }
     /* the reel keeps sending guards while spools stand */
-    this.callT -= dt; if (this.callT <= 0) { this.callT = 10 - this.phase * 1.5; if (g.foes.list.length < 3 + this.phase) { const a = this.t * 1.7; g.foes.add({ kind: this.phase && this.calls++ % 3 === 0 ? 'shield' : 'kite', x: this.x + Math.cos(a) * 18, y: this.y + 7.5, z: this.z + Math.sin(a) * 18 }); } }
+    this.callT -= dt; if (this.callT <= 0) { this.callT = 10 - this.phase * 1.5; if (g.foes.list.length < 3 + this.phase) { this.call(this.phase && this.calls++ % 3 === 0 ? 'shield' : 'kite', this.t * 1.7, 18, 7.5); } }
     this.volley -= dt; if (this.volley <= 0 && (this.open <= 0 || this.phase)) { this.volley = (3.6 - this.phase * .5) * (this.open > 0 ? 1.6 : 1); const c = 5 + this.phase * 2; for (let i = 0; i < c; i++) { const a = yaw + (i - (c - 1) / 2) * .16; const sp = 15; g.foes.orb(this.x + Math.sin(a) * 5, this.y + 5.4, this.z + Math.cos(a) * 5, Math.sin(a) * sp, (p.y + 1 - this.y - 5.4) / Math.max(8, d) * sp, Math.cos(a) * sp, 4); } playAt('enemy', 5); }
   }
 }

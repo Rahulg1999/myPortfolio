@@ -124,7 +124,7 @@ export class Arms {
   }
   line() {
     if (this.lineCool > 0 || this.g.p.pull) return; const t = this.lineTarget(); this.throwT = 1; const p = this.g.p;
-    if (!t) { play('miss'); this.lineCool = .28; this.lineShow = .12; const l = p.look(), h = p.head(); this.lineEnd = () => [h[0] + l[0] * 13, h[1] + l[1] * 13, h[2] + l[2] * 13]; return; }
+    if (!t) { play('miss'); this.lineCool = .28; this.lineShow = .12; const l = p.look(), h = p.head(); const hit = this.g.level.world.ray(...h, ...l, 13), far = hit ? hit.t : 13; this.lineEnd = () => [h[0] + l[0] * far, h[1] + l[1] * far, h[2] + l[2] * far]; return; } /* a miss stops at the wall it hits */
     play('line'); this.lineCool = .32; this.g.used.line = true;
     if (t.hook) { this.lineEnd = () => [t.x, t.y, t.z]; p.startPull({ at: () => [t.x, t.y - .6, t.z] }); return; }
     const f = t.f; const at = f ? () => this.g.foes.centre(f) : () => [t.x, t.y, t.z]; this.lineEnd = at;

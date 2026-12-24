@@ -68,8 +68,10 @@ export class Game {
     const e = this.er, L = this.level, h0 = L.hooks.length, f0 = L.foes.length; L.g = new Geo(); const b0 = L.world.boxes.length; const r = L.r, zs = e.z; const [z, y, x] = endlessChunk(L, e.n, e.z, e.y, e.x);
     for (const s of [-1, 1]) for (let q = zs; q > z; q -= 17) { const w = r.range(10, 15), d = r.range(10, 15), px = e.x + s * r.range(20, 30), h = e.y + r.range(-10, 4); L.g.box(px, -26, q, w, h + 26, d, r.pick(L.walls), { style: S.facade, topStyle: S.roof, top: C.sand, noBottom: true }); L.solid(px, -26, q, w, h + 26, d); L.dress(px, q, w, d, h); if (r() < .7) { const hh = h + r.range(2, 14); L.g.box(px + s * 20, -26, q, 16, hh + 26, 14, r.pick(L.walls), { style: S.facade, noBottom: true }); } }
     L.g.quad([-300, -26, zs], [300, -26, zs], [300, -26, z], [-300, -26, z], 0xd8a878); const m = L.g.build(mat); L.group.add(m); L.g = null; e.chunks.push({ m, z, boxes: L.world.boxes.slice(b0) }); e.z = z; e.y = y; e.x = x; e.n++;
-    if (this.hookMs) { for (const h of L.hooks.slice(h0)) this.hookMs.push(this.hookM(h)); for (const f of L.foes.slice(f0)) this.foes.add(f); }
+    if (this.hookMs) { for (const h of L.hooks.slice(h0)) this.hookMs.push(this.hookM(h)); for (const f of L.foes.slice(f0)) this.foes.add(this.airy(f)); }
   }
+  /* Endless throws enemies in at random, so lift a flyer that landed in a wall */
+  airy(f) { if (f.kind !== 'turret' && f.kind !== 'sniper') for (let i = 0; i < 9 && this.level.world.touches(f.x, f.y, f.z, f.kind === 'kite' ? 1.9 : 2.4); i++) f.y += .7; return f; }
   prune(z) {
     const e = this.er, L = this.level; while (e.chunks.length && e.chunks[0].z > z + 30) { const c = e.chunks.shift(); trash(c.m); const dead = new Set(c.boxes); L.world.boxes = L.world.boxes.filter(b => !dead.has(b)); for (const b of c.boxes) { b.on = false; L.world.cells(b, k => { const l = L.world.grid.get(k); if (l) { const i = l.indexOf(b); if (i >= 0) l.splice(i, 1); if (!l.length) L.world.grid.delete(k); } }); } }
     for (const f of [...this.foes.list]) if (f.z > z + 25) { this.foes.drop(f); this.foes.list.splice(this.foes.list.indexOf(f), 1); } this.hookMs = this.hookMs.filter((m, i) => { if (m.position.z > z + 25) { m.removeFromParent(); return false; } return true; }); L.hooks = L.hooks.filter(h => h.z <= z + 25); L.tips.length = 0;

@@ -79,7 +79,7 @@ function bazaar(L) {
   L.awning(0, F + 1.3, -92, 9, 6, 0, C.gold, 24.5); L.tip(0, F, -82, 9, 'Land on an awning to bounce');
   L.roof(0, -112, 18, 14, 0, { c: C.sand, rail: ['w', 'e'] }).pots(-6, 0, -114, 3);
   /* zigzag between blue walls */
-  L.blue(5.2, -4, -131, 1, 12, 20).blue(-4.2, -2, -150, 1, 13, 20); L.foe('kite', -2.5, 5.5, -139).foe('kite', 0, 7, -146).foe('kite', 1, 7.5, -163);
+  L.blue(5.2, -4, -131, 1, 12, 20).blue(-4.2, -2, -150, 1, 13, 20); L.foe('kite', -2, 5.5, -137.4).foe('kite', 0, 7, -146).foe('kite', 1, 7.5, -163);
   L.roof(0, -176, 15, 20, 2, { c: C.rose, rail: ['e', 'w'] }).relay(0, 2, -170).chhatri(-4.6, 2, -181, 1);
   hawaMahal(L, 0, -9, -238, 1.25);
   L.foe('shield', 0, 5, -196).foe('kite', -7, 6, -204).foe('kite', 7, 6, -204); L.pole(-7, 11, -204, -1, -9).pole(7, 11, -204, 1, -9);
@@ -111,7 +111,7 @@ function jalmahal(L) {
   /* boats */
   const boat = (g, w, h, d) => { g.box(0, -h, 0, w, h * .7, d, C.wood, { style: S.plank }).box(0, -h * .3, 0, w + .3, h * .3, d + .3, C.red, { top: 0xd39a5c, topStyle: S.plank }); for (const s of [-1, 1]) g.box(s * (w / 2), -.02, 0, .3, .14, d + .3, C.gold); g.quad([-w / 2, -h, -d / 2], [w / 2, -h, -d / 2], [0, .25, -d / 2 - 1.6], [0, .25, -d / 2 - 1.6], C.red, { both: true }); for (const s of [-1, 1]) g.rod([s * w * .42, 0, 0], [s * w * .42, 2.3, 0], .05, C.wood); };
   L.mover(4.6, 1.4, 6.4, t => [Math.sin(t * .92) * 6, -.9 + Math.sin(t * 1.7) * .07, -92], { draw: boat }); L.mover(4.6, 1.4, 6.4, t => [Math.sin(t * .92 + 2.4) * 7, -.7 + Math.sin(t * 1.5) * .07, -106], { draw: boat }); L.mover(4.6, 1.4, 6.4, t => [Math.sin(t * .92 + 4.4) * 6, -.5 + Math.sin(t * 1.6) * .07, -120], { draw: boat });
-  L.foe('kite', 0, 5.5, -99).foe('kite', 3, 5.5, -113).foe('kite', -5, 6, -126).foe('sniper', -8, 6, -146).foe('fighter', 5, 9, -128);
+  L.foe('kite', 0, 5.5, -99).foe('kite', 3, 5.5, -113).foe('kite', -5, 6, -126).foe('sniper', -10.2, 6, -151.4).foe('fighter', 5, 9, -128);
   /* the palace: walk its outer wall, cross the roof garden */
   const P = -166; L.slab(0, 1, P, 44, 9, 50, { c: C.sand, style: S.facade }); L.relay(0, 1, P + 21); L.claim(0, P, 50, 56);
   L.slab(0, 6, P - 1, 32, 5.2, 34, { c: 0xf6cf94, style: S.facade }); L.slab(0, 11, P - 2, 18, 5.2, 20, { c: C.sand, style: S.facade });
@@ -149,8 +149,8 @@ function bagru(L) {
   deck(0, -100, 12, 16, 1); L.relay(0, 1, -96).foe('turret', 4, 1, -105).item('ladi', 0, 2, -99);
   /* cloth rollers carrying you up */
   L.mover(5, .8, 5, t => { const k = (t * .24) % 1; return [-4, 0 + k * 9, -114 - k * 14]; }); L.mover(5, .8, 5, t => { const k = (t * .24 + .5) % 1; return [-4, 0 + k * 9, -114 - k * 14]; });
-  deck(3, -139, 13, 14, 8); L.foe('fighter', 2, 14, -196).foe('shield', 4, 11, -143); stamp(3, -140, 8, .4, 6, 1.8);
-  L.blue(-5, 5, -160, .5, 9, 18); L.pole(2, 17, -166, 1, -12); L.foe('sniper', 7, 9.6, -182).foe('kite', -2, 13, -172);
+  deck(3, -139, 13, 14, 8); L.foe('fighter', 2, 14, -190.5).foe('shield', 5, 11.4, -147.4); stamp(3, -140, 8, .4, 6, 1.8);
+  L.blue(-5, 5, -160, .5, 9, 18); L.pole(2, 17, -166, 1, -12); L.foe('sniper', 5.7, 8, -184.5).foe('kite', -2, 13, -172);
   deck(0, -186, 14, 18, 8); L.relay(0, 8, -181); 
   stamp(0, -202, 8, 0, 5, 1.45); stamp(0, -211, 8, .8, 5, 1.45); stamp(0, -220, 8, 1.6, 5, 1.45); deck(0, -210, 7, 30, 8);
   L.ramp(0, 11, -228.5, 5, 3, 7).foe('kite', -3, 15, -240).foe('kite', 3, 16, -246).foe('kite', 0, 17, -252);
@@ -209,13 +209,15 @@ function stepwell(L) {
   for (let i = 1; i < N; i++) for (let s = 0; s < 4; s++) if ((i + s) % 2 === 0 || i > 2) roller(s, i, i * 1.7 + s * 2.1, .62 + (i % 3) * .07);
   L.foe('kite', 0, Y0 + 6, -7).foe('kite', 7, Y0 + 9, 2).foe('kite', -8, Y0 + 13, 7);
   const guard = (kind, s, i, u, y = 0) => { const [x, z] = sideAt(s, u, half(i) + (y ? -5 : 1.9)); L.foe(kind, x, T_(y ? i : i + 1) + y, z); };
-  guard('turret', 0, 1, 9); guard('turret', 2, 1, -9); guard('kite', 0, 3, -6, 4); guard('kite', 1, 3, 4, 4); guard('shield', 0, 4, 4, 4.5); guard('shield', 3, 4, -4, 4.5); guard('turret', 0, 4, -15); guard('turret', 2, 4, 12); guard('turret', 1, 3, -12); guard('fighter', 0, 5, 0, 7); guard('fighter', 2, 6, 6, 7); guard('kite', 0, 6, 8, 4); guard('kite', 3, 6, -10, 4); guard('sniper', 2, 5, -4); guard('kite', 0, 2, 6, 4.5); guard('kite', 0, 5, -8, 5);
+  guard('turret', 0, 1, 9); guard('turret', 2, 1, 3); guard('kite', 0, 3, -6, 4); guard('kite', 1, 3, 4, 4); guard('shield', 0, 4, 4, 4.5); guard('shield', 3, 4, -4, 4.5); guard('turret', 0, 4, -15); guard('turret', 2, 4, 8); guard('turret', 1, 3, -12); guard('fighter', 0, 5, 0, 7); guard('fighter', 2, 6, 6, 7); guard('kite', 0, 6, 8, 4); guard('kite', 3, 6, -10, 4); guard('sniper', 2, 5, -4); guard('kite', 0, 2, 6, 4.5); guard('kite', 0, 5, -8, 5);
   /* fallen beams: a short cut across, if you dare */
   const beam = (x0, z0, x1, z1, y) => { const l = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(x1 - x0, z1 - z0); L.g.box((x0 + x1) / 2, y - .5, (z0 + z1) / 2, 1.6, .5, l, C.wood, { yaw: a, style: S.plank }); L.solid((x0 + x1) / 2, y - .5, (z0 + z1) / 2, 1.6, .5, l, a); };
   beam(-half(3) + .6, -4, half(3) - .6, 4, T_(3) + .1); beam(-half(5) + .6, 7, half(5) - .6, -7, T_(5) + .1);
   /* come back at the foot of a flight, facing up it, never facing the pit */
-  const back = (s, i) => { const u = pairAt(s, i) - run - 1.6, [x, z] = sideAt(s, u, half(i) - dep / 2); return { x, y: T_(i), z, yaw: s % 2 ? Math.PI : -Math.PI / 2 }; };
-  for (const [s, i] of [[1, 2], [3, 4], [0, 6]]) { const [x, z] = sideAt(s, pairAt(s, i) - run - 5.5, half(i) - 1.6); L.relay(x, T_(i), z, s % 2 ? Math.PI / 2 : 0, 60 + i * 5, { high: true, at: back(s, i) }); }
+  /* each pair of flights has a foot at both ends: use the one away from the corner */
+  const foot = (s, i, more) => { const u = pairAt(s, i), way = u < 0 ? 1 : -1; return [u + way * (run + more), way]; };
+  const back = (s, i) => { const [u, way] = foot(s, i, 1.6), [x, z] = sideAt(s, u, half(i) - dep / 2); return { x, y: T_(i), z, yaw: (s % 2 ? Math.PI : -Math.PI / 2) + (way > 0 ? Math.PI : 0) }; };
+  for (const [s, i] of [[1, 2], [3, 4], [0, 6]]) { const [x, z] = sideAt(s, foot(s, i, 5.5)[0], half(i) - 1.6); L.relay(x, T_(i), z, s % 2 ? Math.PI / 2 : 0, 60 + i * 5, { high: true, at: back(s, i) }); }
   L.finish(0, top, -half(N) - 6); const e = half(N) + inset; for (let s = 0; s < 4; s++) { const ns = s % 2 === 0, o = e + 12; L.slab(ns ? 0 : (s === 1 ? o : -o), top, ns ? (s === 0 ? -o : o) : 0, ns ? e * 2 + 48 : 24.5, 8, ns ? 24.5 : e * 2, { c: C.sand }); }
   for (const a of [-1, 1]) for (const b of [-1, 1]) L.chhatri(a * (e + 4), top, b * (e + 4), 1.6); L.gate(0, top, -e - 10, 7, 6, 2, 0, C.terra); for (let i = -2; i <= 2; i++) if (i) L.chhatri(i * 13, top, -e - 9, 1.2);
   L.flood = { y: Y0 - 9, speed: 1.7, from: Y0 - 9, delay: 6 }; const g = new Geo(); g.quad([-60, 0, 60], [60, 0, 60], [60, 0, -60], [-60, 0, -60], C.rani, { style: S.water, keep: true }); const m = g.build(matBoth); L.group.add(m); L.flood.mesh = m;
