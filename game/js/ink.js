@@ -71,7 +71,7 @@ precision highp float;
 varying vec3 vP; varying vec3 vN; varying vec4 vColor; varying vec4 vUv; varying vec4 vMeta;
 uniform vec3 uSun,uLight,uShade,uFogCol,uPaper,uFeet; uniform vec2 uFog; uniform float uNight,uFlash;
 uniform highp sampler2D uShadow; uniform sampler2D uAtlas; uniform mat4 uShadowMat;
-uniform vec3 uTint,uBeadA,uBeadB,uSkyB; uniform vec2 uBead; uniform float uHit,uView,uDot,uRich;
+uniform vec3 uTint,uBeadA,uBeadB,uSkyB; uniform vec2 uBead; uniform float uHit,uView,uDot,uRich,uFar;
 ${WAVE_GLSL}
 float line(float d,float w){ float a=max(fwidth(d),1e-4); return 1.-smoothstep(w-a,w+a,abs(d)); }
 float grid(float x,float s,float w){ return line((fract(x/s+.5)-.5)*s,w); }
@@ -96,7 +96,7 @@ float shadowAt(vec3 p){
 }
 void main(){
   vec3 base=vColor.rgb; float style=floor(vColor.a*255.+.5);
-  float id=vMeta.x; float keep=vMeta.y; float seed=vMeta.z;
+  float id=uFar>.5?.9:vMeta.x; /* a far enemy is one shape: ink round it, none inside, or the lines eat its colours */ float keep=vMeta.y; float seed=vMeta.z;
   vec2 uv=vUv.xy, dim=vUv.zw; vec2 e=min(uv,dim-uv); float edge=min(e.x,e.y);
   vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N;
   float dist=distance(vP,cameraPosition); float near=1.-smoothstep(26.,70.,dist);
@@ -252,7 +252,7 @@ const defines = { SKIN: 0, BEADS: 0 }, inked = new Set();
 export function inkMaterial({ view = false, double = false } = {}) {
   const m = new T.ShaderMaterial({ defines,
     vertexShader: vert, fragmentShader: frag, side: double ? T.DoubleSide : T.FrontSide, blending: T.NoBlending,
-    uniforms: { ...shared(surfaceUniforms), uTint: { value: new T.Vector3(1, 1, 1) }, uHit: { value: 0 }, uView: { value: view ? 1 : 0 } }
+    uniforms: { ...shared(surfaceUniforms), uTint: { value: new T.Vector3(1, 1, 1) }, uHit: { value: 0 }, uFar: { value: 0 }, uView: { value: view ? 1 : 0 } }
   });
   m.defines = defines; inked.add(m); m.addEventListener('dispose', () => inked.delete(m)); return m;
 }
