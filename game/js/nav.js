@@ -5,7 +5,7 @@ export function move(dx, dy) {
   const box = layer(); if (!box) return false; const all = [...box.querySelectorAll('button,a[href],input,select')].filter(see); if (!all.length) return false;
   const now = document.activeElement; if (!all.includes(now)) { (box.querySelector('.go:not(:disabled)') || all[0]).focus(); return true; }
   const mid = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r]; }, [x, y, a] = mid(now); let best = null, score = 1e9;
-  for (const e of all) { if (e === now) continue; const [ex, ey, b] = mid(e), along = dx ? (ex - x) * dx : (ey - y) * dy; if (along < 4) continue; const gap = dx ? Math.max(0, b.top - a.bottom, a.top - b.bottom) : Math.max(0, b.left - a.right, a.left - b.right), off = dx ? Math.abs(ey - y) : Math.abs(ex - x), s = along + gap * 4 + off * .3; if (s < score) { score = s; best = e; } }
+  for (const e of all) { if (e === now) continue; const [ex, ey, b] = mid(e), along = dx ? (ex - x) * dx : (ey - y) * dy; if (along < 4) continue; const gap = dx ? Math.max(0, b.top - a.bottom, a.top - b.bottom) : Math.max(0, b.left - a.right, a.left - b.right), off = dx ? Math.abs(ey - y) : Math.abs(ex - x), s = along + (gap && 250 + gap * 4) + off * .3; /* the next one in the same row comes before a nearer one outside it */ if (s < score) { score = s; best = e; } }
   if (best) { best.focus({ preventScroll: true }); best.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } return true;
 }
 const KEYS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };

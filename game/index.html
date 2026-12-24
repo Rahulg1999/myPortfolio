@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Neon Runner</title>
-<meta name="description" content="A first-person rooftop run through Jaipur at kite festival. Wall-run, slide, cut the jammer kites and bring the city back online. Built by Rahul Gupta.">
+<meta name="description" content="A first-person rooftop run through Jaipur that changes with every festival, from kites in January to rockets at Diwali. Wall-run, slide and bring the city back online. Built by Rahul Gupta.">
 <meta name="theme-color" content="#25122e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -25,7 +25,7 @@
 <!-- In-game -->
 <div id="hud" aria-hidden="true">
   <div id="clock"><b id="time">0:00.00</b><span id="bonus"></span><i id="relays"></i></div>
-  <div id="bossbar" hidden><span>The Charkhi</span><i><b id="bossfill"></b></i></div>
+  <div id="bossbar" hidden><span data-say="The {boss}">The Charkhi</span><i><b id="bossfill"></b></i></div>
   <div id="cross"><i></i><em></em></div><div id="mark"></div>
   <div id="combo"></div>
   <div id="say"><b></b><span></span></div>
@@ -45,7 +45,7 @@
 <main id="menu" class="screen">
   <header><a class="ico back" href="../#neon-runner" aria-label="Back to Rahul’s portfolio" title="Rahul’s portfolio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></a><nav><button class="ico" data-open="how" aria-label="How to play" title="How to play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9a4 4 0 1 1 5.6 3.7c-1.1.5-1.6 1.2-1.6 2.3M12 19v.2"/></svg></button><button class="ico" data-open="set" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.5v5M8 14.5v5"/></svg></button></nav></header>
   <section class="title">
-    <h1 aria-label="Neon Runner"><span>Neon</span><span>Runner</span></h1>
+    <h1 aria-label="Neon Runner"><span>Neon</span><span>Runner</span></h1><p id="fest"></p>
     <div class="cta"><button id="run" class="go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15L20 12z"/></svg><b>Run</b></button><button id="endless" class="alt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8.5a3.5 3.5 0 1 0 0 7c4 0 6-7 10-7a3.5 3.5 0 1 1 0 7c-4 0-6-7-10-7z"/></svg><b>Endless</b></button><button id="arms" class="alt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21V11M7 11L3 4M7 11l4-7M3 4q4 5 8 0M15 13h.1M19 9h.1M21 15h.1"/></svg><b>Weapons</b></button></div>
   </section>
   <section class="day" aria-label="Levels"><svg class="thread" viewBox="0 0 700 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 10Q350 82 700 10"/><path d="M0 10Q350 82 700 10"/></svg><div id="levels"></div></section>
@@ -53,7 +53,7 @@
 
 <!-- Weapon room -->
 <main id="guns" class="screen">
-  <header><button id="gunsBack">← All levels</button><p class="count"><b id="cutCount">0</b> kites cut</p></header>
+  <header><button id="gunsBack">← All levels</button><p class="count"><b id="cutCount">0</b> <span data-say="{many} {done}">kites cut</span></p></header>
   <section class="title room" aria-live="polite">
     <p id="gKind"></p><h2 id="gName"></h2><p id="gLine"></p>
     <dl id="gStats"></dl>
@@ -67,11 +67,12 @@
   <h2 id="howH">Reach the red gate fast.</h2>
   <div class="keys" id="keys"></div>
   <ul class="notes">
-    <li><b>Kites</b> jam the network. Each one you cut takes half a second off your time and gives a dash back.</li>
+    <li><b data-say="{Many}">Kites</b> jam the network. Each one you <span data-say="{do}">cut</span> takes half a second off your time and gives a dash back.</li>
     <li><b>Relays</b> bring colour back to the city. Fall, and you restart from the last one.</li>
-    <li><b>The line</b> pulls you through a kite or up to a gold ring. Both give you a fresh jump.</li>
-    <li><b>Weapons</b> are yours to pick before a run. Cut kites to open the last two.</li>
+    <li><b>The line</b> pulls you through a <span data-say="{one}">kite</span> or up to a gold ring. Both give you a fresh jump.</li>
+    <li><b>Weapons</b> are yours to pick before a run. <span data-say="{Do} {many}">Cut kites</span> to open the last two.</li>
     <li><b>Diyas</b> are hidden, three to a level. They pay for new line colours in Settings.</li>
+    <li><b>Festivals</b> change the city all year. Pick another one in Settings.</li>
   </ul>
   <p class="old" id="home-hint" hidden>On iPhone, tap Share, then Add to Home Screen, to play without the browser bars.</p>
   <p class="old">Looking for the first version? <a href="classic/">Play the wave shooter</a> with five maps and bots.</p>

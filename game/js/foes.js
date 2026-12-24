@@ -1,25 +1,22 @@
-/* Jammer kites and the brass watchmen that guard them. */
+/* The jammers, dressed for the festival, and the brass watchmen that guard them. */
 import * as T from 'three';
 import { Geo, S, trash } from './mesh.js';
 import { inkMaterial } from './ink.js';
-import { C, kiteShape, mat } from './kit.js';
+import { mat } from './kit.js';
+import { C, INK, K, eye, moustache, turban } from './parts.js';
+import { fest } from './fest.js';
 import { clamp, damp, lerp, TAU, wrapAngle } from './core.js';
 import { play, playAt } from './sound.js';
 
-const RED = 0xe2392a, INK = 0x25122e, HOT = 0xff3b2a, PLUM = 0x4a1230; /* the last two are never shaded: jammer kites read the same in sun and in shadow */
-const eye = (g, x, y, z, r) => { const f = (rr, zz, c) => { for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, b = (i + 1) / 12 * TAU; g.tri([x, y, zz], [x + Math.cos(a) * rr, y + Math.sin(a) * rr, zz], [x + Math.cos(b) * rr, y + Math.sin(b) * rr, zz], c, { id: 60 + Math.round(rr * 90) % 50, keep: true, both: true }); } }; f(r, z, C.white); f(r * .62, z + .02, C.gold); f(r * .34, z + .04, INK); };
-const moustache = (g, y, z, s) => { for (const k of [-1, 1]) { g.rod([0, y, z], [k * .3 * s, y - .06 * s, z + .02], .09 * s, INK, { r1: .08 * s, seg: 6, keep: true }).rod([k * .3 * s, y - .06 * s, z + .02], [k * .52 * s, y + .14 * s, z], .08 * s, INK, { r1: .02 * s, seg: 6, keep: true }); } };
-const turban = (g, y, r, c) => { g.lathe(0, y, 0, [[r * .9, 0], [r * 1.2, r * .22], [r * 1.12, r * .5], [r * .8, r * .72], [r * .3, r * .84], [0, r * .86]], 12, c, { keep: true, flute: .06, lobes: 10 }); g.ball(0, y + r * .45, r * 1.12, r * .17, C.gold, { seg: 7, rows: 4, keep: true }); g.tri([-.1, y + r * .5, r * 1.1], [.1, y + r * .5, r * 1.1], [0, y + r * 1.35, r * .9], C.white, { both: true, keep: true }); };
-const K = { keep: true };
 const DEF = {
-  kite: { hp: 2, r: 1.05, score: 1, build(g) { g.at(0, 0, -.16); kiteShape(g, 1.36, C.white, C.white, false, S.glow); g.pop(); kiteShape(g, 1.05, HOT, PLUM, false, S.glow); eye(g, 0, .08, .13, .36); g.rod([-.42, .62, .1], [-.05, .42, .16], .06, INK, K).rod([.42, .62, .1], [.05, .42, .16], .06, INK, K); } },
-  fighter: { hp: 6, r: 1.7, score: 2, build(g) { g.at(0, 0, -.16); kiteShape(g, 2.2, C.white, C.white, false, S.glow); g.pop(); kiteShape(g, 1.8, PLUM, HOT, false, S.glow); g.tri([-1.5, .2, 0], [-2.5, .9, -.3], [-1.1, .65, 0], C.gold, { both: true, keep: true }).tri([1.5, .2, 0], [1.1, .65, 0], [2.5, .9, -.3], C.gold, { both: true, keep: true }); eye(g, -.42, .2, .16, .32); eye(g, .42, .2, .16, .32); g.rod([-.85, .78, .1], [-.12, .48, .22], .09, C.white, K).rod([.85, .78, .1], [.12, .48, .22], .09, C.white, K); for (let i = -2; i <= 2; i++) g.tri([i * .16 - .08, -.42, .2], [i * .16 + .08, -.42, .2], [i * .16, -.72, .22], C.white, { both: true, keep: true }); } },
-  shield: { hp: 3, r: 1.4, score: 2, build(g) { g.at(0, 0, -.16); kiteShape(g, 1.52, C.white, C.white, false, S.glow); g.pop(); kiteShape(g, 1.2, 0x2f49c8, C.gold, false, S.glow); eye(g, 0, .55, .12, .28); g.at(0, -.15, .55); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, b = (i + 1) / 16 * TAU, p = (r, t, z) => [Math.cos(t) * r, Math.sin(t) * r, z]; g.quad(p(.62, a, .22), p(1.12, a, 0), p(1.12, b, 0), p(.62, b, .22), i % 2 ? C.brass : C.gold, { both: true, keep: true }).tri([0, 0, .38], p(.62, a, .22), p(.62, b, .22), C.brass, { both: true, keep: true, id: 77 }); } g.pop(); } },
-  turret: { hp: 4, r: 1.15, mid: 1.15, ground: true, score: 1, build(g) { g.cyl(0, 0, 0, .75, .55, .5, 10, INK, K).cyl(0, .5, 0, .42, .42, .4, 10, C.brass, K).ball(0, 1.35, 0, .62, C.brass, { seg: 12, rows: 7, keep: true, squash: .9 }); turban(g, 1.68, .58, C.rani); eye(g, -.22, 1.46, .6, .15); eye(g, .22, 1.46, .6, .15); moustache(g, 1.2, .62, 1); g.rod([.62, 1.15, 0], [.62, 1.15, .95], .15, INK, { seg: 8, keep: true }).rod([-.62, 1.15, 0], [-.62, 1.15, .95], .15, INK, { seg: 8, keep: true }); } },
-  sniper: { hp: 3, r: 1.4, mid: 1.7, ground: true, score: 2, build(g) { for (let i = 0; i < 3; i++) { const a = i / 3 * TAU; g.rod([Math.cos(a) * .8, 0, Math.sin(a) * .8], [0, 1.5, 0], .07, INK, K); } g.cyl(0, 1.4, 0, .3, .36, .7, 9, 0x27357f, K).ball(0, 2.45, 0, .42, C.brass, { seg: 10, rows: 6, keep: true }); turban(g, 2.68, .4, C.gold); eye(g, .12, 2.5, .4, .17); moustache(g, 2.3, .4, .8); g.rod([-.3, 1.9, -.3], [-.3, 1.9, 2.1], .09, INK, { seg: 8, keep: true }).box(-.3, 1.98, .3, .14, .16, .5, C.gold, K); } }
+  kite: { hp: 2, r: 1.05, score: 1, build(g) { fest.foes.kite(g); } },
+  fighter: { hp: 6, r: 1.7, score: 2, build(g) { fest.foes.fighter(g); } },
+  shield: { hp: 3, r: 1.4, score: 2, build(g) { fest.foes.shield(g); g.at(0, -.15, .55); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, b = (i + 1) / 16 * TAU, p = (r, t, z) => [Math.cos(t) * r, Math.sin(t) * r, z]; g.quad(p(.62, a, .22), p(1.12, a, 0), p(1.12, b, 0), p(.62, b, .22), i % 2 ? C.brass : C.gold, { both: true, keep: true, style: S.glow }).tri([0, 0, .38], p(.62, a, .22), p(.62, b, .22), C.brass, { both: true, keep: true, style: S.glow, id: 77 }); } g.pop(); } },
+  turret: { hp: 4, r: 1.15, mid: 1.15, ground: true, score: 1, build(g) { g.cyl(0, 0, 0, .75, .55, .5, 10, INK, K).cyl(0, .5, 0, .42, .42, .4, 10, C.brass, K).ball(0, 1.35, 0, .62, C.brass, { seg: 12, rows: 7, keep: true, squash: .9 }); fest.hat(g, 1.68, .58, C.rani); eye(g, -.22, 1.46, .6, .15); eye(g, .22, 1.46, .6, .15); moustache(g, 1.2, .62, 1); g.rod([.62, 1.15, 0], [.62, 1.15, .95], .15, INK, { seg: 8, keep: true }).rod([-.62, 1.15, 0], [-.62, 1.15, .95], .15, INK, { seg: 8, keep: true }); } },
+  sniper: { hp: 3, r: 1.4, mid: 1.7, ground: true, score: 2, build(g) { for (let i = 0; i < 3; i++) { const a = i / 3 * TAU; g.rod([Math.cos(a) * .8, 0, Math.sin(a) * .8], [0, 1.5, 0], .07, INK, K); } g.cyl(0, 1.4, 0, .3, .36, .7, 9, 0x27357f, K).ball(0, 2.45, 0, .42, C.brass, { seg: 10, rows: 6, keep: true }); fest.hat(g, 2.68, .4, C.gold); eye(g, .12, 2.5, .4, .17); moustache(g, 2.3, .4, .8); g.rod([-.3, 1.9, -.3], [-.3, 1.9, 2.1], .09, INK, { seg: 8, keep: true }).box(-.3, 1.98, .3, .14, .16, .5, C.gold, K); } }
 };
-const geos = {}; const tailGeo = (() => { let g; return () => { if (!g) { const q = new Geo(); q.tri([-.2, .16, 0], [.2, .16, 0], [0, 0, 0], C.gold, { both: true, keep: true }).tri([0, 0, 0], [.2, -.16, 0], [-.2, -.16, 0], C.gold, { both: true, keep: true }); g = q.mesh(mat).geometry; } return g; }; })();
-const geoOf = k => { if (!geos[k]) { const g = new Geo(); DEF[k].build(g); geos[k] = g.mesh(mat).geometry; } return geos[k]; };
+const geos = {}, geoOf = k => { const at = fest.id + k; if (!geos[at]) { const g = new Geo(); DEF[k].build(g); geos[at] = g.mesh(mat).geometry; } return geos[at]; };
+const linkGeo = () => { const g = new Geo(); fest.tail.make(g); return g.mesh(mat).geometry; };
 
 /* Each level adds a little heat: shots fly faster and come sooner. The wind-up is the same everywhere and longer than a surprised reaction, so a shot can always be seen coming. */
 const WARN = .45, pace = h => 1 + h * .025, rest = h => 1 - h * .03, TAILS = 260;
@@ -27,9 +24,11 @@ export class Foes {
   constructor(game) {
     this.g = game; this.list = []; this.orbs = []; this.group = new T.Group(); game.ink.scene.add(this.group);
     const b = new Geo(); b.ball(0, 0, 0, .3, C.red, { seg: 9, rows: 6, keep: true }).lathe(0, 0, 0, [[.3, -.05], [.46, 0], [.3, .05]], 10, C.gold, { keep: true }); this.orbMesh = new T.InstancedMesh(b.mesh(mat).geometry, mat, 90); this.orbMesh.frustumCulled = false; this.orbMesh.count = 0; game.ink.scene.add(this.orbMesh);
-    this.tailMesh = new T.InstancedMesh(tailGeo(), mat, TAILS); this.tailMesh.frustumCulled = false; this.tailMesh.count = 0; this.group.add(this.tailMesh); this.tailQ = new T.Quaternion(); this.tailE = new T.Euler(); this.tailV = new T.Vector3(); this.tailS = new T.Vector3(); this.tailM = new T.Matrix4();
+    this.tailMesh = new T.InstancedMesh(linkGeo(), mat, TAILS); this.tailMesh.frustumCulled = false; this.tailMesh.count = 0; this.group.add(this.tailMesh); this.tailQ = new T.Quaternion(); this.tailE = new T.Euler(); this.tailV = new T.Vector3(); this.tailS = new T.Vector3(); this.tailM = new T.Matrix4();
   }
-  /* Every bow on every tail is one instanced mesh, redrawn from the living kites each step. */
+  /* new festival: the next enemies come out in its clothes */
+  dress() { this.clear(); this.tailMesh.geometry.dispose(); this.tailMesh.geometry = linkGeo(); }
+  /* Every link of every tail is one instanced mesh, redrawn from the living flyers each step. */
   drawTails() {
     let k = 0; for (const f of this.list) { if (!f.tail.length || !f.root.visible) continue; const s = f.kind === 'fighter' ? 1.5 : 1; for (let i = 0; i < f.tail.length && k < TAILS; i++) { const q = f.tail[i]; this.tailE.set(0, f.yaw, Math.sin(f.t * 5 - i) * .6); this.tailMesh.setMatrixAt(k++, this.tailM.compose(this.tailV.set(q.x, q.y, q.z), this.tailQ.setFromEuler(this.tailE), this.tailS.setScalar(s))); } }
     this.tailMesh.count = k; if (k) this.tailMesh.instanceMatrix.needsUpdate = true;
@@ -39,7 +38,7 @@ export class Foes {
   add(s) {
     const d = DEF[s.kind], m = new T.Mesh(geoOf(s.kind), inkMaterial({ double: true })), root = new T.Group(); root.add(m); root.position.set(s.x, s.y, s.z); this.group.add(root);
     const f = { kind: s.kind, d, hp: d.hp, r: d.r, x: s.x, y: s.y, z: s.z, hx: s.x, hy: s.y, hz: s.z, m, root, t: Math.random() * 9, cool: 1 + Math.random() * 1.4, yaw: 0, hit: 0, alive: true, state: 'idle', st: 0, vx: 0, vy: 0, vz: 0, tail: [], spec: s, seen: false };
-    if (!d.ground) for (let i = 0; i < (s.kind === 'fighter' ? 7 : 5); i++) f.tail.push({ x: s.x, y: s.y - 1 - i * .4, z: s.z });
+    if (!d.ground) for (let i = 0; i < (s.kind === 'fighter' ? fest.tail.big : fest.tail.n); i++) f.tail.push({ x: s.x, y: s.y - 1 - i * .4, z: s.z });
     if (s.kind === 'sniper') { const g = new Geo(); g.box(0, -.5, .5, 1, 1, 1, C.red, { style: S.glow }); f.beam = g.mesh(inkMaterial()); f.beam.visible = false; f.beam.frustumCulled = false; this.group.add(f.beam); }
     this.list.push(f); this.drawTails(); return f;
   }
@@ -49,7 +48,7 @@ export class Foes {
     f.hp -= n; f.hit = 1; if (f.hp <= 0) { this.kill(f, cut); return 'kill'; } return 'hit';
   }
   kill(f, cut) {
-    f.alive = false; const [x, y, z] = this.centre(f); this.g.fx.puff(x, y, z, f.d.ground ? 'smoke' : 'cream', 8, .5, 5, .4); this.g.fx.puff(x, y, z, 'red', 5, .4, 4, .35); this.g.fx.scrap(x, y, z, f.kind === 'fighter' ? 26 : 14, 8); this.g.fx.ring(x, y, z, 2.6, .25);
+    f.alive = false; const [x, y, z] = this.centre(f); this.g.fx.puff(x, y, z, f.d.ground ? 'smoke' : fest.burst[0], 8, .5, 5, .4); this.g.fx.puff(x, y, z, fest.burst[1], 5, .4, 4, .35); this.g.fx.scrap(x, y, z, f.kind === 'fighter' ? 26 : 14, 8); this.g.fx.ring(x, y, z, 2.6, .25);
     this.drop(f); this.list.splice(this.list.indexOf(f), 1); this.g.onKill(f, cut);
   }
   shoot(f, speed = 17, spread = 0, lead = .35) {
@@ -105,16 +104,16 @@ export class Boss {
     this.g = game; Object.assign(this, at, { phase: 0, awake: false, t: 0, hp: 1, open: 0, beamA: 0, ringT: 4, volley: 3, bombT: 5, calls: 0, callT: 9, dead: false, hit: 0, spawned: 0, end: 0 });
     const s = this.root = new T.Group(), m = this.m = inkMaterial({ double: true });
     const b = new Geo(); b.cyl(0, 0, 0, 5, 4.2, 1.2, 14, 0x4a3a78, K).cyl(0, 1.2, 0, 3.4, 3, .8, 14, C.brass, K); for (const k of [-1, 1]) b.box(k * 3.9, 1, 0, .9, 7.4, 1.6, C.brass, K).ball(k * 3.9, 8.8, 0, .8, C.gold, { seg: 9, rows: 6, keep: true }); s.add(b.build(m));
-    const w = new Geo(); for (const k of [-1, 1]) { const x = k * 2.9; for (let i = 0; i < 20; i++) { const a = i / 20 * TAU, c = (i + 1) / 20 * TAU, p = (r, q, d) => [x + d, Math.cos(q) * r, Math.sin(q) * r]; w.quad(p(3.3, a, 0), p(4.2, a, 0), p(4.2, c, 0), p(3.3, c, 0), i % 2 ? C.red : C.gold, { both: true, keep: true }).quad(p(4.2, a, -.2), p(4.2, a, .2), p(4.2, c, .2), p(4.2, c, -.2), INK, { both: true, keep: true, id: 91 }); } for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; w.rod([x, 0, 0], [x, Math.cos(a) * 3.4, Math.sin(a) * 3.4], .16, C.wood, K); } }
+    const w = new Geo(); for (const k of [-1, 1]) { const x = k * 2.9; for (let i = 0; i < 20; i++) { const a = i / 20 * TAU, c = (i + 1) / 20 * TAU, p = (r, q, d) => [x + d, Math.cos(q) * r, Math.sin(q) * r]; w.quad(p(3.3, a, 0), p(4.2, a, 0), p(4.2, c, 0), p(3.3, c, 0), fest.boss.wheel[i % 2 ? 0 : 1], { both: true, keep: true }).quad(p(4.2, a, -.2), p(4.2, a, .2), p(4.2, c, .2), p(4.2, c, -.2), INK, { both: true, keep: true, id: 91 }); } for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; w.rod([x, 0, 0], [x, Math.cos(a) * 3.4, Math.sin(a) * 3.4], .16, C.wood, K); } }
     this.wheel = w.build(m); this.wheel.position.y = 6; s.add(this.wheel);
-    const h = new Geo(); h.ball(0, 0, 0, 2.3, C.brass, { seg: 16, rows: 10, keep: true }); turban(h, 1.2, 2.1, C.rani); eye(h, -.8, .45, 2.1, .55); eye(h, .8, .45, 2.1, .55); h.rod([-1.5, 1.5, 1.8], [-.3, 1, 2.35], .16, INK, K).rod([1.5, 1.5, 1.8], [.3, 1, 2.35], .16, INK, K); moustache(h, -.5, 2.25, 3.2); this.headM = inkMaterial({ double: true }); this.head = h.build(this.headM); this.head.position.y = 6; s.add(this.head);
+    const h = new Geo(); h.ball(0, 0, 0, 2.3, C.brass, { seg: 16, rows: 10, keep: true }); fest.boss.hat(h); eye(h, -.8, .45, 2.1, .55); eye(h, .8, .45, 2.1, .55); h.rod([-1.5, 1.5, 1.8], [-.3, 1, 2.35], .16, INK, K).rod([1.5, 1.5, 1.8], [.3, 1, 2.35], .16, INK, K); moustache(h, -.5, 2.25, 3.2); this.headM = inkMaterial({ double: true }); this.head = h.build(this.headM); this.head.position.y = 6; s.add(this.head);
     s.position.set(at.x, at.y, at.z); game.ink.scene.add(s);
     this.solid = game.level.world.add(at.x, at.y, at.z, 8.4, 9.6, 8.4);
     this.nodes = game.level.nodes.map(([x, y, z]) => { const q = new Geo(); q.cyl(0, 0, 0, .9, .7, .4, 10, INK, K).cyl(0, .4, 0, .34, .34, 1.8, 8, C.rani, K).cyl(0, 2.2, 0, .8, .9, .3, 10, C.gold, K).ball(0, 1.3, 0, .62, C.red, { seg: 10, rows: 7, style: S.glow }); const mm = inkMaterial({ double: true }), o = q.build(mm); o.position.set(x, y, z); game.ink.scene.add(o); return { x, y: y + 1.3, z, o, m: mm, hp: 0, hit: 0 }; });
     const bg = new Geo(); bg.box(0, -.28, 17, .55, .55, 34, C.red, { style: S.glow }); this.beams = [0, 1].map(() => { const o = bg.build(m); o.visible = false; game.ink.scene.add(o); return o; });
     const rg = new Geo(); rg.lathe(0, 0, 0, [[.965, 0], [1, .5], [1.035, 0]], 48, C.gold, { style: S.glow }); this.ringG = rg.mesh(m).geometry; this.rings = []; this.drops = []; const dg = new Geo(); dg.lathe(0, 0, 0, [[.86, 0], [.93, .3], [1, 0]], 32, C.red, { style: S.glow }).lathe(0, 0, 0, [[0, .04], [.16, .04]], 12, C.red, { style: S.glow }); this.dropG = dg.mesh(m).geometry; this.lines = this.nodes.map(n => { const g2 = new Geo(); g2.rod([n.x, n.y, n.z], [at.x, at.y + 7, at.z], .06, C.rani, { style: S.glow }); const o = g2.build(m); o.visible = false; game.ink.scene.add(o); return o; });
   }
-  dispose() { for (const o of [this.root, ...this.nodes.map(n => n.o), ...this.beams, ...this.rings.map(r => r.o), ...this.drops.map(r => r.o), ...this.lines]) { o.traverse(q => q.geometry?.dispose()); o.removeFromParent(); } this.ringG.dispose(); this.dropG.dispose(); this.m.dispose(); this.headM.dispose(); }
+  dispose() { for (const o of [this.root, ...this.nodes.map(n => n.o), ...this.beams, ...this.rings.map(r => r.o), ...this.drops.map(r => r.o), ...this.lines]) { o.traverse(q => q.geometry?.dispose()); o.removeFromParent(); } for (const n of this.nodes) n.m.dispose(); this.ringG.dispose(); this.dropG.dispose(); this.m.dispose(); this.headM.dispose(); }
   lift(q) { q.o.removeFromParent(); this.drops.splice(this.drops.indexOf(q), 1); }
   get frac() { return clamp((this.phase + 1 - this.hp) / 3); }
   /* spools take real fire now, and burn the line, so one click no longer clears a tower */

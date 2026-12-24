@@ -26,7 +26,9 @@ export const U = {
   uFlash: { value: 0 }, uDot: { value: 5 }, uRich: { value: 1 }, /* print-dot size, and 0 on slow devices to skip the extra shading */
   uSkyA: { value: new T.Vector3() }, uSkyB: { value: new T.Vector3() }, uSkyC: { value: new T.Vector3() },
   uCloud: { value: new T.Vector3() }, uCloudShade: { value: new T.Vector3() }, uSunCol: { value: new T.Vector3() },
-  uCloudAmt: { value: .5 }
+  uCloudAmt: { value: .5 },
+  /* festival lights or marigolds along the city's edges (y: how much they glow) */
+  uBead: { value: new T.Vector2() }, uBeadA: { value: new T.Vector3() }, uBeadB: { value: new T.Vector3() }
 };
 
 const WAVE_GLSL = `
@@ -69,7 +71,7 @@ precision highp float;
 varying vec3 vP; varying vec3 vN; varying vec4 vColor; varying vec4 vUv; varying vec4 vMeta;
 uniform vec3 uSun,uLight,uShade,uFogCol,uPaper,uFeet; uniform vec2 uFog; uniform float uNight,uFlash;
 uniform highp sampler2D uShadow; uniform sampler2D uAtlas; uniform mat4 uShadowMat;
-uniform vec3 uTint; uniform float uHit,uView,uDot,uRich;
+uniform vec3 uTint,uBeadA,uBeadB,uSkyB; uniform vec2 uBead; uniform float uHit,uView,uDot,uRich;
 ${WAVE_GLSL}
 float line(float d,float w){ float a=max(fwidth(d),1e-4); return 1.-smoothstep(w-a,w+a,abs(d)); }
 float grid(float x,float s,float w){ return line((fract(x/s+.5)-.5)*s,w); }
@@ -170,15 +172,48 @@ void main(){
     base=mix(base,vec3(.14,.07,.17),step(.5,fract((uv.x+uv.y)*.55))); keep=1.;
   }
 
+  /* what the festival leaves on roofs and walls; never on signals, water, signs or run-on walls */
+  float flatTop=step(.7,N.y);
+  #if BEADS
+  float halo=0.; vec3 bead=uBeadA;
+  #endif
+  #if SKIN>0
+  if(uView<.5&&vMeta.y<.5&&dist<240.&&(style<2.5||style>4.5&&style<6.5||style>8.5&&style<10.5)){
+    #if SKIN==1                                    // snow: drifts on top, a ragged cap on every parapet
+      float s=0.; if(flatTop>.5) s=step(.47,vnoise(vP.xz*.42)*.72+vnoise(vP.xz*1.7)*.28);
+      else if(style>1.5&&style<2.5&&dim.y-uv.y<.9) s=step(dim.y-uv.y,.22+.6*vnoise(vec2(uv.x*1.15,seed*40.)));
+      base=mix(base,mix(vec3(.94,.97,1.),vec3(.7,.76,.95),uNight),s); ink*=1.-s*.75;
+    #elif SKIN==2                                  // gulal: thrown handfuls, five colours
+      vec2 q=(flatTop>.5?vP.xz:vec2(vP.x+vP.z,vP.y))/5.2; vec2 cell=floor(q); vec2 h=vec2(hash(cell+seed),hash(cell+7.3)); vec2 d=q-cell-.3-h*.4; float far=length(d);
+      if(h.y>.18&&far<.6){
+        q*=5.2; float r=far*(1.+.5*vnoise(q*1.6)+.45*vnoise(q*5.)); float s=step(r,.17+.24*h.x); if(uRich>.5&&dist<90.) s=max(s*.9,step(.76,vnoise(q*6.))*step(r,.6)*.7); else s*=.9;
+        float k=fract(h.x*7.7+h.y*3.1)*5.; vec3 g=k<1.?vec3(.94,.2,.52):k<2.?vec3(1.,.76,.1):k<3.?vec3(.2,.7,.38):k<4.?vec3(.55,.28,.8):vec3(.1,.66,.76); base=mix(base,g,s); ink*=1.-step(.1,s)*.5; }
+    #else                                          // rain: dark wet stone, puddles that hold the sky, rings where drops land
+      base*=mix(.94,.84,flatTop);
+      if(flatTop>.5){ float m=vnoise(vP.xz*.34)*.75+vnoise(vP.xz*1.3)*.25; float pud=step(.6,m); base=mix(base,mix(uSkyB,vec3(1.),.12),pud*.62); ink=max(ink,line(m-.6,.012)*.5*near);
+        if(uRich>.5&&dist<45.){ vec2 g=vP.xz/1.3; vec2 c=floor(g); float t=fract(uTime*.8+hash(c)*9.); float rr=length(fract(g)-.5-(vec2(hash(c+3.),hash(c+8.))-.5)*.4); base=mix(base,vec3(1.),pud*near*line(rr-t*.34,.018)*(1.-t)); } }
+    #endif
+  }
+  #endif
+  #if BEADS
+  if(uView<.5&&dist<190.&&(style>.5&&style<2.5||style>9.5&&style<10.5&&dim.y>3.&&dim.x>3.&&flatTop<.5)){ /* a row along each roof edge, a swag under each parapet */
+    float bd=9.,n=0.,cord=9.; float fine=1.-smoothstep(110.,190.,dist);
+    if(style<1.5){ n=(e.x<e.y?uv.y:uv.x)/1.15; bd=length(vec2((fract(n)-.5)*1.15,edge-.2))-.17; }
+    else { float top=dim.y-uv.y; if(top<2.6){ float s=fract(uv.x/4.6); n=uv.x/.77; float c=(floor(n)+.5)*.77; float q=fract(c/4.6); cord=top-.8-4.2*s*(1.-s); bd=length(vec2((fract(n)-.5)*.77,top-.8-4.2*q*(1.-q)))-.2; } }
+    float hit=step(bd,0.)*step(.35,fine); bead=mod(floor(n),2.)<.5?uBeadA:uBeadB; ink=max(ink,line(cord,.025)*near); ink=max(ink*(1.-hit),line(bd,.03)*near*(1.-uBead.y));
+    base=mix(base,bead,hit); glow=max(glow,hit*uBead.y*on); halo=uBead.y*on*fine*(1.-smoothstep(.0,.75,bd))*(1.-hit);
+  }
+  #endif
+
   float ndl=dot(N,uSun); lit=step(.02,ndl);
   if(lit>.5 && uView<.5) lit=smoothstep(.2,.8,shadowAt(vP));
   if(uView>.5) lit=step(.0,dot(N,normalize(uSun+vec3(0.,.55,0.))));
   float topf=step(.7,N.y); float side=mix(.93,1.,topf);
   vec3 shaded=mix(mix(base*uShade,base*.7,.42),base*uLight*side,lit);
   if(uRich>.5){ /* walls warm at the parapet and cool towards the street, a sunlit edge, and print dots in distant shade */
-    float k=1.-glow; shaded*=mix(vec3(1.05,1.02,.97),vec3(.74,.68,.86),fall*k)*(1.-.2*under*k); shaded+=uLight*lit*(1.-topf)*smoothstep(.32,.06,edge)*step(3.,min(dim.x,dim.y))*step(max(dim.x,dim.y),98.)*.13*near*k;
+    float k=1.-glow; shaded*=mix(vec3(1.05,1.02,.97),vec3(.74,.68,.86),fall*k)*(1.-.2*under*k); shaded+=uLight*lit*(1.-topf)*(1.-smoothstep(.06,.32,edge))*step(3.,min(dim.x,dim.y))*step(max(dim.x,dim.y),98.)*.13*near*k;
     float am=(1.-lit)*(1.-topf*.5)*smoothstep(18.,60.,dist)*(1.-smoothstep(150.,300.,dist))*k;
-    if(am>.01){ float dt=length(fract(mat2(.707,-.707,.707,.707)*gl_FragCoord.xy/uDot)-.5); shaded*=1.-.14*smoothstep(.36,.26,dt)*am; }
+    if(am>.01){ float dt=length(fract(mat2(.707,-.707,.707,.707)*gl_FragCoord.xy/uDot)-.5); shaded*=1.-.14*(1.-smoothstep(.26,.36,dt))*am; }
   }
   /* hatching inside shadow, close up only */
   float hs=grid((vP.x+vP.z)*.72+vP.y*1.05,.42,.028)*(1.-lit)*near*.32*(1.-topf*.4);
@@ -190,6 +225,9 @@ void main(){
   float colour=max(on,keep*.92);
   vec3 c=mix(paper,shaded,colour);
   c=mix(c,base,clamp(glow,0.,1.)*max(on,keep));
+  #if BEADS
+  c=mix(c,bead,halo*halo*.75);
+  #endif
   if(style>6.5&&style<7.5) c=base;
   c=mix(c,vec3(1.,.82,.25),wv.y*(1.-keep));
 
@@ -208,12 +246,15 @@ void main(){
 }`;
 
 const shared = names => Object.fromEntries(names.map(n => [n, U[n]]));
-const surfaceUniforms = ['uTime', 'uSun', 'uLight', 'uShade', 'uFogCol', 'uFog', 'uPaper', 'uNight', 'uWave', 'uFeet', 'uShadow', 'uShadowMat', 'uAtlas', 'uFlash', 'uDot', 'uRich'];
+const surfaceUniforms = ['uTime', 'uSun', 'uLight', 'uShade', 'uFogCol', 'uFog', 'uPaper', 'uNight', 'uWave', 'uFeet', 'uShadow', 'uShadowMat', 'uAtlas', 'uFlash', 'uDot', 'uRich', 'uBead', 'uBeadA', 'uBeadB', 'uSkyB'];
+/* The festival's surfaces are compiled in, so a festival without snow or lights pays nothing for them. */
+const defines = { SKIN: 0, BEADS: 0 }, inked = new Set();
 export function inkMaterial({ view = false, double = false } = {}) {
-  return new T.ShaderMaterial({
+  const m = new T.ShaderMaterial({ defines,
     vertexShader: vert, fragmentShader: frag, side: double ? T.DoubleSide : T.FrontSide, blending: T.NoBlending,
     uniforms: { ...shared(surfaceUniforms), uTint: { value: new T.Vector3(1, 1, 1) }, uHit: { value: 0 }, uView: { value: view ? 1 : 0 } }
   });
+  m.defines = defines; inked.add(m); m.addEventListener('dispose', () => inked.delete(m)); return m;
 }
 
 /* ---------- sky ---------- */
@@ -264,7 +305,7 @@ const finalMat = new T.ShaderMaterial({
       for(int i=0;i<8;i++){
         vec2 o=i<4?vec2(i==0?1.:i==1?-1.:0.,i==2?1.:i==3?-1.:0.):vec2(i<6?.71:-.71,i==4||i==6?.71:-.71); o*=uPx*uW;
         vec4 q=texture2D(tCol,vUv+o); float dq=texture2D(tDepth,vUv+o).r; dm=min(dm,dq);
-        s+=step(.0019,abs(q.a-c0.a));
+        s+=step(.0019,abs(q.a-c0.a))*step(.006,min(q.a,c0.a)); /* id 1 is soft: rain, snow and sparks get no ink line */
         if(uNight>.5){ vec3 g=texture2D(tCol,vUv+o*(i<4?8.:17.)).rgb; bl+=max(g-.66,0.)*(i<4?2.:1.4); }
       }
       float dist=lin(dm); float fade=1.-smoothstep(90.,uFog.y*.8,dist)*.86;
@@ -275,7 +316,7 @@ const finalMat = new T.ShaderMaterial({
       if(uSpeed>.01){                              // comic speed lines at the edge of the panel
         float a=atan(p.y,p.x); float k=floor(a*34.); float t=floor(uTime*22.);
         float h=hash(k+t*13.); float len=mix(.98,.46,uSpeed*h);
-        float w=smoothstep(.5,.0,abs(fract(a*34.)-.5))*.9;
+        float w=(1.-smoothstep(.0,.5,abs(fract(a*34.)-.5)))*.9;
         c=mix(c,vec3(1.,.98,.93),step(.62,h)*step(len+(1.-w)*.3,r)*uSpeed*.8);
       }
       if(uHurt>.01){                               // halftone dots
@@ -319,7 +360,7 @@ export class Ink {
     const r = this.r = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
     r.outputColorSpace = T.LinearSRGBColorSpace; r.autoClear = false; r.shadowMap.enabled = false;
     this.scene = new T.Scene(); this.view = new T.Scene();
-    this.cam = new T.PerspectiveCamera(78, 1, .08, 1400); this.vcam = new T.PerspectiveCamera(58, 1, .02, 20);
+    this.cam = new T.PerspectiveCamera(78, 1, .08, 1400); this.cam.layers.enable(1); /* layer 1: drawn, but throws no shadow */ this.vcam = new T.PerspectiveCamera(58, 1, .02, 20);
     this.sky = new T.Mesh(new T.BoxGeometry(10, 10, 10), skyMat); this.sky.frustumCulled = false; this.sky.renderOrder = 10;
     this.scene.add(this.sky);
     this.quad = new T.Mesh(new T.PlaneGeometry(2, 2), finalMat); this.quad.frustumCulled = false;
@@ -376,6 +417,11 @@ export class Ink {
   }
 }
 
+/* skin 0 to 3 and beads { a, b, glow }, from the festival */
+export function setSkin(skin = 0, beads = null) {
+  if (beads) { U.uBead.value.set(1, beads.glow || 0); col(beads.a, U.uBeadA.value); col(beads.b, U.uBeadB.value); }
+  if (defines.SKIN !== skin || defines.BEADS !== +!!beads) { defines.SKIN = skin; defines.BEADS = +!!beads; for (const m of inked) m.needsUpdate = true; }
+}
 export function setMood(p) {
   const az = p.sun[0], el = p.sun[1];
   U.uSun.value.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).normalize();

@@ -5,21 +5,16 @@ import { World } from './world.js';
 import { inkMaterial } from './ink.js';
 import { rng, TAU, lerp } from './core.js';
 import { signUv } from './signs.js';
+import { C, CLOTHS } from './parts.js';
+import { fest } from './fest.js';
+export { C, kiteShape } from './parts.js';
 
-export const C = { ink: 0x25122e, cream: 0xfff1d6, white: 0xfffaf0, pink: 0xe8907c, rose: 0xd9705f, terra: 0xc9573c, sand: 0xf0c48a, ochre: 0xe5a33d, gold: 0xffb31a, red: 0xe2392a, rani: 0xe0407a, blue: 0x2c4aa0, indigo: 0x27357f, teal: 0x178f96, green: 0x3f9a5a, leaf: 0x4f8f3c, wood: 0xa9693d, dark: 0x4a3148, steel: 0x9aa3b8, brass: 0xe0a33a, violet: 0x7a4a9c };
-const CLOTHS = [C.gold, C.rani, C.teal, C.red, C.green, C.white, C.blue, C.ochre];
 export const mat = inkMaterial(), matBoth = inkMaterial({ double: true });
-const KITES = [C.gold, C.rani, C.teal, C.white, C.green, C.ochre, C.blue];
 
-export function kiteShape(g, s, a, b, tail = true, style = 0) {
-  const o = { both: true, keep: true, style };
-  g.tri([0, -s, 0], [s * .82, .1 * s, 0], [0, .1 * s, .06 * s], a, o).tri([-s * .82, .1 * s, 0], [0, -s, 0], [0, .1 * s, .06 * s], b, o).tri([s * .82, .1 * s, 0], [0, s * .85, 0], [0, .1 * s, .06 * s], b, o).tri([0, s * .85, 0], [-s * .82, .1 * s, 0], [0, .1 * s, .06 * s], a, o);
-  if (tail) g.tri([-.22 * s, -1.35 * s, 0], [.22 * s, -1.35 * s, 0], [0, -s, 0], a, o);
-}
 
 export class Level {
   constructor(def, seed = 7) {
-    this.def = def; this.r = rng(seed); this.g = new Geo(56); this.world = new World(); this.group = new T.Group(); this.fall = def.fall ?? -14; this.ground = def.ground ?? -26; this.walls = def.colors || [C.pink, C.rose, C.terra, C.sand];
+    this.def = def; this.r = rng(seed); this.fr = rng(seed * 31 + 5); /* festival choices roll their own dice, so the city stays the same all year */ this.g = new Geo(56); this.world = new World(); this.group = new T.Group(); this.fall = def.fall ?? -14; this.ground = def.ground ?? -26; this.walls = def.colors || [C.pink, C.rose, C.terra, C.sand];
     this.foes = []; this.hooks = []; this.relays = []; this.diyas = []; this.items = []; this.tick = []; this.route = []; this.taken = []; this.tips = []; this.start = { x: 0, y: 0, z: 0, yaw: 0 }; this.end = null; this.time = 0;
   }
   solid(x, y0, z, w, h, d, yaw, o) { return this.world.add(x, y0, z, w, h, d, yaw, o); }
@@ -77,7 +72,7 @@ export class Level {
   line(a, b, sag = .8, r = .03) { let p = a; for (let i = 1; i <= 7; i++) { const t = i / 7, q = [lerp(a[0], b[0], t), lerp(a[1], b[1], t) - Math.sin(t * Math.PI) * sag, lerp(a[2], b[2], t)]; this.g.rod(p, q, r, C.ink, { seg: 3 }); p = q; } return this; }
   bunting(a, b, sag = 1.6) {
     this.line(a, b, sag, .025); const l = Math.hypot(b[0] - a[0], b[2] - a[2]), n = Math.round(l / .95), ux = (b[0] - a[0]) / l, uz = (b[2] - a[2]) / l;
-    for (let i = 0; i < n; i++) { const t = (i + .5) / n, x = lerp(a[0], b[0], t), y = lerp(a[1], b[1], t) - Math.sin(t * Math.PI) * sag, z = lerp(a[2], b[2], t); this.g.tri([x - ux * .33, y, z - uz * .33], [x, y - .75, z], [x + ux * .33, y, z + uz * .33], CLOTHS[i % 6], { both: true, sway: .2 }); } return this;
+    for (let i = 0; i < n; i++) { const t = (i + .5) / n, x = lerp(a[0], b[0], t), y = lerp(a[1], b[1], t) - Math.sin(t * Math.PI) * sag, z = lerp(a[2], b[2], t); fest.flag(this.g, x, y, z, ux, uz, i, { both: true, sway: .2 }); } return this;
   }
   sign(x, y, z, i, w = 6, yaw = 0) { const h = w / 4, uv = signUv(i); const g = this.g.at(x, y, z, yaw); g.box(0, 0, -.12, w + .3, h + .3, .2, C.ink); g.quad([-w / 2, .15, 0], [w / 2, .15, 0], [w / 2, h + .15, 0], [-w / 2, h + .15, 0], C.white, { style: S.sign, uv }); g.pop(); return this; }
   /* cusped gateway; opening w by h, facing z */
@@ -109,16 +104,22 @@ export class Level {
     return this;
   }
   dress(x, z, w, d, y) {
+    /* a festival set piece takes some roofs you run close to. The usual things are still rolled for and still solid, only not drawn, so the city plays the same all year */
+    const roll = this.fr(); let at = [0, 0, z], best = 1e9; if (fest.piece && roll < .24 && Math.min(w, d) >= 9) for (const q of this.route) if (typeof q[0] === 'number') { const e = Math.hypot(q[0] - x, q[2] - z); if (e < best) { best = e; at = q; } }
+    if (best > 62) return this.dressed(x, z, w, d, y);
+    const g = this.g; this.g = new Geo(); this.dressed(x, z, w, d, y); this.g = g; fest.piece(g.at(x, y, z, Math.atan2(at[0] - x, at[2] + 16 - z)), this.fr); g.pop();
+  }
+  dressed(x, z, w, d, y) {
     const r = this.r, k = r(); const X = (a = .3) => x + r.range(-a, a) * w, Z = (a = .3) => z + r.range(-a, a) * d;
     if (k < .2) this.chhatri(x, y, z, r.range(.9, 1.4)); else if (k < .42) { this.tank(X(), y, Z(), r.pick([C.dark, C.blue, C.ochre])); this.antenna(X(), y, Z(), r.range(3, 6)); } else if (k < .62) { const zz = Z(); this.g.rod([x - w * .4, y, zz], [x - w * .4, y + 2.6, zz], .07, C.wood).rod([x + w * .4, y, zz], [x + w * .4, y + 2.6, zz], .07, C.wood); this.laundry([x - w * .4, y + 2.6, zz], [x + w * .4, y + 2.6, zz], 5); } else if (k < .78) { const h = r.range(2.4, 4); this.g.box(x + w * .2, y, z, w * .4, h, d * .5, r.pick(this.walls), { style: S.facade, topStyle: S.roof, top: C.sand }); this.solid(x + w * .2, y, z, w * .4, h, d * .5); this.dome(x + w * .2, y + h, z, w * .13); } else if (k < .9) this.pots(X(), y, Z(), r.int(3, 5));
     if (r() < .35) { this.g.box(x, y, z + d / 2 - .15, w, .65, .3, C.cream); }
   }
-  /* crowd of festival kites, high and far */
+  /* the friendly crowd, high and far: kites in January, birds at Dussehra */
   sky(n = 46, o = {}) {
-    const air = this.mood?.sky[1] ?? 0xb9dfe0, far = c => [16, 8, 0].reduce((n, q) => n | Math.round(((c >> q & 255) + (air >> q & 255)) / 2) << q, 0); /* festival kites fade into the sky, jammers do not */
-    const g1 = KITES.slice(0, 5).map((c, i) => { const g = new Geo(); kiteShape(g, 1, far(c), far(KITES[(i + 2) % 7]), true, S.glow); return g.mesh(matBoth).geometry; }); const r = this.r; const sets = g1.map(q => { const m = new T.InstancedMesh(q, matBoth, Math.ceil(n / 5)); m.frustumCulled = false; m.userData.list = []; for (let i = 0; i < m.count; i++) { const a = r() * TAU, R = r.range(24, 130), c = this.route.length ? r.pick(this.route) : [0, 0, 0]; m.userData.list.push([c[0] + Math.cos(a) * R, r.range(17, 62) + (o.y || c[1] || 0), c[2] + Math.sin(a) * R, r.range(1.7, 3.8), r() * 9, r.range(.4, 1)]); } this.group.add(m); return m; });
+    const air = this.mood?.sky[1] ?? 0xb9dfe0, far = c => [16, 8, 0].reduce((n, q) => n | Math.round(((c >> q & 255) + (air >> q & 255)) / 2) << q, 0); /* friendly things fade into the sky, jammers do not */
+    const { make, move } = fest.sky, g1 = [0, 1, 2, 3, 4].map(i => { const g = new Geo(); make[i % make.length](g, far, i); return g.mesh(matBoth).geometry; }); const r = this.r; const sets = g1.map(q => { const m = new T.InstancedMesh(q, matBoth, Math.ceil(n / 5)); m.frustumCulled = false; m.userData.list = []; for (let i = 0; i < m.count; i++) { const a = r() * TAU, R = r.range(24, 130), c = this.route.length ? r.pick(this.route) : [0, 0, 0]; m.userData.list.push([c[0] + Math.cos(a) * R, r.range(17, 62) + (o.y || c[1] || 0), c[2] + Math.sin(a) * R, r.range(1.7, 3.8), r() * 9, r.range(.4, 1)]); } this.group.add(m); return m; });
     const M = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), p = new T.Vector3(), s = new T.Vector3();
-    this.tick.push((dt, t) => { for (const m of sets) { m.userData.list.forEach((k, i) => { const a = t * k[5] + k[4]; p.set(k[0] + Math.sin(a) * 5, k[1] + Math.sin(a * 1.7) * 2.4, k[2] + Math.cos(a * .8) * 4); e.set(-.35 + Math.sin(a * 1.3) * .2, k[4] + Math.sin(a * .5) * .7, Math.sin(a * 1.9) * .5); m.setMatrixAt(i, M.compose(p, q.setFromEuler(e), s.setScalar(k[3]))); }); m.instanceMatrix.needsUpdate = true; } });
+    this.tick.push((dt, t) => { for (const m of sets) { m.userData.list.forEach((k, i) => { move(k, t, p, e); m.setMatrixAt(i, M.compose(p, q.setFromEuler(e), s.setScalar(k[3]))); }); m.instanceMatrix.needsUpdate = true; } });
     return this;
   }
 

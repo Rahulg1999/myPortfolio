@@ -58,7 +58,9 @@ body:not([data-screen=load]) #load{opacity:0;pointer-events:none}
 #menu{--day:160px;--sag:26px}
 #menu header{position:relative;z-index:3}#menu .title{position:relative;z-index:2;pointer-events:none}#menu .cta{pointer-events:auto}
 #menu h1{width:fit-content;font-size:clamp(64px,min(14.4cqw,27cqh),236px);transform:rotate(-2.2deg);transform-origin:0 60%;filter:drop-shadow(7px 9px 0 var(--ink))}
-#menu .cta{margin-top:34px}#menu .cta button{flex-direction:row;align-items:center;gap:12px;box-shadow:0 7px 0 var(--ink)}
+/* the festival, a paper label stuck on the title */
+#fest{position:relative;width:fit-content;margin:14px 0 0 10px;padding:4px 14px 6px;transform:rotate(-2.2deg);background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:4px;font:800 20px/1.15 "Bricolage Grotesque",sans-serif;letter-spacing:-.02em;box-shadow:0 4px 0 var(--ink)}
+#menu .cta{margin-top:26px}#menu .cta button{flex-direction:row;align-items:center;gap:12px;box-shadow:0 7px 0 var(--ink)}
 #menu .cta b{font-size:19px}#menu #run{min-width:230px;min-height:82px;padding:10px 34px 12px 28px;justify-content:center}#menu #run b{font-size:38px;letter-spacing:-.035em}#menu #run svg{width:36px;height:36px;fill:currentColor}
 #menu .cta button:not(:disabled):active{transform:translateY(7px);box-shadow:0 0 0 var(--ink)}#menu .cta button:disabled{box-shadow:none}
 #menu .cta button:focus-visible{box-shadow:0 0 0 3px #fff}
@@ -70,7 +72,7 @@ body:not([data-screen=load]) #load{opacity:0;pointer-events:none}
 #levels{position:relative;display:grid;grid-template-columns:repeat(7,1fr);height:100%}
 #levels button{position:relative;display:grid;justify-items:center;align-content:start;min-width:0;padding:calc(var(--q)*var(--sag) + 2px) 0 0;outline-offset:-5px}#levels button:focus-visible{box-shadow:inset 0 0 0 8px #fff;border-radius:6px}
 .kite{width:52px;height:84px;overflow:visible;transform-origin:50% 0;transition:transform .2s cubic-bezier(.2,.9,.3,1.5)}
-.kite path{fill:none;stroke:var(--ink);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}.kite .face{fill:var(--paper);stroke-width:4.5}.kite .spar{stroke-width:1.6;opacity:.35}.kite .halo path{stroke:#fff;stroke-width:9.5}.kite .halo .tail{stroke-width:7}
+.kite path{fill:none;stroke:var(--ink);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}.kite .face{fill:var(--paper);stroke-width:4.5}.kite .spar{stroke-width:1.6;opacity:.35}.kite .hub{fill:var(--paper);stroke:var(--ink);stroke-width:2.4}.kite .halo path{stroke:#fff;stroke-width:9.5}.kite .halo .tail{stroke-width:7}
 .kite text{font:800 22px "Bricolage Grotesque";text-anchor:middle;fill:var(--ink)}.kite.k1 .face{fill:#d98f55}.kite.k2 .face{fill:#c9d2dc}.kite.k3 .face{fill:var(--gold)}.kite.k4 .face{fill:#f77ba9}
 #levels [data-shut] .face{fill:#cdbfd2}#levels [data-shut] .bolt{stroke-width:2.4}
 #levels [aria-pressed=true] .kite{transform:scale(1.4)}#levels [aria-pressed=true]:not([data-shut]) .k0 .face{fill:#fff}
@@ -88,7 +90,7 @@ body:not([data-screen=load]) #load{opacity:0;pointer-events:none}
 
 /* ---------- panels ---------- */
 .panel{position:fixed;inset:0;display:none;place-items:center;padding:16px;z-index:8;background:rgb(37 18 46/.55);overflow:auto;touch-action:pan-y}
-.panel.on{display:grid}
+.panel.on{display:grid}#set{z-index:9} /* Settings opens on top of the pause menu */
 .sheet{background:var(--paper);border:3px solid var(--ink);border-radius:8px;width:min(760px,100%);padding:clamp(20px,3.2cqw,38px);max-height:calc(100cqh - 24px);overflow:auto;touch-action:pan-y}
 .sheet h2{font-weight:800;font-size:clamp(32px,4.6cqw,54px);line-height:.95;letter-spacing:-.045em;margin-bottom:20px}.sheet h3{font-weight:700;font-size:18px;margin:20px 0 10px}
 .sheet.small{width:min(340px,100%);display:grid;gap:10px}
@@ -145,7 +147,7 @@ body:not(.can-swap) [data-t=swap],body:not(.can-fire) [data-t=fire]{display:none
 @container (max-height:480px) and (max-width:720px){.room{width:92cqw}}
 @container (max-height:345px){.screen{padding-block:5px}.screen header :is(a,button),.count{min-height:44px}.title h1{line-height:.82}.strip button{min-height:56px}.room h2{font-size:min(10cqw,17cqh)}.title h1{font-size:min(13cqw,29cqh)}.title p{margin:5px 0 6px}}
 /* phones on their side: Run sits by the right thumb, the title keeps the left */
-@container (max-height:480px){#menu{--day:112px;--sag:18px}#menu h1{font-size:min(12cqw,26cqh);line-height:.8;filter:drop-shadow(4px 5px 0 var(--ink))}#menu h1 span{display:block}#menu h1 span+span{margin:0}#menu .title{padding-right:0}
+@container (max-height:480px){#menu{--day:112px;--sag:18px}#fest{margin:7px 0 0 6px;padding:1px 9px 3px;font-size:15px;border-width:2.5px;box-shadow:0 3px 0 var(--ink)}#menu h1{font-size:min(12cqw,26cqh);line-height:.8;filter:drop-shadow(4px 5px 0 var(--ink))}#menu h1 span{display:block}#menu h1 span+span{margin:0}#menu .title{padding-right:0}
   #menu .cta{position:fixed;right:max(20px,var(--sr));bottom:calc(max(10px,var(--sb)) + var(--day) + 10px);margin:0;flex-wrap:nowrap;flex-direction:row-reverse;align-items:flex-end;gap:10px}#menu .cta .alt{flex-direction:column;justify-content:center;gap:1px;min-height:62px;padding:4px 11px 6px}#menu .cta .alt b{font-size:14px}#menu .cta .alt svg{width:24px;height:24px}
   #menu #run{min-width:164px;min-height:74px;padding:6px 22px 9px 16px}#menu #run b{font-size:32px}#menu #run svg{width:30px;height:30px}
   .kite{width:36px;height:58px}#levels [aria-pressed=true] .kite{transform:scale(1.35)}.tag{top:calc(var(--q)*var(--sag) + 64px);padding:1px 9px 3px}.tag b{font-size:17px}.tag span{font-size:14px}}

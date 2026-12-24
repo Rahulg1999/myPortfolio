@@ -10,6 +10,8 @@ function moonIn(from,phase){
   const n = Math.ceil((from-NEW_MOON)/MONTH-phase);
   return NEW_MOON+(n+phase)*MONTH;
 }
+// The earliest each can fall. A day too early picks the wrong month in years with a leap month, like 2031 and 2032.
+const holiFrom = y => Date.UTC(y,1,27,12), diwaliFrom = y => Date.UTC(y,9,17);
 const dayOf = time => Math.floor((time+5.5*3600000)/DAY); // the date in India
 
 export function festival(now = new Date()){
@@ -19,14 +21,32 @@ export function festival(now = new Date()){
   if (m===1 && d>=13 && d<=15) return 'kites';
   const today = Date.UTC(y,m-1,d)/DAY;
   if (m===2 || m===3){
-    const holi = dayOf(moonIn(Date.UTC(y,1,26),.5));
+    const holi = dayOf(moonIn(holiFrom(y),.5));
     if (Math.abs(today-holi)<=1) return 'holi';
   }
   if (m===10 || m===11){
-    const diwali = dayOf(moonIn(Date.UTC(y,9,15),0));
+    const diwali = dayOf(moonIn(diwaliFrom(y),0));
     if (today>=diwali-3 && today<=diwali) return 'diwali';
   }
   return null;
+}
+
+// What Jaipur is dressed for, for Neon Runner: the next festival, from a sensible time before it.
+// Each look stays until the next one starts. `today` is true on the day itself, give or take one.
+export function upcoming(now = new Date()){
+  const y = now.getFullYear(), today = Date.UTC(y,now.getMonth(),now.getDate())/DAY, on = festival(now);
+  const fixed = (m,d) => Date.UTC(y,m-1,d)/DAY, newMoon = (m,d) => moonIn(Date.UTC(y,m-1,d),0);
+  const holi = dayOf(moonIn(holiFrom(y),.5)), akha = dayOf(newMoon(4,14)+MONTH*.083), teej = dayOf(newMoon(7,17)+MONTH*.083);
+  const dussehra = dayOf(moonIn(diwaliFrom(y),0)-MONTH*.683), diwali = dayOf(moonIn(diwaliFrom(y),0));
+  const looks = [ // [first day, festival, the day, name if it differs]
+    [fixed(1,1), 'newyear', fixed(1,1)], [fixed(1,3), 'kites', fixed(1,14)],
+    [holi-40, 'holi', holi],                 // Basant Panchami, when the Holi pole goes up
+    [holi+2, 'kites', akha, 'akha'],         // Akha Teej, when Bikaner flies its kites
+    [Math.max(akha+2,teej-50), 'teej', teej], // the monsoon
+    [dussehra-38, 'dussehra', dussehra], [dussehra+2, 'diwali', diwali],
+    [diwali+16, 'christmas', fixed(12,25)], [fixed(12,31), 'newyear', fixed(12,31)]]; // Dev Diwali ends the lights
+  const [,id,day,name] = looks.findLast(([from]) => today>=from);
+  return {id:on || id, name:on || name || id, today:!!on || Math.abs(today-day)<=1};
 }
 
 // WMO weather codes, as Open-Meteo reports them.

@@ -3,9 +3,10 @@ import { Ui } from './ui.js';
 import { Input } from './input.js';
 import { LEVELS, ENDLESS, byId } from './levels.js';
 import { persist, save, opt, isTouch } from './core.js';
-import { wake, score, hush } from './sound.js';
+import { wake, score, hush, flavour } from './sound.js';
 import { arrow, pad, settle } from './nav.js';
 import { fit, goFull, onLeave } from './stage.js';
+import { dress, fest, FESTS } from './fest.js';
 
 const $ = id => document.getElementById(id), canvas = $('view');
 const probe = document.createElement('canvas').getContext('webgl2');
@@ -16,7 +17,8 @@ async function boot() {
   fit(isTouch);
   probe.getExtension('WEBGL_lose_context')?.loseContext();
   await Promise.race([Promise.all([document.fonts.load('800 40px "Bricolage Grotesque"'), document.fonts.load('500 16px "DM Sans"')]), new Promise(r => setTimeout(r, 1500))]);
-  const ui = new Ui(), game = new Game(canvas, ui); const q = new URLSearchParams(location.search);
+  const q = new URLSearchParams(location.search); dress(q.get('fest') || opt.fest); /* ?fest=diwali shows any festival */ flavour(fest.kill, fest.beat);
+  const ui = new Ui(), game = new Game(canvas, ui);
   const input = new Input(canvas, () => app.pause()); game.input = input;
   const useTouch = on => { game.touch = input.touch = on; document.body.classList.toggle('touch', on); fit(on); }; useTouch(isTouch); addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && !game.touch) useTouch(true); else if (e.pointerType === 'mouse' && game.touch && !isTouch) useTouch(false); }, true);
   const app = {
@@ -29,7 +31,7 @@ async function boot() {
     done() { input.live = false; input.free(); input.drop(); score('menu'); ui.screen('done'); },
     menu() { hush(false); input.live = false; input.free(); game.state = 'menu'; score('menu'); const def = game.def?.endless ? ui.pick : game.def; if (def) ui.pick = save.cleared[def.id] && LEVELS[LEVELS.indexOf(def) + 1] && document.body.dataset.screen === 'done' ? LEVELS[LEVELS.indexOf(def) + 1] : def; ui.screen('menu'); ui.menu(); game.load(ui.pick); }
   };
-  ui.app = app; window.__run = { app, game, ui, input, LEVELS, ENDLESS, save, opt };
+  ui.app = app; window.__run = { app, game, ui, input, LEVELS, ENDLESS, save, opt, FESTS };
   const back = () => { if (game.state === 'play') app.pause(); else if (ui.stack.length) { if (ui.stack.at(-1) === 'pause') app.resume(); else if (ui.stack.at(-1) !== 'result') ui.close(); } else if (game.room) ui.leave(); };
   addEventListener('keydown', e => {
     if (game.state !== 'play') arrow(e);

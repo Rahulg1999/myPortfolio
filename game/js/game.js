@@ -1,6 +1,6 @@
 /* The run: loads a level, keeps the clock, the relays and the camera. */
 import * as T from 'three';
-import { Ink, U, F, setMood, addWave, resetWaves, stepWaves, inkMaterial, col } from './ink.js';
+import { Ink, U, F, setMood, setSkin, addWave, resetWaves, stepWaves, inkMaterial, col } from './ink.js';
 import { Geo, S, trash } from './mesh.js';
 import { Level, C, mat, matBoth } from './kit.js';
 import { LEVELS, ENDLESS, endlessChunk, byId } from './levels.js';
@@ -8,8 +8,10 @@ import { Player, K } from './player.js';
 import { Foes, Boss } from './foes.js';
 import { Arms, BASE, GUNS } from './arms.js';
 import { Fx } from './fx.js';
+import { Air } from './air.js';
+import { fest, dress, today } from './fest.js';
 import { save, persist, opt, clamp, lerp, damp, smooth, TAU, rng } from './core.js';
-import { play, energy, score } from './sound.js';
+import { play, playAt, energy, score, flavour } from './sound.js';
 
 const DT = 1 / 120;
 export const CUT_BONUS = .5;
@@ -24,16 +26,25 @@ function thali(g) {
 
 export class Game {
   constructor(canvas, ui) {
-    this.ui = ui; this.ink = new Ink(canvas); this.fx = new Fx(this.ink.scene); this.state = 'menu'; this.time = 0; this.p = new Player(this); this.arms = new Arms(this); this.foes = new Foes(this); this.acc = 0; this.shakeV = 0; this.fov = opt.fov; this.roll = 0; this.hitstop = 0; this.camPos = [0, 2, 0]; this.lookAt = null; this.fly = 0; this.used = {}; this.input = null; this.props = new T.Group(); this.ink.scene.add(this.props);
+    this.ui = ui; this.ink = new Ink(canvas); this.fx = new Fx(this.ink.scene); this.air = new Air(this.ink.scene); this.air.dress(); this.state = 'menu'; this.time = 0; this.p = new Player(this); this.arms = new Arms(this); this.foes = new Foes(this); this.acc = 0; this.shakeV = 0; this.fov = opt.fov; this.roll = 0; this.hitstop = 0; this.camPos = [0, 2, 0]; this.lookAt = null; this.fly = 0; this.used = {}; this.input = null; this.props = new T.Group(); this.ink.scene.add(this.props);
     this.hookGeo = (() => { const g = new Geo(); for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, b = (i + 1) / 14 * TAU; g.rod([Math.cos(a) * .62, Math.sin(a) * .62, 0], [Math.cos(b) * .62, Math.sin(b) * .62, 0], .11, C.gold, { seg: 6, keep: true }); } return g.mesh(mat).geometry; })();
     this.diyaGeo = (() => { const g = new Geo(); g.lathe(0, -.2, 0, [[.12, 0], [.36, .1], [.44, .28], [.36, .22], [0, .16]], 10, C.terra, { keep: true }); g.lathe(0, 0, 0, [[0, 0], [.13, .14], [.09, .32], [0, .56]], 8, C.gold, { style: S.glow }); return g.mesh(mat).geometry; })();
     this.ghostMat = inkMaterial({ double: true }); const gg = new Geo(); gg.tri([0, -.9, 0], [.6, .1, 0], [-.6, .1, 0], C.white, { both: true, keep: true }).tri([-.6, .1, 0], [.6, .1, 0], [0, .75, 0], C.gold, { both: true, keep: true }); this.ghost = gg.mesh(this.ghostMat); this.ghost.visible = false; this.ghost.frustumCulled = false; this.ink.scene.add(this.ghost);
     new ResizeObserver(() => this.ink.resize()).observe(canvas); /* also fires when a phone turns */
   }
+  /* ---------- festival ---------- */
+  /* A new choice in Settings. In the menu the city changes at once. A run in progress is left alone and changes when it is next loaded. */
+  redress() { this.stale = true; if (this.state === 'menu' && this.def) this.load(this.def); }
+  wear() { this.stale = false; dress(); this.foes.dress(); this.fx.dress(); this.air.dress(); flavour(fest.kill, fest.beat); this.ui.words(); this.ui.menu(); }
+  /* sky shots far off, in the menu, the run and the finish */
+  sparkle(dt) {
+    if (!fest.fireworks && !(today && this.state === 'done')) return; this.fireT = (this.fireT ?? 1) - dt; if (this.fireT > 0) return; const gap = this.state === 'done' ? Math.min(.7, fest.fireworks || .7) : fest.fireworks; this.fireT = gap * (.5 + Math.random());
+    const c = this.ink.cam, d = c.getWorldDirection(new T.Vector3()), a = Math.atan2(d.x, d.z) + (Math.random() - .5) * 2.2, R = 85 + Math.random() * 60; this.fx.burst(c.position.x + Math.sin(a) * R, c.position.y + 26 + Math.random() * 34, c.position.z + Math.cos(a) * R, Math.floor(Math.random() * 3), 11 + Math.random() * 7); if (this.state !== 'menu') playAt('far', 52);
+  }
   /* ---------- loading ---------- */
-  unload() { this.boss?.dispose(); this.boss = null; this.foes.clear(); this.fx.clear(); for (const o of [...this.props.children]) { o.material?.dispose?.(); o.traverse(q => { if (q.userData.own) q.geometry.dispose(); }); o.removeFromParent(); } if (this.level) trash(this.level.group); this.level = null; }
+  unload() { this.boss?.dispose(); this.boss = null; this.foes.clear(); this.fx.clear(); for (const o of [...this.props.children]) { o.material?.dispose?.(); o.traverse(q => { if (q.userData.own) { q.geometry.dispose(); if (q.material !== mat && q.material !== matBoth) q.material.dispose(); } }); o.removeFromParent(); } if (this.level) trash(this.level.group); this.level = this.er = this.wall = null; /* the static that chases you belongs to Endless only */ }
   load(def, seed) {
-    this.unload(); this.def = def; const mood = def.mood || LEVELS[(seed || 0) % 5].mood; const L = this.level = new Level(def, seed || 11); L.mood = mood; setMood(mood); resetWaves();
+    this.unload(); if (this.stale) this.wear(); this.def = def; const base = def.mood || LEVELS[(seed || 0) % 5].mood, mood = fest.mood ? fest.mood(base) : base; setSkin(fest.skin, fest.beads); const L = this.level = new Level(def, seed || 11); L.mood = mood; setMood(mood); resetWaves();
     if (def.endless) { this.er = { z: 14, y: 0, x: 0, n: 0, chunks: [] }; L.fall = -13; L.start = { x: 0, y: 0, z: 8, yaw: 0 }; const g = L.g; L.roof(0, 2, 13, 24, 0, { rail: ['s'] }); L.group.add(g.build(mat)); this.er.z = -10; L.sky(40); const w = new Geo(); w.quad([-90, -30, 0], [90, -30, 0], [90, 60, 0], [-90, 60, 0], C.rani, { style: S.water, both: true, keep: true }); this.wall = w.build(matBoth); this.wall.position.z = 60; L.group.add(this.wall); L.g = null; addWave(0, 0, 0, 1e6, 1e5); while (this.er.n < 7) this.grow(); }
     else { def.build(L); if (def.thali) { let k = Math.round((L.route.length - 1) * def.thali); while (k && (typeof L.route[k][0] !== 'number' || L.route[k][3])) k--; const q = L.route[k]; L.item('baati', q[0], q[1] + 1.1, q[2]); } if (!L.noCity && !L.pitCity) { /* built inside the level */ } L.sky(def.boss ? 30 : 55, { y: def.id === 'stepwell' ? 4 : 0 }); L.done(); addWave(L.start.x, L.start.y, L.start.z, 15, 15); }
     this.ink.scene.add(L.group); this.dress(); this.reset();
@@ -47,7 +58,7 @@ export class Game {
   hookM(h) { const m = new T.Mesh(this.hookGeo, mat); m.position.set(h.x, h.y, h.z); this.props.add(m); return m; }
   gateM(r, end) {
     const g = new Geo(), c = end ? C.red : C.rani, W = 3.8, H = end ? 5.6 : 4.8; for (const s of [-1, 1]) { g.box(s * W, 0, 0, .55, H, .55, c, { keep: true }).box(s * W, 0, 0, .85, .5, .85, C.gold, { keep: true }).ball(s * W, H + .35, 0, .36, C.gold, { seg: 8, rows: 5, keep: true }); }
-    g.box(0, H - .7, 0, W * 2, .55, .42, c, { keep: true }); for (let i = 0; i < 9; i++) { const x = (i - 4) * .82; g.tri([x - .36, H - .72, .1], [x, H - 1.35, .1], [x + .36, H - .72, .1], i % 2 ? C.gold : C.white, { both: true, keep: true, sway: .15 }); }
+    g.box(0, H - .7, 0, W * 2, .55, .42, c, { keep: true }); for (let i = 0; i < 9; i++) { const x = (i - 4) * .82; fest.flag(g, x, H - .72, .3, 1, 0, i, { both: true, keep: true, sway: .15, gate: true }); }
     const m = g.mesh(inkMaterial({ double: true })), a0 = new Geo();
     /* signal mark: three arcs over a dot, white until the relay is live */
     const y = H + .05; { const g = a0; for (let k = 1; k <= 3; k++) for (let i = 0; i < 8; i++) { const a = Math.PI * (.22 + .56 * i / 8), b = Math.PI * (.22 + .56 * (i + 1) / 8), R = k * .48; g.rod([Math.cos(a) * R, y + Math.sin(a) * R, 0], [Math.cos(b) * R, y + Math.sin(b) * R, 0], .09, C.gold, { seg: 5, keep: true }); } g.ball(0, y + .12, 0, .17, C.gold, { seg: 7, rows: 4, keep: true }); }
@@ -70,7 +81,7 @@ export class Game {
     this.foes.clear(); for (const f of L.foes) this.foes.add(f); this.replay = !L.def.endless && opt.ghost && save.ghosts[this.def.id] || null; this.ghost.visible = false; this.ui.gun(this.arms); this.ui.hearts(3); this.ui.boss(false);
   }
   /* clean restart of the current run */
-  restart() { if (this.def.endless) this.load(this.def, 1 + Math.floor(Math.random() * 1e6)); else { resetWaves(); addWave(this.level.start.x, this.level.start.y, this.level.start.z, 15, 15); this.reset(); this.settle(); } this.begin(); }
+  restart() { if (this.stale && !this.def.endless) { this.load(this.def); this.settle(); } else if (this.def.endless) this.load(this.def, 1 + Math.floor(Math.random() * 1e6)); else { resetWaves(); addWave(this.level.start.x, this.level.start.y, this.level.start.z, 15, 15); this.reset(); this.settle(); } this.begin(); }
   settle() { this.level.motion?.forEach(f => f(0, 0)); }
   begin() { this.state = 'play'; this.lookAt = null; this.iris = 0; score(this.def.boss ? 'boss' : 'run', { chandpole: 0, bazaar: 2, jalmahal: -2, bagru: 3, pinkline: 5, stepwell: -3, nahargarh: 0 }[this.def.id] || 0); save.runs++; this.ui.enter(this.def); }
 
@@ -78,7 +89,8 @@ export class Game {
   shake(v) { if (opt.motion) this.shakeV = Math.min(.8, this.shakeV + v); }
   on(e, v) {
     const p = this.p; if (e === 'heal') this.ui.hearts(p.hp); if (e === 'bounce') this.fx.ring(p.x, p.y + .1, p.z, 2.4, .25);
-    if (e === 'dash' || e === 'slide') this.fx.puff(p.x, p.y + .2, p.z, 'cream', 5, .3, 2.5, .35); if (e === 'jump2') { this.fx.ring(p.x, p.y, p.z, 1.3, .22); this.fx.puff(p.x, p.y, p.z, 'cream', 4, .22, 2, .3); } if (e === 'land') { if (v < 5) return; if (this.baatiT > 0 && v > 8) this.stomp(v); if (v > 9) this.fx.puff(p.x, p.y + .1, p.z, 'cream', 6, .26, 3.4, .35); }
+    const dust = fest.dust[Math.floor(Math.random() * fest.dust.length)]; /* what the feet kick up */
+    if (e === 'dash' || e === 'slide') this.fx.puff(p.x, p.y + .2, p.z, dust, 5, .3, 2.5, .35); if (e === 'jump2') { this.fx.ring(p.x, p.y, p.z, 1.3, .22); this.fx.puff(p.x, p.y, p.z, 'cream', 4, .22, 2, .3); } if (e === 'land') { if (v < 5) return; if (this.baatiT > 0 && v > 8) this.stomp(v); if (v > 9) this.fx.puff(p.x, p.y + .1, p.z, dust, 6, .26, 3.4, .35); }
     if (e === 'dash') this.used.dash = true; if (e === 'slide') this.used.slide = true; if (e === 'wall') this.used.wall = true; play(e, v);
   }
   hurt(n, from) {
@@ -105,7 +117,7 @@ export class Game {
   onKill(f, cut) {
     this.cuts++; save.cuts++; if (!opt.all) for (const k of BASE) if (GUNS[k].need === save.cuts) { this.found.push(k); this.ui.say(GUNS[k].name + ' unlocked', 'Pick it in Weapons'); play('diya'); } this.combo = this.comboT > 0 ? this.combo + 1 : 1; this.comboT = 3.2; this.bestCombo = Math.max(this.bestCombo, this.combo); if (!cut) play('cut'); this.ui.cut(this.combo, cut); if (this.p.dashes < 2) this.p.dashes++; if (this.p.hp < 3) { this.p.hp++; this.ui.hearts(this.p.hp); } this.hitstop = Math.max(this.hitstop, .03);
   }
-  onBossDown() { this.ui.boss(false); this.bossEnd = 0; this.ui.say('वो काटा!', 'The city is back online'); addWave(0, 0, 0, 900, 40, 90); }
+  onBossDown() { this.ui.boss(false); this.bossEnd = 0; this.ui.say(fest.boss.down, 'The city is back online'); addWave(0, 0, 0, 900, 40, 90); }
   /* 0 on the first level, 6 on the last. Endless warms up as you go. The Charkhi is hard enough by itself, so its guards stay calm. */
   get heat() { return this.boss?.awake ? 0 : this.er ? Math.min(6, this.er.n / 5) : LEVELS.indexOf(this.def); }
   get shownTime() { return Math.max(0, this.clock - this.cuts * CUT_BONUS); }
@@ -146,7 +158,7 @@ export class Game {
       if (this.state === 'play') { p.yaw -= i.dx; p.pitch = clamp(p.pitch - i.dy, -1.5, 1.5); } this.acc = Math.min(this.acc + dt * k, .1); if (this.pend) for (const q of ['jumpHit', 'dashHit', 'lineHit', 'swap', 'gun']) i[q] ||= this.pend[q]; this.pend = null; let ran = false;
       while (this.acc >= DT) { this.acc -= DT; this.step(DT, this.bot ? this.bot.drive(DT, i) : i); i.jumpHit = i.dashHit = i.lineHit = false; i.swap = i.gun = 0; ran = true; if (this.state !== 'play') break; } if (!ran) this.pend = i; this.mx = i.dx / (.0001 + dt) * .5; this.my = i.dy / (.0001 + dt) * .5;
     } else if (!still) { this.levelT += dt; L.motion?.forEach(f => f(dt, this.levelT)); }
-    for (const f of L.tick) f(dt, this.levelT); this.fx.step(dt * (k < .2 ? .2 : 1)); stepWaves(dt); this.props3(now); this.camera(dt, now); if (this.room && this.state === 'menu') this.arms.display(this.room, now, dt); else { this.arms.stow(); this.arms.frame(dt, (this.mx || 0) * 10, (this.my || 0) * 10); }
+    for (const f of L.tick) f(dt, this.levelT); this.fx.step(dt * (k < .2 ? .2 : 1)); stepWaves(dt); this.props3(now); if (dt) this.sparkle(dt); this.camera(dt, now); this.air.share((opt.motion ? 1 : .35) * (this.ink.rich ? 1 : .5)); if (this.room && this.state === 'menu') this.arms.display(this.room, now, dt); else { this.arms.stow(); this.arms.frame(dt, (this.mx || 0) * 10, (this.my || 0) * 10); }
     if (L.flood) L.flood.mesh.position.y = L.flood.y; if (this.wall) this.wall.position.z = this.er ? this.chase : 60;
     const sp = Math.hypot(p.vx, p.vz, p.vy * .6); this.hurtV = damp(this.hurtV, this.state === 'play' && p.hp === 1 ? .34 : 0, 3.2, dt); F.uHurt.value = this.hurtV; const want = this.state === 'play' && opt.lines ? smooth(15, 31, sp) * (p.pull || p.dashT > 0 ? 1 : .72) : 0; F.uSpeed.value = damp(F.uSpeed.value, want, 9, dt);
     const target = p.dead && this.state === 'play' ? 0 : 1.7; this.iris = damp(this.iris ?? 1.7, target, target ? 5 : 9, dt); F.uIris.value = this.iris; if (this.state === 'play') energy(clamp(this.combo * .16 + sp / 32 + (this.boss?.awake ? .5 : 0)), sp); else energy(.2, 0);

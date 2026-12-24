@@ -1,16 +1,16 @@
-// Neon Runner. Usage: node tests/runner.cjs [levels|endless|input|touch|phone|weapons|buttons|menus|steady|hits|diyas|pause] with the site served on URL.
+// Neon Runner. Usage: node tests/runner.cjs [levels|endless|input|touch|phone|weapons|buttons|menus|steady|hits|diyas|pause|festivals|calendar] with the site served on URL.
 // "levels" and "endless" step the simulation directly through the game's own test player, so a full run takes seconds.
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const url = new URL('game/', process.env.URL || 'http://127.0.0.1:8173/').href;
 const errors = [];
-async function open(browser, options = {}, bot = false) {
+async function open(browser, options = {}, bot = false, fest = '') {
   const c = await browser.newContext({ viewport: { width: 1366, height: 768 }, ...options });
   const p = await c.newPage(); p.setDefaultTimeout(8000);
   p.on('pageerror', e => { errors.push(e.message); console.error(e.stack); });
   p.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|pointer lock/i.test(m.text())) errors.push(m.text().slice(0, 250)); });
   p.on('response', r => { if (r.status() >= 400) errors.push(r.url()); });
-  await p.goto(url + (bot ? '?bot' : '')); await p.waitForSelector('body[data-screen=menu]', { timeout: 30000 }); return p;
+  await p.goto(url + '?' + [bot && 'bot', fest && 'fest=' + fest].filter(Boolean).join('&')); await p.waitForSelector('body[data-screen=menu]', { timeout: 30000 }); return p;
 }
 const played = p => p.evaluate(() => { const { save, ui } = __run; save.cleared.chandpole = true; save.best.chandpole = 24.31; ui.menu(); });
 const simulate = (p, id, seed, max) => p.evaluate(([id, seed, max]) => {
@@ -58,6 +58,8 @@ const groups = {
   },
   async endless(b) {
     const all = (await Promise.all([[1, 4], [6, 8], [10, 12]].map(async set => { const p = await open(b, { viewport: { width: 480, height: 270 } }, true), out = []; for (const s of set) out.push(await simulate(p, 'endless', s, 50)); return out; }))).flat();
+    /* the static stays in Endless: a level played afterwards must not chase you */
+    const p = await open(b, { viewport: { width: 480, height: 270 } }); assert.ok(await p.evaluate(async () => { const { app, game: g, ENDLESS, LEVELS, ui } = __run; app.start(ENDLESS); ui.closeAll(); app.menu(); app.start(LEVELS[0]); g.moving = true; for (let i = 0; i < 2400; i++) g.step(1 / 120, { x: 0, y: 0, dx: 0, dy: 0 }); return !g.er && !g.p.dead && g.falls === 0; }), 'Endless follows you into a level');
     console.log(all.map(r => r.metres + ' m').join(', ')); assert.ok(all.filter(r => r.metres > 400).length >= 5, 'endless courses block the runner');
   },
   async input(b) {
@@ -103,7 +105,7 @@ const groups = {
     const found = await S(() => { const g = __run.game; __run.app.start(__run.LEVELS[0]); const f = g.frame; g.frame = () => {}; let t = 0; while (t < 60 && !g.finished) { const i = g.bot.drive(1 / 120, {}); if (g.hitstop > 0) g.hitstop -= 1 / 120; g.step(1 / 120, i); t += 1 / 120; } g.frame = f; return [g.finished, g.found.join()]; }); assert.deepEqual(found, [true, 'pichkari']);
     await p.waitForTimeout(1100); assert.match(await p.textContent('#resGun'), /New weapon: Pichkari/); await p.click('#resGun'); assert.equal(await p.textContent('#gName'), 'Pichkari');
     /* locked ones say what they need and are not carried */
-    await p.click('#gunStrip [data-k=sutli]'); assert.match(await p.textContent('#gNeed'), /Cut \d+ more kites/); assert.ok(!await p.isVisible('#gRun')); assert.equal(await S(() => __run.save.gun), 'pichkari'); await p.click('#gunStrip [data-k=gulel]'); await p.click('#gRun'); await p.waitForTimeout(300); assert.equal(await p.textContent('#gunName'), 'Gulel'); await S(() => __run.app.pause()); await p.click('#quit'); await p.reload(); await p.waitForSelector('body[data-screen=menu]'); assert.match(await p.getAttribute('#arms', 'aria-label'), /carrying Gulel/, 'the choice is saved'); await p.context().close();
+    await p.click('#gunStrip [data-k=sutli]'); assert.match(await p.textContent('#gNeed'), /^[A-Z][a-z]+ \d+ more [a-z]+$/); assert.ok(!await p.isVisible('#gRun')); assert.equal(await S(() => __run.save.gun), 'pichkari'); await p.click('#gunStrip [data-k=gulel]'); await p.click('#gRun'); await p.waitForTimeout(300); assert.equal(await p.textContent('#gunName'), 'Gulel'); await S(() => __run.app.pause()); await p.click('#quit'); await p.reload(); await p.waitForSelector('body[data-screen=menu]'); assert.match(await p.getAttribute('#arms', 'aria-label'), /carrying Gulel/, 'the choice is saved'); await p.context().close();
     /* every gun can finish a level and beat the boss */
     await Promise.all([['gulel', 'chakri'], ['pichkari', 'sutli']].map(async set => { const q = await open(b, { viewport: { width: 480, height: 270 } }, true); for (const k of set) { await q.evaluate(k => { __run.opt.all = true; __run.save.gun = k; }, k); for (const id of ['chandpole', 'nahargarh']) { const r = await simulate(q, id, 0, id === 'nahargarh' ? 240 : 90); assert.ok(r.finished, k + ' could not finish ' + id); } } }));
   },
@@ -168,10 +170,31 @@ const groups = {
       assert.ok(r.still, id + ' keeps moving while paused'); assert.ok(r.same, id + ' the paused picture changes'); assert.ok(r.runs && r.jump < .4, id + ' does not carry on after the pause, jumped ' + r.jump);
     }
   },
+  /* every festival loads, reads well and plays exactly like the others: same city, same enemies, same hits */
+  async festivals(b) {
+    const ids = ['kites', 'christmas', 'newyear', 'holi', 'teej', 'dussehra', 'diwali'], levels = ['chandpole', 'bazaar', 'jalmahal', 'bagru', 'pinkline', 'stepwell', 'nahargarh'];
+    const look = async id => { const p = await open(b, { viewport: { width: 640, height: 360 } }, true, id);
+      const r = await p.evaluate(async ([id, levels]) => { const { app, game: g, ui, LEVELS, ENDLESS, FESTS, opt } = __run, frame = () => new Promise(requestAnimationFrame), out = { id, bad: [], shape: '' }; opt.all = true; const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = h * 33 ^ s.charCodeAt(i); return h >>> 0; }; const n = v => Math.round(v * 100);
+        out.label = document.getElementById('fest').textContent; out.name = FESTS[id].name; out.greet = FESTS[id].greet; if (/\{\w+\}/.test(document.body.textContent)) out.bad.push('a gap in the page text');
+        for (const l of [...LEVELS.filter(l => levels.includes(l.id)), ENDLESS]) { g.state = 'menu'; g.load(l, 7); g.settle(); const L = g.level; out.shape += hash(JSON.stringify([L.world.boxes.filter(b => !b.boss).map(b => [n(b.x), n(b.y0), n(b.y1), n(b.z), n(b.hw), n(b.hd)]), L.foes, L.hooks, L.diyas, L.items.map(i => [i.kind, i.x, i.y, i.z]), g.foes.list.map(f => [f.kind, f.r, f.hp])])) + ' '; for (const t of L.tips) { ui.tip(t.text); if (/[{}]/.test(document.getElementById('tip').innerHTML)) out.bad.push('a gap in a tip: ' + t.text); } await frame(); }
+        /* the body has to match the size of the hit, and it must stand out from behind too */
+        g.foes.clear(); out.size = ['kite', 'fighter', 'shield', 'turret', 'sniper'].map(kind => { const f = g.foes.add({ kind, x: 0, y: 0, z: 0 }), q = f.m.geometry; q.computeBoundingBox(); const w = Math.max(q.boundingBox.max.x, -q.boundingBox.min.x), h = (q.boundingBox.max.y - q.boundingBox.min.y) / 2; if (!f.d.ground && (w < f.r * .85 || w > f.r * 1.75 || h < f.r * .7 || h > f.r * 1.75)) out.bad.push(`${kind} is ${w.toFixed(2)} by ${h.toFixed(2)} for a hit of ${f.r}`); return Math.round(q.index.count / 3); }); g.foes.clear();
+        return out; }, [id, levels]);
+      const run = await simulate(p, 'chandpole', 0, 60); assert.ok(run.finished, id + ' cannot be finished'); await p.context().close(); return { ...r, time: run.time }; };
+    const all = []; for (const set of [ids.slice(0, 4), ids.slice(4)]) all.push(...await Promise.all(set.map(look)));
+    for (const r of all) { console.log(r.id.padEnd(10), `"${r.label}"`, 'triangles', r.size.join('/'), 'Chandpole in', r.time + ' s'); assert.deepEqual(r.bad, [], r.id); assert.equal(r.shape, all[0].shape, r.id + ' changes the level itself'); assert.ok([r.name, r.greet].includes(r.label), r.id + ' has the wrong label'); }
+    /* picking one in Settings: at once in the menu, at the next restart in a run, and it is remembered */
+    const p = await open(b, {}, false, 'kites'), now = () => p.evaluate(() => [document.body.dataset.fest, !!__run.game.stale]); await p.click('header [data-open=set]'); await p.selectOption('[data-k=fest]', 'holi'); await p.click('#set [data-close]'); assert.deepEqual(await now(), ['holi', false]); await p.click('#run'); await p.waitForTimeout(400); await p.keyboard.press('KeyP'); await p.click('#pause [data-open=set]'); await p.selectOption('[data-k=fest]', 'diwali'); const foes = () => p.evaluate(() => __run.game.foes.list.length), some = await foes(); await p.click('#set [data-close]'); assert.deepEqual(await now(), ['holi', true], 'a run in progress keeps its clothes'); assert.ok(some > 0 && await foes() === some, 'and its enemies'); await p.click('#again2'); await p.waitForTimeout(300); assert.deepEqual(await now(), ['diwali', false], 'a restart puts the new clothes on');
+    await p.goto(url); await p.waitForSelector('body[data-screen=menu]'); assert.equal((await now())[0], 'diwali', 'the choice is remembered');
+  },
+  /* left alone, the game follows the date */
+  async calendar(b) {
+    for (const [day, id, label] of [['2026-12-25', 'christmas', 'Merry Christmas'], ['2027-01-10', 'kites', 'Sankranti'], ['2027-02-20', 'holi', 'Holi'], ['2027-05-09', 'kites', 'Happy Akha Teej'], ['2027-07-10', 'teej', 'Teej'], ['2027-10-09', 'dussehra', 'Happy Dussehra'], ['2027-10-29', 'diwali', 'Happy Diwali']]) { const c = await b.newContext(), p = await c.newPage(); p.on('pageerror', e => errors.push(e.message)); await p.addInitScript(t => { const D = Date; window.Date = class extends D { constructor(...a) { super(...(a.length ? a : [t])); } static now() { return t; } }; }, +new Date(day + 'T12:00:00')); await p.goto(url); await p.waitForSelector('body[data-screen=menu]', { timeout: 30000 }); assert.deepEqual(await p.evaluate(() => [document.body.dataset.fest, document.getElementById('fest').textContent]), [id, label], day); await c.close(); }
+  },
   async menus(b) {
     await Promise.all([[1366, 768], [390, 844], [844, 390], [320, 568]].map(async ([width, height]) => {
       const p = await open(b, { viewport: { width, height }, ...(width < 900 ? { hasTouch: true, isMobile: true } : {}) }); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.getElementById('menu').scrollWidth <= document.body.clientWidth), `menu overflows at ${width}`);
-      assert.ok(!await p.isVisible('#endless') && !await p.isVisible('#arms'), 'a first visit shows one button'); assert.ok(await p.evaluate(() => document.getElementById('menu').innerText.split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length) <= 6, 'the first screen stays quiet');
+      assert.ok(!await p.isVisible('#endless') && !await p.isVisible('#arms'), 'a first visit shows one button'); assert.ok(await p.evaluate(() => document.getElementById('menu').innerText.split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length) <= 8, 'the first screen stays quiet');
       for (const s of ['#run', '#levels button:first-child .tag', '#levels button:last-child', 'header [data-open=set]', '.back']) { const r = await p.locator(s).boundingBox(); assert.ok(r.x >= 0 && r.y >= 0 && r.x + r.width <= width + 1 && r.y + r.height <= height + 1, `${s} is off screen at ${width}x${height}`); }
       await p.click('[data-open=how]'); await p.keyboard.press('Escape'); assert.ok(!await p.isVisible('#how')); await p.click('header [data-open=set]'); await p.locator('[data-k=motion]').uncheck(); await p.click('#set [data-close]'); assert.equal(await p.evaluate(() => __run.opt.motion), false);
       assert.equal(await p.evaluate(async () => (await fetch('classic/')).status), 200);

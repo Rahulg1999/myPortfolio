@@ -11,7 +11,7 @@ const K = { keep: true }, INK = 0x25122e, SKIN = 0x9a5f42, SLEEVE = 0xe0407a;
 export const GUNS = {
   popper: { name: 'Popper', kind: 'Pocket pistol', base: true, need: 0, line: 'Fast and steady at any range.', stats: [2, 5, 4], rate: .115, dmg: 1, range: 95, kick: .5 },
   gulel: { name: 'Gulel', kind: 'Slingshot', base: true, need: 0, line: 'One marble goes through everything, shields too.', stats: [4, 2, 5], rate: .52, dmg: 5, range: 140, kick: 1.1 },
-  chakri: { name: 'Chakri', kind: 'Spinning disc', base: true, need: 0, line: 'The disc jumps from kite to kite.', stats: [3, 3, 4], rate: .62, dmg: 3, range: 70, kick: .9 },
+  chakri: { name: 'Chakri', kind: 'Spinning disc', base: true, need: 0, line: 'The disc jumps from {one} to {one}.', stats: [3, 3, 4], rate: .62, dmg: 3, range: 70, kick: .9 },
   pichkari: { name: 'Pichkari', kind: 'Water gun', base: true, need: 15, push: true, line: 'Spray down in the air and it lifts you.', stats: [3, 5, 2], rate: .05, dmg: .42, range: 26, kick: .22 },
   sutli: { name: 'Sutli', kind: 'String bomb', base: true, need: 40, push: true, line: 'Throw it at your feet to jump higher.', stats: [5, 1, 2], rate: .95, dmg: 6, range: 60, kick: 1.3 },
   ladi: { name: 'Ladi', push: true, rate: .6, dmg: 7, range: 24, kick: 1.7, ammo: 8, note: 'Firecracker string. Pushes you back' },

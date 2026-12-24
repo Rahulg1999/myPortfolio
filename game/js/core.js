@@ -30,7 +30,7 @@ const KEY = 'neonrunner.run.v1';
 const calm = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const save = {
   best: {}, ghosts: {}, diyas: {}, cleared: {}, endless: 0, cuts: 0, runs: 0, thread: 0, gun: 'popper', seen: ['popper', 'gulel', 'chakri'],
-  set: { sens: 24, fov: 84, invert: false, volume: 70, music: 60, motion: !calm, lines: !calm, assist: false, ghost: true, quality: 'auto', all: false, haptic: true }
+  set: { sens: 24, fov: 84, invert: false, volume: 70, music: 60, motion: !calm, lines: !calm, assist: false, ghost: true, quality: 'auto', all: false, haptic: true, fest: 'auto' }
 };
 try {
   const raw = JSON.parse(localStorage.getItem(KEY) || 'null');

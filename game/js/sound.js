@@ -17,6 +17,8 @@ export function wake() {
 export function levels() { if (!ac) return; const t = ac.currentTime; sfx.gain.setTargetAtTime(opt.volume / 100 * .9, t, .05); mus.gain.setTargetAtTime(opt.volume / 100 * opt.music / 100 * .62, t, .05); }
 export function hush(on) { if (!ac) return; on ? ac.suspend() : ac.resume(); }
 export function score(m, key = 0) { mode = m; root = 146.83 * Math.pow(2, key / 12); }
+/* the festival adds one sound to a hit and one player to the band */
+let killer = null, player = null; export function flavour(kill, beat) { killer = kill; player = beat; }
 export function energy(v, speed = 0) { want = v; if (ac) windGain.gain.setTargetAtTime(clamp((speed - 11) / 22) * .3, ac.currentTime, .12); }
 
 const env = (g, t, a, v, d) => { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(.0002, v), t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); };
@@ -32,6 +34,12 @@ const hat = (t, v) => hiss('highpass', 8200, 7600, t, .035, v, 1, mus);
 const drone = (t, d) => { for (const [f, v] of [[root / 2, .06], [root * .75, .035], [root / 2 * 1.004, .05]]) { const o = ac.createOscillator(), g = ac.createGain(), l = ac.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.value = f; l.type = 'lowpass'; l.frequency.setValueAtTime(260, t); l.frequency.linearRampToValueAtTime(620, t + d * .5); l.frequency.linearRampToValueAtTime(260, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .4); g.gain.linearRampToValueAtTime(0, t + d + .5); o.connect(l).connect(g).connect(mus); o.start(t); o.stop(t + d + .6); } };
 const bass = (f, t, v) => { const o = ac.createOscillator(), l = ac.createBiquadFilter(), g = ac.createGain(); o.type = 'sawtooth'; o.frequency.value = f; l.type = 'lowpass'; l.Q.value = 7; l.frequency.setValueAtTime(900, t); l.frequency.exponentialRampToValueAtTime(140, t + .16); env(g, t, .004, v, .19); o.connect(l).connect(g).connect(mus); o.start(t); o.stop(t + .3); };
 const RIFF = [7, -1, 9, 8, 7, -1, 5, 4, 7, 9, 11, -1, 10, 9, 8, 7, 4, -1, 5, 7, 8, -1, 7, 5, 4, 3, 4, -1, 1, 0, 1, 3], LOW = [0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, -2, -2, 1, 1];
+const bell = (t, v, f = 2637) => { tone('sine', f, f, t, .22, v, mus); tone('sine', f * 2.76, f * 2.76, t, .09, v * .5, mus); hiss('highpass', 9000, 8600, t, .04, v * .7, 1, mus); };
+const BAND = {
+  bells: (s, t, v) => { if (s % 2 === 0) bell(t, (s % 4 === 0 ? .034 : .02) * v); },
+  dhol: (s, t, v) => { if (s === 0 || s === 6 || s === 8 || s === 14) { tone('sine', 118, 58, t, .2, .3 * v, mus); hiss('lowpass', 700, 200, t, .04, .16 * v, 1, mus); } if (s === 2 || s === 4 || s === 10 || s === 12 || s === 13) { hiss('bandpass', 1500, 1100, t, .045, .2 * v, 2, mus); tone('triangle', 330, 290, t, .05, .1 * v, mus); } },
+  sparkle: (s, t, v) => { if (Math.random() < .3) { const f = hz(14 + Math.floor(Math.random() * 7)); tone('sine', f, f, t, .3, .022 * v, mus); } if (Math.random() < .12) hiss('highpass', 5200, 7800, t, .03, .07 * v, 1, mus); }
+};
 function pump() {
   if (!ac || ac.state !== 'running' || opt.music <= 0) { if (ac) next = Math.max(next, ac.currentTime + .05); return; }
   const menu = mode === 'menu', bpm = menu ? 96 : mode === 'boss' ? 152 : 140, six = 60 / bpm / 4; heat += (want - heat) * .04;
@@ -44,12 +52,20 @@ function pump() {
       if (heat > .2 && s % 2 === 0) bass(hz(LOW[(beat / 2 | 0) % 16] - 7), t, .16 + heat * .05); if (heat > .35 && (s === 4 || s === 12)) clap(t, .16); if (heat > .45) hat(t, s % 4 === 2 ? .07 : .03);
       const n = RIFF[beat % 32]; if (n >= 0 && (heat > .55 || s % 2 === 0) && (bar % 4 < 3 || heat > .8)) pluck(hz(n + (heat > .85 && bar % 2 ? 7 : 0)), t, .045 + heat * .04, .5);
     }
-    next += six; beat++;
+    BAND[player]?.(s, t, menu ? .55 : .8 + heat * .5); next += six; beat++;
   }
 }
 
 /* ---------- effects ---------- */
 let cut = 0, cutT = 0;
+const KILL = {
+  crack: t => { hiss('bandpass', 3400, 600, t, .1, .5, .8); tone('sine', 170, 50, t, .12, .35); for (let i = 0; i < 4; i++) hiss('highpass', 5200, 7000, t + .05 + Math.random() * .22, .02, .16, 1); },
+  splat: t => { hiss('lowpass', 2100, 260, t, .2, .5, .8); hiss('bandpass', 800, 2300, t + .02, .12, .22, 1.4); tone('sine', 300, 90, t, .1, .2); },
+  pop: t => { hiss('bandpass', 2300, 900, t, .05, .55, .7); tone('sine', 620, 160, t, .07, .32); },
+  jingle: t => { for (let i = 0; i < 4; i++) { const f = 2093 * [1, 1.26, 1.5, 2][i]; tone('sine', f, f, t + i * .035, .3, .07); } hiss('highpass', 7800, 8800, t, .09, .1); },
+  thump: t => { tone('sine', 130, 44, t, .3, .5); hiss('lowpass', 1500, 180, t, .16, .32, .8); },
+  drip: t => { tone('sine', 900, 1500, t, .06, .16); tone('sine', 700, 1250, t + .07, .07, .12); hiss('lowpass', 1500, 500, t, .1, .22, .8); }
+};
 const FX = {
   shot: t => { hiss('bandpass', 2600, 700, t, .07, .32, .9); tone('square', 520, 130, t, .06, .13); tone('sine', 190, 70, t, .07, .3); },
   ladi: t => { for (let i = 0; i < 3; i++) hiss('lowpass', 3800, 260, t + i * .018, .2, .42, .8); tone('sine', 150, 42, t, .24, .6); },
@@ -63,7 +79,8 @@ const FX = {
   dry: t => tone('square', 900, 700, t, .03, .06),
   hit: t => { tone('triangle', 1500, 900, t, .05, .2); },
   block: t => { tone('triangle', 2400, 2100, t, .16, .16); tone('sine', 3120, 3000, t, .2, .08); },
-  cut: t => { if (t - cutT > 3) cut = 0; cutT = t; const f = hz(7 + Math.min(cut++, 9)); hiss('bandpass', 5200, 1100, t, .16, .4, 1.4); tone('triangle', f * 2, f * 2, t + .02, .32, .24); tone('sine', f * 3, f * 3, t + .03, .22, .1); },
+  far: t => { hiss('lowpass', 900, 120, t, .4, .5, .7); for (let i = 0; i < 6; i++) hiss('highpass', 4200, 6400, t + .15 + Math.random() * .5, .025, .12, 1); },
+  cut: t => { KILL[killer]?.(t); if (t - cutT > 3) cut = 0; cutT = t; const f = hz(7 + Math.min(cut++, 9)); hiss('bandpass', 5200, 1100, t, .16, .4, 1.4); tone('triangle', f * 2, f * 2, t + .02, .32, .24); tone('sine', f * 3, f * 3, t + .03, .22, .1); },
   line: t => { hiss('bandpass', 900, 4200, t, .13, .26, 3); tone('triangle', 300, 1500, t, .1, .13); }, miss: t => hiss('bandpass', 1800, 700, t, .1, .12, 2),
   release: t => tone('triangle', 620, 1100, t, .1, .1),
   jump: t => { tone('sine', 210, 400, t, .1, .15); hiss('highpass', 1800, 900, t, .05, .06); }, jump2: t => { tone('sine', 330, 720, t, .13, .17); hiss('bandpass', 1500, 3000, t, .12, .12); }, walljump: t => { tone('sine', 280, 620, t, .12, .17); hiss('lowpass', 1500, 400, t, .07, .24); },

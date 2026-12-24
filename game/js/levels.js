@@ -45,8 +45,8 @@ function chandpole(L) {
   L.roof(-16, -86, 9, 14, 1.4, { c: C.sand }).roof(14, -148, 6, 9, 1.6, { c: C.terra });
   L.bunting([-6, 5.2, -11], [6, 5.8, -19]).bunting([-7, 6, -40], [8, 7, -47]).bunting([7, 7, -118], [-7, 8, -137]);
   L.gate(0, 0, -39.2, 6, 5, 1.4, 0, C.pink); L.sign(0, 7.1, -38.4, 8, 6);
-  L.tip(0, 0, 9, 7, '<k>W A S D</k> to run, <k>Space</k> to jump').tip(0, 0, -28, 8, '<k>Left click</k> pops kites. Each one takes half a second off your time')
-    .tip(1, 1, -50, 8, 'Hold <k>C</k> to slide under the sign').tip(-1, 1, -69, 6, 'Jump onto <b>blue walls</b> and hold <k>W</k> to run along them').tip(0, 0, -109, 7, '<k>Right click</k> a kite. The line pulls you through it').tip(6, 4.5, -178, 9, '<k>Right click</k> also grabs gold rings');
+  L.tip(0, 0, 9, 7, '<k>W A S D</k> to run, <k>Space</k> to jump').tip(0, 0, -28, 8, '<k>Left click</k> to shoot {many}. Each one takes half a second off your time')
+    .tip(1, 1, -50, 8, 'Hold <k>C</k> to slide under the sign').tip(-1, 1, -69, 6, 'Jump onto <b>blue walls</b> and hold <k>W</k> to run along them').tip(0, 0, -109, 7, '<k>Right click</k> a {one}. The line pulls you through it').tip(6, 4.5, -178, 9, '<k>Right click</k> also grabs gold rings');
   L.go([0, 0, 9], [0, 0, -12, 'j'], [0, 0, -22], [0, 0, -39.4, 'j'], [1, 1, -48], [1, 1, -54, 's'], [1, 1, -63], [-3.4, 1, -72.8, 'j'], [-3.8, 3, -84, 'w'], [-3.8, 3, -95, 'j'], [0, 0, -104], [0, 0, -118.4, 'j'], [0, 3, -121, 'l'], [0, 1, -140], [3, 1, -151], [3, 5, -160, 'j'], [5, 4.5, -170], [7, 4.5, -189, 'j'], [7, 8, -192, 'l'], [7, 7, -218], [7, 7, -232]);
   L.city({ rise: [-10, 1.5], level: (x, z) => z < -165 ? 3 : 0 });
 }
@@ -123,7 +123,7 @@ function jalmahal(L) {
   L.relay(0, 11, P + 5).pole(-3, 21, P - 38, 1, -7).pole(3, 23, P - 66, -1, -7); L.foe('kite', -4, 19, P - 30).foe('kite', 4, 20, P - 52);
   pier(0, P - 92, 14, 18, 8); L.finish(0, 8, P - 94).chhatri(-4.4, 8, P - 97, 1).chhatri(4.4, 8, P - 97, 1);
   L.diya(-19.6, 6.6, P + 22.4).diya(0, 18.4, P - 8).diya(12, 1.2, -56); pier(12, -56, 3, 3, 0);
-  L.tip(0, 0, -17, 6, 'Lotus pads bounce you back up. The water does not').tip(0, 2, -78, 7, 'Rockets hurt kites and throw you. Aim at your feet and jump');
+  L.tip(0, 0, -17, 6, 'Lotus pads bounce you back up. The water does not').tip(0, 2, -78, 7, 'Rockets hurt {many} and throw you. Aim at your feet and jump');
   L.go([0, 0, 8], [0, 0, -7.6, 'j'], [0, 0, -17], [.5, 0, -19.6, 'j'], [3, 1, -28], [2.4, 1, -30, 'j'], [-1, 2, -39], [-1, 2, -41, 'j'], [0, 6, -44, 'l'], [0, 2, -73], [0, 2, -81.4, 'j'], ['boat', 0, -92], ['boat', 1, -106], ['boat', 2, -120], [0, 1, P + 23], [6, 1, P + 21.8], [6, 6, P + 14.6], [3.5, 6, P + 12.5, 'j'], [3.5, 7.5, P + 10, 'u'], [2, 11, P + 6], [-1, 11, P - 1], [-7, 11, P - 5], [-7, 11, P - 11.5, 'j'], [-5, 15, P - 14, 'l'], [2, 20, P - 45, 'l'], [0, 8, P - 88], [0, 8, P - 94]);
   L.boats = L.world.movers;
   for (let i = 0; i < 90; i++) { const a = i / 90 * TAU, R = L.r.range(230, 360); const x = Math.cos(a) * R, z = -130 + Math.sin(a) * R * 1.1, h = L.r.range(10, 24); L.g.lathe(x, -8, z, [[L.r.range(26, 44), 0], [L.r.range(12, 22), h * .7], [0, h]], 7, i % 3 ? 0xd9a062 : 0xc58a58); if (i % 6 === 0) { L.g.box(x * .8, -7, -130 + (z + 130) * .8, 14, 12, 14, C.sand, { style: S.facade }); L.dome(x * .8, 5, -130 + (z + 130) * .8, 4.5); } }
@@ -289,7 +289,7 @@ function nahargarh(L) {
   L.awning(-30, 2.8, 0, 6, 5, Math.PI / 2, C.gold, 18).awning(30, 2.8, 0, 6, 5, -Math.PI / 2, C.rani, 18); L.item('rocket', -14, 1, 0).item('ladi', 14, 1, 0).item('rocket', 0, 1, -29);
   L.finish(0, 0, 0); L.end.locked = true; L.boss = { x: 0, y: 0, z: 0 };
   L.diya(-22, 8.9, -20).diya(30, 8, 0).diya(0, 1, -33.4);
-  L.tip(0, 0, 70, 6, 'The Charkhi feeds every jammer kite in Jaipur').tip(0, 0, 30, 6, 'Break the lit spools on the towers, then hit the core');
+  L.tip(0, 0, 70, 6, 'The {boss} feeds every jammer in Jaipur').tip(0, 0, 30, 6, 'Break the lit spools on the towers, then hit the core');
   L.go([0, -20, 202], [0, -20, 184.6, 'j'], [-3, -18, 172], [-2, -18, 167.6, 'j'], [3.6, -16.2, 156], [1.2, -16.2, 150.6, 'j'], [-.2, -14, 144, 'w'], [-.2, -13, 128, 'j'], [-3.6, -13, 115], [-1, -13, 106], [-1, -5, 92], [0, -5, 90.4], [0, 0, 80], [0, 0, 60], [0, 0, 60, 'j'], [1.5, -.6, 47.5], [1.5, -.6, 45.8, 'j'], [0, 0, 33]);
   const r = L.r; L.claim(0, 0, 80, 170);
   for (let i = 0; i < 300; i++) { const a = r() * TAU, R = r.range(120, 380), x = Math.cos(a) * R, z = 20 + Math.sin(a) * R, w = r.range(9, 18), h = r.range(6, 20); if (hill(x, z) > -57 || Math.hypot(x - 90, z - 100) < 92 || Math.hypot(x + 178, z + 20) < 60) continue; L.g.box(x, -58, z, w, h, w, r.pick(L.walls), { style: S.facade, topStyle: S.roof, top: 0x8a6aa6 }); if (r() < .16) L.dome(x, h - 58, z, w * .26, 0xcdb6e6); if (i % 3 === 0) L.g.ball(x + w * .3, h - 57.4, z, .7, C.gold, { style: S.glow, seg: 5, rows: 4 }); }
